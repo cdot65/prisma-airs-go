@@ -80,10 +80,45 @@ func TestScanner_AsyncScan_TooManyObjects(t *testing.T) {
 	cfg := aisec.NewConfig(aisec.WithAPIKey("k"))
 	scanner := NewScanner(cfg)
 
-	objects := make([]AsyncScanObject, 6)
+	objects := make([]AsyncScanObject, 21)
 	_, err := scanner.AsyncScan(context.Background(), objects)
-	if err == nil {
-		t.Fatal("expected error for too many objects")
+	var sdkErr *aisec.AISecSDKError
+	if !errors.As(err, &sdkErr) || sdkErr.ErrorType != aisec.UserRequestPayloadError {
+		t.Fatalf("expected UserRequestPayloadError for 21 objects, got %v", err)
+	}
+}
+
+func TestScanner_AsyncScan_MaxBatch20(t *testing.T) {
+	var received int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body []map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode body: %v", err)
+		}
+		received = len(body)
+		w.WriteHeader(200)
+		_ = json.NewEncoder(w).Encode(AsyncScanResponse{ScanID: "async-20"})
+	}))
+	defer server.Close()
+
+	cfg := aisec.NewConfig(aisec.WithAPIKey("k"), aisec.WithEndpoint(server.URL))
+	scanner := NewScanner(cfg)
+	objects := make([]AsyncScanObject, 20)
+	for i := range objects {
+		objects[i] = AsyncScanObject{
+			ReqID: uint32(i + 1),
+			ScanReq: ScanRequest{
+				AiProfile: AiProfile{ProfileName: "test"},
+				Contents:  []ContentInner{{Prompt: "hello"}},
+			},
+		}
+	}
+	resp, err := scanner.AsyncScan(context.Background(), objects)
+	if err != nil {
+		t.Fatalf("expected 20-item batch to succeed, got %v", err)
+	}
+	if resp.ScanID != "async-20" || received != 20 {
+		t.Fatalf("resp=%+v received=%d", resp, received)
 	}
 }
 

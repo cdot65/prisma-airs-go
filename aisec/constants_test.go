@@ -63,8 +63,8 @@ func TestConstants_BatchLimits(t *testing.T) {
 	if MaxNumberOfReportIDs != 5 {
 		t.Errorf("MaxNumberOfReportIDs = %d", MaxNumberOfReportIDs)
 	}
-	if MaxNumberOfBatchScanObjects != 5 {
-		t.Errorf("MaxNumberOfBatchScanObjects = %d", MaxNumberOfBatchScanObjects)
+	if MaxNumberOfBatchScanObjects != 20 {
+		t.Errorf("MaxNumberOfBatchScanObjects = %d, want 20", MaxNumberOfBatchScanObjects)
 	}
 }
 
@@ -98,6 +98,15 @@ func TestConstants_Headers(t *testing.T) {
 	}
 	if PayloadHash != "x-payload-hash" {
 		t.Errorf("PayloadHash = %q", PayloadHash)
+	}
+	if HeaderWorkspaceID != "x-workspace-id" {
+		t.Errorf("HeaderWorkspaceID = %q", HeaderWorkspaceID)
+	}
+	if DefaultWorkspaceID != "workspace_default" {
+		t.Errorf("DefaultWorkspaceID = %q", DefaultWorkspaceID)
+	}
+	if MgmtExceptionPatternPath != "/v1/mgmt/exceptionpattern" {
+		t.Errorf("MgmtExceptionPatternPath = %q", MgmtExceptionPatternPath)
 	}
 }
 
