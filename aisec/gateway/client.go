@@ -1,9 +1,11 @@
 package gateway
 
 import (
-	"github.com/cdot65/prisma-airs-go/aisec"
-	"github.com/cdot65/prisma-airs-go/aisec/internal"
 	"net/http"
+
+	"github.com/cdot65/prisma-airs-go/aisec"
+	"github.com/cdot65/prisma-airs-go/aisec/iam"
+	"github.com/cdot65/prisma-airs-go/aisec/internal"
 )
 
 // Opts configures Gateway management and IAM access with shared SCM OAuth.
@@ -37,6 +39,7 @@ type Client struct {
 	LogExports        *LogExportsClient
 	Telemetry         *TelemetryClient
 	Inference         *InferenceClient
+	iamClient         *iam.Client
 	dataCfg, adminCfg *internal.OAuthServiceConfig
 }
 
@@ -100,13 +103,14 @@ func NewClient(opts Opts) (*Client, error) {
 	c.RateLimits = &RateLimitsClient{cfg: data}
 	c.SecretReferences = &SecretReferencesClient{cfg: &admin}
 	c.Deployments = &DeploymentsClient{cfg: &admin}
-	iam := *data
-	iam.BaseURL = internal.ResolveEndpoint(opts.IAMEndpoint, aisec.EnvIAMEndpoint, aisec.DefaultIAMEndpoint)
-	if err := internal.ValidateEndpoint(iam.BaseURL); err != nil {
+	iamCfg := *data
+	iamCfg.BaseURL = internal.ResolveEndpoint(opts.IAMEndpoint, aisec.EnvIAMEndpoint, aisec.DefaultIAMEndpoint)
+	if err := internal.ValidateEndpoint(iamCfg.BaseURL); err != nil {
 		return nil, err
 	}
-	iam.Headers = data.Headers.Clone()
-	c.IAMScopes = &IAMScopesClient{cfg: &iam}
+	iamCfg.Headers = data.Headers.Clone()
+	c.iamClient = internal.NewIAMClientFromConfig(&iamCfg).(*iam.Client)
+	c.IAMScopes = &IAMScopesClient{scopes: c.iamClient.Scopes}
 	c.Workspaces = &WorkspacesClient{dataCfg: data, adminCfg: &admin, scopes: c.IAMScopes}
 	c.Organisations = &OrganisationsClient{cfg: &admin}
 	c.Plugins = &PluginsClient{cfg: &admin}

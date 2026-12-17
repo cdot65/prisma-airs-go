@@ -177,7 +177,7 @@ func (c *WorkspacesClient) Delete(ctx context.Context, ref string) error {
 	return err
 }
 
-// Provision creates/reuses an IAM scope, creates the workspace, then binds its slug.
+// Provision creates/reuses an IAM scope, creates the workspace, then binds its UUID.
 // No role assignment is made. Ambiguous POST failures are not automatically replayed;
 // the shared OAuth transport may refresh and retry once after a 401/403. On an explicit
 // client rejection, a newly created scope is cleaned up best-effort through the IAM
@@ -240,7 +240,7 @@ func (c *WorkspacesClient) Provision(ctx context.Context, req WorkspaceCreateReq
 		return result, failure
 	}
 	result.Workspace = workspace
-	scope, err := c.scopes.BindWorkspace(ctx, name, workspace.Slug)
+	scope, err := c.scopes.BindWorkspace(ctx, name, workspace.ID)
 	if err != nil {
 		return result, fail("scope_bind", err)
 	}

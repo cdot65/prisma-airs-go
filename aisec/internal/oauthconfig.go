@@ -133,3 +133,19 @@ func envOrEmpty(prefix, suffix string) string {
 func ResolveEndpoint(explicit, envVar, def string) string {
 	return strings.TrimRight(firstNonEmpty(explicit, envOrEmpty(envVar, ""), def), "/")
 }
+
+var iamClientFactory func(cfg *OAuthServiceConfig) any
+
+// RegisterIAMClientFactory registers the aisec/iam constructor for sibling packages
+// sharing an OAuthClient token cache without exposing internal types publicly.
+func RegisterIAMClientFactory(fn func(cfg *OAuthServiceConfig) any) {
+	iamClientFactory = fn
+}
+
+// NewIAMClientFromConfig constructs a shared-OAuth IAM client from an existing config.
+func NewIAMClientFromConfig(cfg *OAuthServiceConfig) any {
+	if iamClientFactory == nil {
+		return nil
+	}
+	return iamClientFactory(cfg)
+}
