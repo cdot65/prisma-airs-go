@@ -155,3 +155,19 @@ func NewIAMClientFromConfig(cfg *OAuthServiceConfig) any {
 	}
 	return iamClientFactory(cfg)
 }
+
+var dlpClientFactory func(cfg *OAuthServiceConfig) any
+
+// RegisterDLPClientFactory registers the aisec/dlp constructor for sibling packages
+// (such as aisec/runtime) sharing an OAuthClient token cache without exposing internal types publicly.
+func RegisterDLPClientFactory(fn func(cfg *OAuthServiceConfig) any) {
+	dlpClientFactory = fn
+}
+
+// NewDLPClientFromConfig constructs a shared-OAuth DLP client from an existing config.
+func NewDLPClientFromConfig(cfg *OAuthServiceConfig) any {
+	if dlpClientFactory == nil {
+		return nil
+	}
+	return dlpClientFactory(cfg)
+}

@@ -242,11 +242,15 @@ if err != nil {
 }
 ```
 
-## DLP, dashboard and listing additions (v0.8.0)
+## DLP, dashboard and listing additions (v0.8.0+)
 
-`Client.DLP` adds typed Data Filtering Profiles, Data Patterns, Data Profiles and
-Dictionaries at their separate DLP base URL. Use `DLPEndpoint` or
-`PANW_MGMT_DLP_ENDPOINT`; OAuth credentials and the token cache are shared.
+`Client.DLP` exposes typed Data Filtering Profiles, Data Patterns, Data Profiles and
+Dictionaries backed by the canonical [`aisec/dlp`](./dlp-api.md) package at the
+separate DLP base URL (`DLPEndpoint`, `PANW_DLP_ENDPOINT`, or
+`PANW_MGMT_DLP_ENDPOINT`), sharing the parent `runtime.Client` OAuth token cache.
+Call `client.DLP.Canonical()` or construct `dlp.NewClient` directly for all 12
+Enterprise DLP resource families (Peripherals, OCR Enablement, Endpoint Policies,
+Document Types, EDM Datasets, Reports, v4 Incidents, and Legacy Incidents).
 PATCH uses merge-patch JSON; nullable fields use `aisec.Optional[T]`. Dictionary
 uploads take typed `DictionaryUpload` metadata and file bytes. A successful
 replace returning 204 yields a nil record without synthesizing fields. No Data

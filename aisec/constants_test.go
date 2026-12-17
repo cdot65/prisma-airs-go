@@ -256,3 +256,28 @@ func TestConstants_WorkspaceService(t *testing.T) {
 		}
 	}
 }
+
+func TestConstants_DLP(t *testing.T) {
+	for _, tc := range []struct{ name, got, want string }{
+		{"DefaultDLPEndpoint", DefaultDLPEndpoint, "https://api.dlp.paloaltonetworks.com"},
+		{"EnvDLPEndpoint", EnvDLPEndpoint, "PANW_MGMT_DLP_ENDPOINT"},
+		{"EnvDLPAPIEndpoint", EnvDLPAPIEndpoint, "PANW_DLP_ENDPOINT"},
+		{"EnvDLPClientID", EnvDLPClientID, "PANW_DLP_CLIENT_ID"},
+		{"EnvDLPClientSecret", EnvDLPClientSecret, "PANW_DLP_CLIENT_SECRET"},
+		{"EnvDLPTsgID", EnvDLPTsgID, "PANW_DLP_TSG_ID"},
+		{"EnvDLPTokenEndpoint", EnvDLPTokenEndpoint, "PANW_DLP_TOKEN_ENDPOINT"},
+		{"DLPPeripheralsPath", DLPPeripheralsPath, "/v2/api/peripherals"},
+		{"DLPOcrEnablementPath", DLPOcrEnablementPath, "/v2/api/ocr"},
+		{"DLPEndpointPoliciesPath", DLPEndpointPoliciesPath, "/v2/api/endpoint-policies"},
+		{"DLPDocumentTypesPath", DLPDocumentTypesPath, "/v2/api/document-types"},
+		{"DLPEdmDatasetsPath", DLPEdmDatasetsPath, "/v2/api/edm-datasets"},
+		{"DLPReportsPath", DLPReportsPath, "/v1/public/report"},
+		{"DLPIncidentsPath", DLPIncidentsPath, "/v4/api/incidents"},
+		{"DLPLegacyIncidentsV1Path", DLPLegacyIncidentsV1Path, "/v1/api/incidents"},
+		{"DLPLegacyIncidentsV2Path", DLPLegacyIncidentsV2Path, "/v2/api/incidents"},
+	} {
+		if tc.got != tc.want {
+			t.Errorf("%s=%q; want %q", tc.name, tc.got, tc.want)
+		}
+	}
+}

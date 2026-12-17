@@ -42,6 +42,9 @@ func ValidateJSON(name string, data []byte) error {
 		}
 		contractError = json.Unmarshal(contractJSON, &d)
 		contractSchemas = d.Components.Schemas
+		if contractError == nil && contractSchemas != nil {
+			registerTolerantDLPSchemas(contractSchemas)
+		}
 	})
 	if contractError != nil {
 		return fmt.Errorf("invalid pinned contracts: %w", contractError)
@@ -272,4 +275,74 @@ func matchPattern(pattern, value string) (bool, error) {
 		return false, cached.err
 	}
 	return cached.compiled.MatchString(value), nil
+}
+
+func registerTolerantDLPSchemas(schemas map[string]any) {
+	if raw, ok := schemas["DataProfileResponseSchema"]; ok {
+		cloned := deepCloneJSON(raw)
+		appendTolerantRuleType(cloned)
+		schemas["TolerantDataProfileResponseSchema"] = cloned
+	}
+	if raw, ok := schemas["PageDataProfileResponseSchema"]; ok {
+		cloned := deepCloneJSON(raw)
+		if obj, ok := cloned.(map[string]any); ok {
+			if props, ok := obj["properties"].(map[string]any); ok {
+				if content, ok := props["content"].(map[string]any); ok {
+					appendTolerantRuleType(content["items"])
+				}
+			}
+		}
+		schemas["TolerantPageDataProfileResponseSchema"] = cloned
+	}
+}
+
+func appendTolerantRuleType(profileSchema any) {
+	obj, ok := profileSchema.(map[string]any)
+	if !ok {
+		return
+	}
+	props, ok := obj["properties"].(map[string]any)
+	if !ok {
+		return
+	}
+	rules, ok := props["detection_rules"].(map[string]any)
+	if !ok {
+		return
+	}
+	items, ok := rules["items"].(map[string]any)
+	if !ok {
+		return
+	}
+	anyOf, ok := items["anyOf"].([]any)
+	if !ok {
+		return
+	}
+	fallback := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"rule_type": map[string]any{"type": "string"},
+		},
+		"required":             []any{"rule_type"},
+		"additionalProperties": true,
+	}
+	items["anyOf"] = append(anyOf, fallback)
+}
+
+func deepCloneJSON(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, val := range x {
+			out[k] = deepCloneJSON(val)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, val := range x {
+			out[i] = deepCloneJSON(val)
+		}
+		return out
+	default:
+		return v
+	}
 }

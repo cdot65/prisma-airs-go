@@ -4237,6 +4237,14 @@ func (x *DataProfileResponseDetectionRulesItem) UnmarshalJSON(data []byte) error
 		valid = true
 	}
 	if !valid {
+		var raw map[string]any
+		if err := json.Unmarshal(data, &raw); err == nil {
+			if _, ok := raw["rule_type"].(string); ok {
+				valid = true
+			}
+		}
+	}
+	if !valid {
 		return fmt.Errorf("no matching DataProfileResponseDetectionRulesItem alternative")
 	}
 	*x = append((*x)[:0], data...)
@@ -33587,6 +33595,14 @@ func (x *PageDataProfileResponseContentItemDetectionRulesItem) UnmarshalJSON(dat
 	}
 	if _, err := candidate.AsPageDataProfileResponseContentItemDetectionRulesItemAlternative2(); err == nil {
 		valid = true
+	}
+	if !valid {
+		var raw map[string]any
+		if err := json.Unmarshal(data, &raw); err == nil {
+			if _, ok := raw["rule_type"].(string); ok {
+				valid = true
+			}
+		}
 	}
 	if !valid {
 		return fmt.Errorf("no matching PageDataProfileResponseContentItemDetectionRulesItem alternative")

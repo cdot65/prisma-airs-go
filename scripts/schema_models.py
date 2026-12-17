@@ -16,7 +16,17 @@ ROOT = Path(__file__).resolve().parents[1]
 DOMAINS = {"modelsecurity": ["model-data", "model-mgmt"],
            "redteam": ["redteam-data", "redteam-mgmt", "redteam-broker"], "gateway": ["gateway"],
            "agentguard": ["agentguard-data", "agentguard-mgmt"],
+           "dlp": ["dlp-v1", "dlp-v2"],
            "parity": ["typescript-parity"]}
+DLP_NEW_PREFIXES = (
+    "/v4/api/incidents", "/v1/api/incidents", "/v2/api/incidents",
+    "/v1/public/report", "/v2/api/peripherals", "/v2/api/ocr",
+    "/v2/api/endpoint-policies", "/v2/api/document-types", "/v2/api/edm-datasets",
+)
+TOLERANT_DLP_RULE_UNIONS = {
+    "DataProfileResponseDetectionRulesItem",
+    "PageDataProfileResponseContentItemDetectionRulesItem",
+}
 INLINE_RESPONSES = {"redteam-broker": [("ChannelListResponse", "/v1/channels", "get", "200")]}
 INITIALISMS = {x: x.upper() for x in ["id", "uuid", "api", "url", "uri", "http", "https", "json", "csv", "tsg", "sdk", "asr", "mcp", "sha256", "pypi", "aws", "gcp", "ms", "llm", "dp", "ip", "kb"]}
 
@@ -42,6 +52,79 @@ class Generator:
             components = dict(document["components"]["schemas"])
             for key, path, method, status in INLINE_RESPONSES.get(label, []):
                 components[key] = document["paths"][path][method]["responses"][status]["content"]["application/json"]["schema"]
+            if label in ("dlp-v1", "dlp-v2"):
+                # Scope Enterprise DLP schema generation to the 8 new v1/v2 resource families
+                # (the 4 baseline families remain on aisec/parity/schema for source compatibility).
+                roots = []
+                for path, item in document["paths"].items():
+                    if not any(path.startswith(pref) for pref in DLP_NEW_PREFIXES):
+                        continue
+                    for method, op in item.items():
+                        if method not in ("get", "post", "put", "patch", "delete"):
+                            continue
+                        for media in op.get("requestBody", {}).get("content", {}).values():
+                            if "schema" in media:
+                                roots.append(media["schema"])
+                        for status, resp in op.get("responses", {}).items():
+                            if status.startswith("2"):
+                                for media in resp.get("content", {}).values():
+                                    if "schema" in media:
+                                        roots.append(media["schema"])
+                wanted = set()
+                def visit_dlp(value):
+                    if isinstance(value, dict):
+                        if "$ref" in value and "/schemas/" in value["$ref"]:
+                            key = value["$ref"].rsplit("/", 1)[-1]
+                            if key not in wanted and key in components:
+                                wanted.add(key)
+                                visit_dlp(components[key])
+                        for v in value.values():
+                            visit_dlp(v)
+                    elif isinstance(value, list):
+                        for v in value:
+                            visit_dlp(v)
+                visit_dlp(roots)
+                # Break circular PeripheralRequest oneOf <-> *PeripheralRequest allOf.
+                if "PeripheralRequest" in components:
+                    for sub in ("UsbPeripheralRequest", "PrinterPeripheralRequest", "NetworkSharePeripheralRequest"):
+                        if sub in components and "allOf" in components[sub]:
+                            components[sub] = {
+                                **components[sub],
+                                "allOf": [x for x in components[sub]["allOf"] if x.get("$ref") != "#/components/schemas/PeripheralRequest"],
+                            }
+                # Unwrap Springdoc Java JsonNullable<T> wrapper objects on RFC 7396 merge-patch
+                # requests into native nullable JSON fields matching scm-sdk-rs 0.7.0 and live wire shape.
+                json_nullable_map = {
+                    "JsonNullableString": {"type": "string", "nullable": True},
+                    "JsonNullableInteger": {"type": "integer", "nullable": True},
+                    "JsonNullableBoolean": {"type": "boolean", "nullable": True},
+                    "JsonNullableDetectionTechnique": {"type": "string", "nullable": True},
+                    "JsonNullablePolicyType": {"type": "string", "nullable": True},
+                    "JsonNullableSeverity": {"type": "string", "nullable": True},
+                    "JsonNullableClassifiersDTO": {"$ref": "#/components/schemas/ClassifiersDTO", "nullable": True},
+                    "JsonNullableScopeDTO": {"$ref": "#/components/schemas/ScopeDTO", "nullable": True},
+                    "JsonNullableResponseDTO": {"$ref": "#/components/schemas/ResponseDTO", "nullable": True},
+                }
+                for patch_name in ("DocumentTypePatchRequest", "EndpointPolicyPatchRequest"):
+                    if patch_name in components and isinstance(components[patch_name].get("properties"), dict):
+                        props = {}
+                        for k, prop in components[patch_name]["properties"].items():
+                            ref = prop.get("$ref", "").rsplit("/", 1)[-1]
+                            if ref in json_nullable_map:
+                                props[k] = dict(json_nullable_map[ref])
+                            else:
+                                props[k] = prop
+                        components[patch_name] = {**components[patch_name], "properties": props, "required": []}
+                        for jn in json_nullable_map:
+                            wanted.discard(jn)
+                # Live Enterprise DLP returns Unix epoch millisecond numbers (or ISO strings)
+                # for AuditResponse.created_at / updated_at despite dlp-v2.json declaring string.
+                if "AuditResponse" in components and isinstance(components["AuditResponse"].get("properties"), dict):
+                    ts_union = {"anyOf": [{"type": "string"}, {"type": "number"}], "nullable": True}
+                    for ts_field in ("created_at", "updated_at"):
+                        if ts_field in components["AuditResponse"]["properties"]:
+                            components["AuditResponse"]["properties"][ts_field] = dict(ts_union)
+                components = {k: components[k] for k in sorted(wanted)}
             if label=="gateway":
                 from gateway_scope import operations
                 scope=operations(document)
@@ -247,7 +330,10 @@ class Generator:
                     f"// New{typename}From{suffix} encodes the typed union alternative.",
                     f"func New{typename}From{suffix}(value {typ}) ({typename},error) {{ b,err:=json.Marshal(value);return {typename}(b),err }}"])
                 checks.append(f"if _,err:=candidate.As{suffix}();err==nil {{valid=true}}")
-            lines[3]=f"func (x *{typename}) UnmarshalJSON(data []byte) error {{ if !json.Valid(data) {{return fmt.Errorf(\"invalid {typename} JSON\")}}; candidate:={typename}(data);valid:=false;"+";".join(checks)+f";if !valid {{return fmt.Errorf(\"no matching {typename} alternative\")}};*x=append((*x)[:0],data...);return nil }}"
+            extra_check = ""
+            if typename in TOLERANT_DLP_RULE_UNIONS:
+                extra_check = ';if !valid {var raw map[string]any; if err:=json.Unmarshal(data,&raw);err==nil {if _,ok:=raw["rule_type"].(string);ok {valid=true}}}'
+            lines[3]=f"func (x *{typename}) UnmarshalJSON(data []byte) error {{ if !json.Valid(data) {{return fmt.Errorf(\"invalid {typename} JSON\")}}; candidate:={typename}(data);valid:=false;"+";".join(checks)+extra_check+f";if !valid {{return fmt.Errorf(\"no matching {typename} alternative\")}};*x=append((*x)[:0],data...);return nil }}"
             return "\n".join(lines)
         if schema.get("properties"):
             fields=[]; optional=False; used=set()

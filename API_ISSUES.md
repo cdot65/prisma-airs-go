@@ -174,6 +174,23 @@ source of truth where upstream specs differ or introduce breaking schema changes
   keeping `Tags aisec.Optional[map[string]string]` on resource models and `Tags *string`
   on list options.
 * **Pending Model Security Supply Chain operations:** The 21 new Model Security Supply
-  Chain operations (`9 data` + `12 mgmt` in `model-data.json` / `model-mgmt.json`) are
-  recorded explicitly in `aisec/modelsecurity/spec_conformance_test.go` for follow-up
-  implementation in `#114`.
+  Chain operations (`9 data` + `12 mgmt` in `model-data.json` / `model-mgmt.json`) were
+  implemented and pinned in `aisec/modelsecurity/spec_conformance_test.go` in `#114`.
+* **Enterprise DLP schema & live-wire curations (`#115`):**
+  * `dlp-v2.json` contains a circular `PeripheralRequest` `oneOf` ↔ `*PeripheralRequest`
+    `allOf` reference and Springdoc Java `JsonNullable<T>` wrapper objects
+    (`{"present": bool, "undefined": bool}`) on `DocumentTypePatchRequest` and
+    `EndpointPolicyPatchRequest`. `scripts/schema_models.py` breaks the `PeripheralRequest`
+    cycle and unwraps `JsonNullable<T>` fields into native RFC 7396 merge-patch
+    `aisec.Optional[T]` fields matching `scm-sdk-rs` 0.7.0.
+  * Live Enterprise DLP returns Unix epoch millisecond numbers (e.g. `1796598219280`) for
+    `AuditResponse.created_at` / `updated_at` despite `dlp-v2.json` declaring `type: string`;
+    `scripts/schema_models.py` curates both fields to `anyOf: [string, number]` (nullable).
+  * Live `GET /v2/api/ocr` returns a JSON array (`[{...}]`) even when `target-service-name`
+    is specified, despite `dlp-v2.json` declaring a single object. `OcrEnablementClient.Get`
+    and `OcrEnablementClient.List` normalize both object and array wire shapes cleanly.
+  * Live Enterprise DLP `DataProfileResponse` can include detection rules with novel
+    `rule_type` values; `aisec/dlp` uses tolerant response validation
+    (`TolerantDataProfileResponseSchema` / `TolerantPageDataProfileResponseSchema`) and
+    lossless raw-JSON decoding for response detection rules while keeping request validation
+    (`AdvancedDataProfileRequestSchema`) strictly closed.
