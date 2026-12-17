@@ -196,6 +196,10 @@ func TestConstants_Gateway(t *testing.T) {
 		{"GatewaySecretReferencesPath", GatewaySecretReferencesPath, "/secret-references"},
 		{"GatewayDeploymentsPath", GatewayDeploymentsPath, "/deployments"},
 		{"GatewayEgressAllowlistPath", GatewayEgressAllowlistPath, "/egress-allowlist"},
+		{"GatewayAccessPoliciesPath", GatewayAccessPoliciesPath, "/policies/access"},
+		{"GatewayInferenceMessagesPath", GatewayInferenceMessagesPath, "/messages"},
+		{"GatewayInferenceCountTokensPath", GatewayInferenceCountTokensPath, "/messages/count_tokens"},
+		{"GatewayInferenceDecisionsPath", GatewayInferenceDecisionsPath, "/decisions"},
 	} {
 		if tc.got != tc.want {
 			t.Errorf("%s=%q;want%q", tc.name, tc.got, tc.want)

@@ -23,19 +23,23 @@ type Opts struct {
 
 // Client exposes Gateway CRUD and explicit lifecycle operations.
 type Client struct {
-	Guardrails        *GuardrailsClient
-	OrgGuardrails     *OrgGuardrailsClient
-	Configs           *ConfigsClient
-	Integrations      *IntegrationsClient
-	Providers         *ProvidersClient
-	MCPIntegrations   *MCPIntegrationsClient
-	MCPServers        *MCPServersClient
-	APIKeys           *APIKeysClient
-	UsageLimits       *UsageLimitsClient
-	RateLimits        *RateLimitsClient
-	SecretReferences  *SecretReferencesClient
-	Deployments       *DeploymentsClient
-	EgressAllowlist   *EgressAllowlistClient
+	Guardrails       *GuardrailsClient
+	OrgGuardrails    *OrgGuardrailsClient
+	Configs          *ConfigsClient
+	Integrations     *IntegrationsClient
+	Providers        *ProvidersClient
+	MCPIntegrations  *MCPIntegrationsClient
+	MCPServers       *MCPServersClient
+	APIKeys          *APIKeysClient
+	UsageLimits      *UsageLimitsClient
+	RateLimits       *RateLimitsClient
+	SecretReferences *SecretReferencesClient
+	Deployments      *DeploymentsClient
+	EgressAllowlist  *EgressAllowlistClient
+	// AccessPolicies exposes experimental Portkey-plane access policies (/policies/access).
+	// For canonical Strata Cloud Manager IAM access policies (/iam/v1/access_policies),
+	// use aisec/iam.Client.AccessPolicies instead.
+	AccessPolicies    *AccessPoliciesClient
 	Workspaces        *WorkspacesClient
 	WorkspaceService  *WorkspaceServiceClient
 	IAMScopes         *IAMScopesClient
@@ -191,6 +195,7 @@ func (c *Client) derive(workspaceID string, preSendErr error) *Client {
 	derived.SecretReferences = &SecretReferencesClient{cfg: &admin}
 	derived.Deployments = &DeploymentsClient{cfg: &admin}
 	derived.EgressAllowlist = &EgressAllowlistClient{cfg: &admin}
+	derived.AccessPolicies = &AccessPoliciesClient{cfg: &data}
 	derived.IAMScopes = &IAMScopesClient{scopes: iamClient.Scopes}
 	derived.Workspaces = &WorkspacesClient{dataCfg: &data, adminCfg: &admin, scopes: derived.IAMScopes}
 	derived.WorkspaceService = &WorkspaceServiceClient{

@@ -30,6 +30,12 @@ func readBoundedBody(r io.Reader, limit int64) ([]byte, error) {
 	return data, nil
 }
 
+// ReadBoundedResponse reads up to DefaultMaxResponseBytes from r and returns a typed
+// SDK error if the body exceeds the configured limit.
+func ReadBoundedResponse(r io.Reader) ([]byte, error) {
+	return readBoundedBody(r, maxResponseBytes)
+}
+
 // readBoundedErrorBody reads at most limit bytes of an error body so oversized
 // server error responses cannot exhaust memory.
 func readBoundedErrorBody(r io.Reader, limit int64) []byte {

@@ -12,6 +12,126 @@ contains full declarations and source links.
 
 ## Functions
 
+### NewAnthropicContentBlockFromAnthropicDocumentContent
+
+NewAnthropicContentBlockFromAnthropicDocumentContent encodes the typed union alternative.
+
+```go
+func NewAnthropicContentBlockFromAnthropicDocumentContent(value AnthropicDocumentContent) (AnthropicContentBlock, error)
+```
+
+### NewAnthropicContentBlockFromAnthropicImageContent
+
+NewAnthropicContentBlockFromAnthropicImageContent encodes the typed union alternative.
+
+```go
+func NewAnthropicContentBlockFromAnthropicImageContent(value AnthropicImageContent) (AnthropicContentBlock, error)
+```
+
+### NewAnthropicContentBlockFromAnthropicRedactedThinkingContent
+
+NewAnthropicContentBlockFromAnthropicRedactedThinkingContent encodes the typed union alternative.
+
+```go
+func NewAnthropicContentBlockFromAnthropicRedactedThinkingContent(value AnthropicRedactedThinkingContent) (AnthropicContentBlock, error)
+```
+
+### NewAnthropicContentBlockFromAnthropicTextContent
+
+NewAnthropicContentBlockFromAnthropicTextContent encodes the typed union alternative.
+
+```go
+func NewAnthropicContentBlockFromAnthropicTextContent(value AnthropicTextContent) (AnthropicContentBlock, error)
+```
+
+### NewAnthropicContentBlockFromAnthropicThinkingContent
+
+NewAnthropicContentBlockFromAnthropicThinkingContent encodes the typed union alternative.
+
+```go
+func NewAnthropicContentBlockFromAnthropicThinkingContent(value AnthropicThinkingContent) (AnthropicContentBlock, error)
+```
+
+### NewAnthropicContentBlockFromAnthropicToolResultContent
+
+NewAnthropicContentBlockFromAnthropicToolResultContent encodes the typed union alternative.
+
+```go
+func NewAnthropicContentBlockFromAnthropicToolResultContent(value AnthropicToolResultContent) (AnthropicContentBlock, error)
+```
+
+### NewAnthropicContentBlockFromAnthropicToolUseContent
+
+NewAnthropicContentBlockFromAnthropicToolUseContent encodes the typed union alternative.
+
+```go
+func NewAnthropicContentBlockFromAnthropicToolUseContent(value AnthropicToolUseContent) (AnthropicContentBlock, error)
+```
+
+### NewAnthropicMessageContentFromSliceAnthropicContentBlock
+
+NewAnthropicMessageContentFromSliceAnthropicContentBlock encodes the typed union alternative.
+
+```go
+func NewAnthropicMessageContentFromSliceAnthropicContentBlock(value []AnthropicContentBlock) (AnthropicMessageContent, error)
+```
+
+### NewAnthropicMessageContentFromString
+
+NewAnthropicMessageContentFromString encodes the typed union alternative.
+
+```go
+func NewAnthropicMessageContentFromString(value string) (AnthropicMessageContent, error)
+```
+
+### NewAnthropicSystemContentFromSliceAnthropicSystemContentAlternative2Item
+
+NewAnthropicSystemContentFromSliceAnthropicSystemContentAlternative2Item encodes the typed union alternative.
+
+```go
+func NewAnthropicSystemContentFromSliceAnthropicSystemContentAlternative2Item(value []AnthropicSystemContentAlternative2Item) (AnthropicSystemContent, error)
+```
+
+### NewAnthropicSystemContentFromString
+
+NewAnthropicSystemContentFromString encodes the typed union alternative.
+
+```go
+func NewAnthropicSystemContentFromString(value string) (AnthropicSystemContent, error)
+```
+
+### NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicImageContent
+
+NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicImageContent encodes the typed union alternative.
+
+```go
+func NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicImageContent(value AnthropicImageContent) (AnthropicToolResultContentContentAlternative2Item, error)
+```
+
+### NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicTextContent
+
+NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicTextContent encodes the typed union alternative.
+
+```go
+func NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicTextContent(value AnthropicTextContent) (AnthropicToolResultContentContentAlternative2Item, error)
+```
+
+### NewAnthropicToolResultContentContentFromSliceAnthropicToolResultContentContentAlternative2Item
+
+NewAnthropicToolResultContentContentFromSliceAnthropicToolResultContentContentAlternative2Item encodes the typed union alternative.
+
+```go
+func NewAnthropicToolResultContentContentFromSliceAnthropicToolResultContentContentAlternative2Item(value []AnthropicToolResultContentContentAlternative2Item) (AnthropicToolResultContentContent, error)
+```
+
+### NewAnthropicToolResultContentContentFromString
+
+NewAnthropicToolResultContentContentFromString encodes the typed union alternative.
+
+```go
+func NewAnthropicToolResultContentContentFromString(value string) (AnthropicToolResultContentContent, error)
+```
+
 ### NewConditionExcludesFromSlicestring
 
 NewConditionExcludesFromSlicestring encodes the typed union alternative.
@@ -42,6 +162,30 @@ NewConditionValueFromString encodes the typed union alternative.
 
 ```go
 func NewConditionValueFromString(value string) (ConditionValue, error)
+```
+
+### NewCreateDecisionsRequestStateFromMapany
+
+NewCreateDecisionsRequestStateFromMapany encodes the typed union alternative.
+
+```go
+func NewCreateDecisionsRequestStateFromMapany(value map[string]any) (CreateDecisionsRequestState, error)
+```
+
+### NewCreateDecisionsRequestStateFromSliceany
+
+NewCreateDecisionsRequestStateFromSliceany encodes the typed union alternative.
+
+```go
+func NewCreateDecisionsRequestStateFromSliceany(value []any) (CreateDecisionsRequestState, error)
+```
+
+### NewCreateDecisionsRequestStateFromString
+
+NewCreateDecisionsRequestStateFromString encodes the typed union alternative.
+
+```go
+func NewCreateDecisionsRequestStateFromString(value string) (CreateDecisionsRequestState, error)
 ```
 
 ### NewCreateSecretReferenceRequestAuthConfigFromAWSAccessKeyAuthConfig
@@ -114,6 +258,70 @@ NewCreateSecretReferenceRequestAuthConfigFromHashicorpTokenAuthConfig encodes th
 
 ```go
 func NewCreateSecretReferenceRequestAuthConfigFromHashicorpTokenAuthConfig(value HashicorpTokenAuthConfig) (CreateSecretReferenceRequestAuthConfig, error)
+```
+
+### NewDecisionsAnswerFromDecisionsAnswerAlternative1
+
+NewDecisionsAnswerFromDecisionsAnswerAlternative1 encodes the typed union alternative.
+
+```go
+func NewDecisionsAnswerFromDecisionsAnswerAlternative1(value DecisionsAnswerAlternative1) (DecisionsAnswer, error)
+```
+
+### NewDecisionsAnswerFromDecisionsAnswerAlternative2
+
+NewDecisionsAnswerFromDecisionsAnswerAlternative2 encodes the typed union alternative.
+
+```go
+func NewDecisionsAnswerFromDecisionsAnswerAlternative2(value DecisionsAnswerAlternative2) (DecisionsAnswer, error)
+```
+
+### NewDecisionsAnswerFromDecisionsAnswerAlternative3
+
+NewDecisionsAnswerFromDecisionsAnswerAlternative3 encodes the typed union alternative.
+
+```go
+func NewDecisionsAnswerFromDecisionsAnswerAlternative3(value DecisionsAnswerAlternative3) (DecisionsAnswer, error)
+```
+
+### NewDecisionsQuestionCriteriaFromMapany
+
+NewDecisionsQuestionCriteriaFromMapany encodes the typed union alternative.
+
+```go
+func NewDecisionsQuestionCriteriaFromMapany(value map[string]any) (DecisionsQuestionCriteria, error)
+```
+
+### NewDecisionsQuestionCriteriaFromSliceany
+
+NewDecisionsQuestionCriteriaFromSliceany encodes the typed union alternative.
+
+```go
+func NewDecisionsQuestionCriteriaFromSliceany(value []any) (DecisionsQuestionCriteria, error)
+```
+
+### NewDecisionsQuestionInstructionsFromMapany
+
+NewDecisionsQuestionInstructionsFromMapany encodes the typed union alternative.
+
+```go
+func NewDecisionsQuestionInstructionsFromMapany(value map[string]any) (DecisionsQuestionInstructions, error)
+```
+
+### NewDecisionsQuestionInstructionsFromSliceany
+
+NewDecisionsQuestionInstructionsFromSliceany encodes the typed union alternative.
+
+```go
+func NewDecisionsQuestionInstructionsFromSliceany(value []any) (DecisionsQuestionInstructions, error)
+```
+
+### NewDecisionsQuestionInstructionsFromString
+
+NewDecisionsQuestionInstructionsFromString encodes the typed union alternative.
+
+```go
+func NewDecisionsQuestionInstructionsFromString(value string) (DecisionsQuestionInstructions, error)
 ```
 
 ### NewDeploymentsListOptionsTagsFromMapstring
@@ -437,6 +645,28 @@ Each link opens the complete type declaration, fields, and methods.
 | `AcuvityScanParameters` | [AcuvityScanParameters](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AcuvityScanParameters) |
 | `AllowedRequestTypesParameters` | [AllowedRequestTypesParameters](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AllowedRequestTypesParameters) |
 | `AnthropicConfiguration` | [AnthropicConfiguration](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicConfiguration) |
+| `AnthropicContentBlock` | [AnthropicContentBlock](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicContentBlock) |
+| `AnthropicDocumentContent` | [AnthropicDocumentContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicDocumentContent) |
+| `AnthropicDocumentContentCitations` | [AnthropicDocumentContentCitations](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicDocumentContentCitations) |
+| `AnthropicDocumentSource` | [AnthropicDocumentSource](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicDocumentSource) |
+| `AnthropicImageContent` | [AnthropicImageContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicImageContent) |
+| `AnthropicImageSource` | [AnthropicImageSource](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicImageSource) |
+| `AnthropicMessage` | [AnthropicMessage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicMessage) |
+| `AnthropicMessageContent` | [AnthropicMessageContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicMessageContent) |
+| `AnthropicRedactedThinkingContent` | [AnthropicRedactedThinkingContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicRedactedThinkingContent) |
+| `AnthropicSystemContent` | [AnthropicSystemContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicSystemContent) |
+| `AnthropicSystemContentAlternative2Item` | [AnthropicSystemContentAlternative2Item](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicSystemContentAlternative2Item) |
+| `AnthropicSystemContentAlternative2ItemCacheControl` | [AnthropicSystemContentAlternative2ItemCacheControl](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicSystemContentAlternative2ItemCacheControl) |
+| `AnthropicTextContent` | [AnthropicTextContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicTextContent) |
+| `AnthropicThinkingConfig` | [AnthropicThinkingConfig](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicThinkingConfig) |
+| `AnthropicThinkingContent` | [AnthropicThinkingContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicThinkingContent) |
+| `AnthropicTool` | [AnthropicTool](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicTool) |
+| `AnthropicToolCacheControl` | [AnthropicToolCacheControl](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicToolCacheControl) |
+| `AnthropicToolResultContent` | [AnthropicToolResultContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicToolResultContent) |
+| `AnthropicToolResultContentContent` | [AnthropicToolResultContentContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicToolResultContentContent) |
+| `AnthropicToolResultContentContentAlternative2Item` | [AnthropicToolResultContentContentAlternative2Item](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicToolResultContentContentAlternative2Item) |
+| `AnthropicToolUseContent` | [AnthropicToolUseContent](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicToolUseContent) |
+| `AnthropicUsage` | [AnthropicUsage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AnthropicUsage) |
 | `AporiaParameters` | [AporiaParameters](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AporiaParameters) |
 | `AzureAIConfiguration` | [AzureAIConfiguration](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AzureAIConfiguration) |
 | `AzureContentSafetyParameters` | [AzureContentSafetyParameters](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#AzureContentSafetyParameters) |
@@ -489,22 +719,40 @@ Each link opens the complete type declaration, fields, and methods.
 | `ContainsCodeParameters` | [ContainsCodeParameters](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#ContainsCodeParameters) |
 | `ContainsParameters` | [ContainsParameters](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#ContainsParameters) |
 | `CortexConfiguration` | [CortexConfiguration](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CortexConfiguration) |
+| `CountMessageTokensRequest` | [CountMessageTokensRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CountMessageTokensRequest) |
+| `CountMessageTokensRequestToolChoice` | [CountMessageTokensRequestToolChoice](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CountMessageTokensRequestToolChoice) |
+| `CountMessageTokensResponse` | [CountMessageTokensResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CountMessageTokensResponse) |
 | `CreateAPIKeyObject` | [CreateAPIKeyObject](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateAPIKeyObject) |
 | `CreateAPIKeyObjectDefaults` | [CreateAPIKeyObjectDefaults](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateAPIKeyObjectDefaults) |
 | `CreateAPIKeyObjectRateLimitsItem` | [CreateAPIKeyObjectRateLimitsItem](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateAPIKeyObjectRateLimitsItem) |
 | `CreateAPIKeyObjectRotationPolicy` | [CreateAPIKeyObjectRotationPolicy](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateAPIKeyObjectRotationPolicy) |
+| `CreateAnthropicMessageRequest` | [CreateAnthropicMessageRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateAnthropicMessageRequest) |
+| `CreateAnthropicMessageRequestMetadata` | [CreateAnthropicMessageRequestMetadata](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateAnthropicMessageRequestMetadata) |
+| `CreateAnthropicMessageRequestToolChoice` | [CreateAnthropicMessageRequestToolChoice](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateAnthropicMessageRequestToolChoice) |
+| `CreateDecisionsRequest` | [CreateDecisionsRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateDecisionsRequest) |
+| `CreateDecisionsRequestState` | [CreateDecisionsRequestState](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateDecisionsRequestState) |
+| `CreateDecisionsResponse` | [CreateDecisionsResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateDecisionsResponse) |
+| `CreateDecisionsResponseUsage` | [CreateDecisionsResponseUsage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateDecisionsResponseUsage) |
 | `CreateDeploymentRequest` | [CreateDeploymentRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateDeploymentRequest) |
 | `CreateGuardrailRequest` | [CreateGuardrailRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateGuardrailRequest) |
 | `CreateGuardrailResponse` | [CreateGuardrailResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateGuardrailResponse) |
 | `CreateIntegrationRequest` | [CreateIntegrationRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateIntegrationRequest) |
 | `CreateMCPIntegration` | [CreateMCPIntegration](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateMCPIntegration) |
 | `CreateMCPServer` | [CreateMCPServer](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateMCPServer) |
+| `CreateMessageResponse` | [CreateMessageResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateMessageResponse) |
 | `CreatePolicyResponse` | [CreatePolicyResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreatePolicyResponse) |
 | `CreateRateLimitsPolicyRequest` | [CreateRateLimitsPolicyRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateRateLimitsPolicyRequest) |
 | `CreateSecretReferenceRequest` | [CreateSecretReferenceRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateSecretReferenceRequest) |
 | `CreateSecretReferenceRequestAuthConfig` | [CreateSecretReferenceRequestAuthConfig](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateSecretReferenceRequestAuthConfig) |
 | `CreateUsageLimitsPolicyRequest` | [CreateUsageLimitsPolicyRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CreateUsageLimitsPolicyRequest) |
 | `CustomHostConfiguration` | [CustomHostConfiguration](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#CustomHostConfiguration) |
+| `DecisionsAnswer` | [DecisionsAnswer](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DecisionsAnswer) |
+| `DecisionsAnswerAlternative1` | [DecisionsAnswerAlternative1](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DecisionsAnswerAlternative1) |
+| `DecisionsAnswerAlternative2` | [DecisionsAnswerAlternative2](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DecisionsAnswerAlternative2) |
+| `DecisionsAnswerAlternative3` | [DecisionsAnswerAlternative3](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DecisionsAnswerAlternative3) |
+| `DecisionsQuestion` | [DecisionsQuestion](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DecisionsQuestion) |
+| `DecisionsQuestionCriteria` | [DecisionsQuestionCriteria](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DecisionsQuestionCriteria) |
+| `DecisionsQuestionInstructions` | [DecisionsQuestionInstructions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DecisionsQuestionInstructions) |
 | `DeploymentAuthSettings` | [DeploymentAuthSettings](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DeploymentAuthSettings) |
 | `DeploymentAuthSettingsInput` | [DeploymentAuthSettingsInput](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DeploymentAuthSettingsInput) |
 | `DeploymentCreateResponse` | [DeploymentCreateResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway/schema#DeploymentCreateResponse) |

@@ -123,3 +123,44 @@ func main() {
 
 See [Gateway service behavior](../services/ai-gateway-api.md) for partial failures,
 archival deletes, credential boundaries and transport limits.
+
+## Anthropic Messages and Decisions
+
+Use `CreateMessage`, `CountMessageTokens`, and `CreateDecisions` on `InferenceClient`
+with the official models in `aisec/gateway/schema`:
+
+```go
+package main
+
+import (
+    "context"
+    "fmt"
+    "log"
+
+    "github.com/cdot65/prisma-airs-go/aisec/gateway"
+    gwschema "github.com/cdot65/prisma-airs-go/aisec/gateway/schema"
+)
+
+func main() {
+    client, err := gateway.NewInferenceClient(gateway.InferenceOpts{})
+    if err != nil { log.Fatal(err) }
+
+    content, err := gwschema.NewAnthropicMessageContentFromString("Summarize AI Gateway routing in one sentence.")
+    if err != nil { log.Fatal(err) }
+
+    tokens, err := client.CountMessageTokens(context.Background(), gwschema.CountMessageTokensRequest{
+        Model:    "claude-sonnet-4-20250514",
+        Messages: []gwschema.AnthropicMessage{{Role: "user", Content: content}},
+    }, gateway.InferenceRequestOptions{})
+    if err != nil { log.Fatal(err) }
+    fmt.Printf("Input tokens: %v\n", tokens.InputTokens)
+
+    msg, err := client.CreateMessage(context.Background(), gwschema.CreateAnthropicMessageRequest{
+        Model:     "claude-sonnet-4-20250514",
+        MaxTokens: 256,
+        Messages:  []gwschema.AnthropicMessage{{Role: "user", Content: content}},
+    }, gateway.InferenceRequestOptions{})
+    if err != nil { log.Fatal(err) }
+    fmt.Printf("Message ID: %v\n", msg.ID)
+}
+```
