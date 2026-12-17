@@ -100,13 +100,13 @@ func TestRuntimeClient_WorkspaceScopingAndConcurrency(t *testing.T) {
 	}
 
 	// Unscoped sub-clients must NOT send x-workspace-id even on a workspace-scoped Client
-	if _, err := wsA.DlpProfiles.List(context.Background()); err != nil {
+	if _, err := wsA.DlpProfiles.List(context.Background(), ListOpts{}); err != nil {
 		t.Fatalf("DlpProfiles.List: %v", err)
 	}
-	if _, err := wsA.DeploymentProfiles.List(context.Background(), false); err != nil {
+	if _, err := wsA.DeploymentProfiles.List(context.Background(), ListOpts{}); err != nil {
 		t.Fatalf("DeploymentProfiles.List: %v", err)
 	}
-	if _, err := wsA.DLP.DataProfiles.List(context.Background(), DataProfileListParams{}); err != nil {
+	if _, err := wsA.DLP.DataProfiles.List(context.Background(), DLPListOptions{}); err != nil {
 		t.Fatalf("DLP.DataProfiles.List: %v", err)
 	}
 

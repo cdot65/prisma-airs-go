@@ -76,6 +76,9 @@ func buildURL(baseURL, path string, params map[string]string) (*url.URL, error) 
 // token injection, bounded 401/403 refresh, retry/backoff, error mapping —
 // lives; DoMgmtRequest and the binary red team endpoints are built on it.
 func DoMgmtRaw(ctx context.Context, svcCfg *OAuthServiceConfig, opts RawMgmtRequestOptions) (*RawResponse, error) {
+	if svcCfg.PreSendErr != nil {
+		return nil, svcCfg.PreSendErr
+	}
 	u, err := buildURL(svcCfg.BaseURL, opts.Path, opts.Params)
 	if err != nil {
 		return nil, err

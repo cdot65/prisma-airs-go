@@ -29,11 +29,15 @@ const (
 
 // HTTP headers.
 const (
-	HeaderAPIKey    = "x-pan-token"
-	HeaderAuthToken = "Authorization"
-	PayloadHash     = "x-payload-hash"
-	Bearer          = "Bearer "
+	HeaderAPIKey      = "x-pan-token"
+	HeaderAuthToken   = "Authorization"
+	PayloadHash       = "x-payload-hash"
+	Bearer            = "Bearer "
+	HeaderWorkspaceID = "x-workspace-id"
 )
+
+// DefaultWorkspaceID is the default AIRS Runtime management workspace identifier.
+const DefaultWorkspaceID = "workspace_default"
 
 // Default API endpoints.
 const (
@@ -124,7 +128,7 @@ const (
 const (
 	MaxNumberOfScanIDs          = 5
 	MaxNumberOfReportIDs        = 5
-	MaxNumberOfBatchScanObjects = 5
+	MaxNumberOfBatchScanObjects = 20
 )
 
 // HTTP / retry.
@@ -165,6 +169,7 @@ const (
 	MgmtCustomerAppsPath       = "/v1/mgmt/customerapps"
 	MgmtOAuthInvalidatePath    = "/v1/mgmt/oauth/invalidateToken"
 	MgmtOAuthTokenPath         = "/v1/mgmt/oauth/client_credential/accesstoken"
+	MgmtExceptionPatternPath   = "/v1/mgmt/exceptionpattern"
 )
 
 // API paths — Model Security data plane.
