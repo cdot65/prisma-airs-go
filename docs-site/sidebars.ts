@@ -13,7 +13,7 @@ const sidebars: SidebarsConfig = {
     ]},
     {type: 'category', label: 'Service guides', items: [
       'services/scan-api', 'services/runtime-api', 'services/model-security-api',
-      'services/red-team-api', 'services/ai-gateway-api', 'services/agentguard-api',
+      'services/red-team-api', 'services/ai-gateway-api', 'services/iam-api', 'services/agentguard-api',
     ]},
     {type: 'category', label: 'Hands-on examples', items: [
       'examples/index', 'examples/runtime-scanning', 'examples/profile-crud',
@@ -31,7 +31,8 @@ const sidebars: SidebarsConfig = {
     'reference/api-reference',
     {type: 'category', label: 'Clients and methods', collapsed: false, items: [
       'reference/generated/aisec', 'reference/generated/runtime', 'reference/generated/modelsecurity',
-      'reference/generated/redteam', 'reference/generated/gateway', 'reference/generated/agentguard',
+      'reference/generated/redteam', 'reference/generated/gateway', 'reference/generated/iam',
+      'reference/generated/agentguard',
     ]},
     {type: 'category', label: 'Schema catalogs', items: [
       'reference/generated/modelsecurity-schema', 'reference/generated/redteam-schema',

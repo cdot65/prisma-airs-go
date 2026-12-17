@@ -1,0 +1,66 @@
+package iam
+
+import (
+	"net/http"
+
+	"github.com/cdot65/prisma-airs-go/aisec"
+	"github.com/cdot65/prisma-airs-go/aisec/internal"
+)
+
+func init() {
+	internal.RegisterIAMClientFactory(func(cfg *internal.OAuthServiceConfig) any {
+		return newClientFromConfig(cfg)
+	})
+}
+
+// Opts configures the canonical SCM IAM client.
+// Credentials resolve from Opts, then PANW_IAM_*, then PANW_MGMT_*.
+type Opts struct {
+	ClientID      string
+	ClientSecret  string
+	TsgID         string
+	Endpoint      string
+	TokenEndpoint string
+	NumRetries    int
+	HTTPClient    *http.Client
+}
+
+// Client exposes SCM IAM Scopes and AccessPolicies operations sharing a single OAuth token cache.
+type Client struct {
+	Scopes         *ScopesClient
+	AccessPolicies *AccessPoliciesClient
+	cfg            *internal.OAuthServiceConfig
+}
+
+func newClientFromConfig(cfg *internal.OAuthServiceConfig) *Client {
+	return &Client{
+		Scopes:         &ScopesClient{cfg: cfg},
+		AccessPolicies: &AccessPoliciesClient{cfg: cfg},
+		cfg:            cfg,
+	}
+}
+
+// NewClient constructs a canonical SCM IAM client targeting /iam/v1 with the x-tsg-id header.
+func NewClient(opts Opts) (*Client, error) {
+	endpoint := internal.ResolveEndpoint(opts.Endpoint, aisec.EnvIAMEndpoint, aisec.DefaultIAMEndpoint)
+	if err := internal.ValidateEndpoint(endpoint); err != nil {
+		return nil, err
+	}
+	cfg, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{
+		ClientID:          opts.ClientID,
+		ClientSecret:      opts.ClientSecret,
+		TsgID:             opts.TsgID,
+		BaseURL:           endpoint,
+		TokenEndpoint:     opts.TokenEndpoint,
+		NumRetries:        opts.NumRetries,
+		HTTPClient:        opts.HTTPClient,
+		PrimaryEnvPrefix:  "PANW_IAM",
+		FallbackEnvPrefix: "PANW_MGMT",
+	})
+	if err != nil {
+		return nil, err
+	}
+	cfg.Headers = http.Header{}
+	cfg.Headers.Set(aisec.HeaderTsgID, cfg.TsgID)
+	return newClientFromConfig(cfg), nil
+}

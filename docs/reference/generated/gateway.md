@@ -24,6 +24,10 @@ const GatewayRedacted = "[REDACTED]"
 ```
 
 ```go
+const ResourceTypeAIRSWorkspace = iam.ResourceTypeAIRSWorkspace
+```
+
+```go
 const (
 	WorkspaceData	WorkspacePlane	= "data"
 	WorkspaceAdmin	WorkspacePlane	= "admin"
@@ -466,85 +470,9 @@ UpsertMCPServer calls the explicit UpsertMCPServer lifecycle operation.
 func (c *GuardrailsClient) UpsertMCPServer(ctx context.Context, guardrailID string, mcpServerID string, req schema.UpsertMCPServerMappingRequest) (*schema.UpsertMCPServerMappingResponse, error)
 ```
 
-## IAMScope
-
-IAMScope is keyed by Name; ID (name:tsg) is display-only.
-
-```go
-type IAMScope struct {
-	Name			string				`json:"name"`
-	Description		string				`json:"description"`
-	Resources		[]IAMScopeResource		`json:"resources"`
-	TSGID			string				`json:"tsg_id"`
-	ID			string				`json:"id"`
-	AdditionalFields	map[string]json.RawMessage	`json:"-"`
-}
-```
-
-### IAMScope.MarshalJSON
-
-```go
-func (x IAMScope) MarshalJSON() ([]byte, error)
-```
-
-### IAMScope.UnmarshalJSON
-
-```go
-func (x *IAMScope) UnmarshalJSON(data []byte) error
-```
-
-## IAMScopeListResponse
-
-IAMScopeListResponse preserves the observed, unpaginated list envelope.
-
-```go
-type IAMScopeListResponse struct {
-	Count			int				`json:"count"`
-	Items			[]IAMScope			`json:"items"`
-	AdditionalFields	map[string]json.RawMessage	`json:"-"`
-}
-```
-
-### IAMScopeListResponse.MarshalJSON
-
-```go
-func (x IAMScopeListResponse) MarshalJSON() ([]byte, error)
-```
-
-### IAMScopeListResponse.UnmarshalJSON
-
-```go
-func (x *IAMScopeListResponse) UnmarshalJSON(data []byte) error
-```
-
-## IAMScopeResource
-
-IAMScopeResource binds a resource to an SCM IAM scope. Workspace ResourceID is its slug, not UUID.
-
-```go
-type IAMScopeResource struct {
-	ResourceType		string				`json:"resource_type"`
-	ResourceID		string				`json:"resource_id"`
-	Metadata		[]any				`json:"metadata"`
-	AdditionalFields	map[string]json.RawMessage	`json:"-"`
-}
-```
-
-### IAMScopeResource.MarshalJSON
-
-```go
-func (x IAMScopeResource) MarshalJSON() ([]byte, error)
-```
-
-### IAMScopeResource.UnmarshalJSON
-
-```go
-func (x *IAMScopeResource) UnmarshalJSON(data []byte) error
-```
-
 ## IAMScopesClient
 
-IAMScopesClient manages SCM IAM scopes using captured TypeScript SDK contracts, outside published Gateway coverage.
+IAMScopesClient manages SCM IAM scopes by delegating to the canonical aisec/iam.ScopesClient.
 
 ```go
 type IAMScopesClient struct {
@@ -552,14 +480,22 @@ type IAMScopesClient struct {
 }
 ```
 
+### IAMScopesClient.BindResource
+
+BindResource preserves existing bindings and description, then idempotently adds resource.
+
+```go
+func (c *IAMScopesClient) BindResource(ctx context.Context, name string, resource IAMScopeResource) (*IAMScope, error)
+```
+
 ### IAMScopesClient.BindWorkspace
 
-BindWorkspace preserves existing bindings and description, then PUTs a binding by workspace slug.
+BindWorkspace preserves existing bindings and description, then PUTs an airs_workspace binding by workspace UUID.
 This read/replace operation is idempotent, but is not atomic with concurrent scope updates.
 It does not assign a service-account role or access policy.
 
 ```go
-func (c *IAMScopesClient) BindWorkspace(ctx context.Context, name, workspaceSlug string) (*IAMScope, error)
+func (c *IAMScopesClient) BindWorkspace(ctx context.Context, name, workspaceUUID string) (*IAMScope, error)
 ```
 
 ### IAMScopesClient.Create
@@ -572,8 +508,7 @@ func (c *IAMScopesClient) Create(ctx context.Context, input IAMScopeCreateInput)
 
 ### IAMScopesClient.Delete
 
-Delete uses the recovered scope-delete route, verified for disposable dedicated
-scopes on 2026-10-03. It remains outside published Gateway OpenAPI coverage.
+Delete removes an IAM scope without automatic retries.
 A 404/405 is returned as an error, not interpreted as successful cleanup.
 
 ```go
@@ -596,9 +531,25 @@ List reads all scopes returned by the observed IAM list contract.
 func (c *IAMScopesClient) List(ctx context.Context) (*IAMScopeListResponse, error)
 ```
 
+### IAMScopesClient.UnbindResource
+
+UnbindResource idempotently removes any binding matching (resourceType, resourceID).
+
+```go
+func (c *IAMScopesClient) UnbindResource(ctx context.Context, name string, resourceType IAMScopeResourceType, resourceID string) (*IAMScope, error)
+```
+
+### IAMScopesClient.UnbindWorkspace
+
+UnbindWorkspace idempotently removes the matching airs_workspace binding by workspace UUID.
+
+```go
+func (c *IAMScopesClient) UnbindWorkspace(ctx context.Context, name, workspaceUUID string) (*IAMScope, error)
+```
+
 ### IAMScopesClient.Update
 
-Update fully replaces a scope; use BindWorkspace for an additive binding.
+Update fully replaces a scope; use BindWorkspace or BindResource for additive bindings.
 
 ```go
 func (c *IAMScopesClient) Update(ctx context.Context, name string, input IAMScopeUpdateInput) (*IAMScope, error)
@@ -2201,7 +2152,7 @@ func (c *WorkspacesClient) List(ctx context.Context, opts WorkspaceListOptions) 
 
 ### WorkspacesClient.Provision
 
-Provision creates/reuses an IAM scope, creates the workspace, then binds its slug.
+Provision creates/reuses an IAM scope, creates the workspace, then binds its UUID.
 No role assignment is made. Ambiguous POST failures are not automatically replayed;
 the shared OAuth transport may refresh and retry once after a 401/403. On an explicit
 client rejection, a newly created scope is cleaned up best-effort through the IAM
@@ -2248,6 +2199,7 @@ Each link opens the complete type declaration, fields, and methods.
 | `IAMScopeCreateInput` | [IAMScopeCreateInput](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#IAMScopeCreateInput) |
 | `IAMScopeListResponse` | [IAMScopeListResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#IAMScopeListResponse) |
 | `IAMScopeResource` | [IAMScopeResource](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#IAMScopeResource) |
+| `IAMScopeResourceType` | [IAMScopeResourceType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#IAMScopeResourceType) |
 | `IAMScopeUpdateInput` | [IAMScopeUpdateInput](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#IAMScopeUpdateInput) |
 | `IAMScopesClient` | [IAMScopesClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#IAMScopesClient) |
 | `InferenceClient` | [InferenceClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#InferenceClient) |

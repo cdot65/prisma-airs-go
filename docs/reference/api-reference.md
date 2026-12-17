@@ -14,6 +14,7 @@ full versioned field declarations and codec methods.
 | `aisec/modelsecurity` | `NewClient` | [Model Security](generated/modelsecurity.md) |
 | `aisec/redteam` | `NewClient` | [Red Team](generated/redteam.md) |
 | `aisec/gateway` | `NewClient`, `NewInferenceClient`, `NewModelPricingClient` | [AI Gateway](generated/gateway.md) |
+| `aisec/iam` | `NewClient`, `ScopeResourcePRN`, `TenantResourcePRN` | [IAM (Scopes and Access Policies)](generated/iam.md) |
 | `aisec/agentguard` | `NewClient` | [Skill scanning](generated/agentguard.md) |
 
 ```go
@@ -23,6 +24,7 @@ import (
     "github.com/cdot65/prisma-airs-go/aisec/modelsecurity"
     "github.com/cdot65/prisma-airs-go/aisec/redteam"
     "github.com/cdot65/prisma-airs-go/aisec/gateway"
+    "github.com/cdot65/prisma-airs-go/aisec/iam"
     "github.com/cdot65/prisma-airs-go/aisec/agentguard"
 )
 ```
@@ -71,6 +73,7 @@ for source pins, tests and service verification limits. Service guides explain r
 - [Model Security](../services/model-security-api.md)
 - [Red Team](../services/red-team-api.md)
 - [Gateway management](../services/ai-gateway-api.md)
+- [IAM (Scopes and Access Policies)](../services/iam-api.md)
 - [AgentGuard public preview](../services/agentguard-api.md)
 
 The [live verification record](../developer/live-verification.md) and
