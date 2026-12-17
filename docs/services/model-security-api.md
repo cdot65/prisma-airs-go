@@ -21,8 +21,10 @@ if err != nil {
 
 ```mermaid
 graph TD
-    A[ModelSecurityClient] --> B[Scans<br/>Data Plane]
-    A --> C[SecurityGroups<br/>Mgmt Plane]
+    A[ModelSecurityClient] --> B[Scans / Models / ModelVersions<br/>Data Plane]
+    A --> BS[ArtifactScans / Artifacts<br/>Supply Chain Data Plane]
+    A --> C[SecurityGroups / CustomRules<br/>Mgmt Plane]
+    A --> CS[SupplyChainGroups / ArtifactOverrides<br/>Supply Chain Mgmt Plane]
     A --> D[SecurityRules<br/>Mgmt Plane]
     A --> E[GetPyPIAuth<br/>Mgmt Plane]
 ```
@@ -166,17 +168,51 @@ Run the same command with `--check` to detect stale models.
 
 | Client | Methods |
 |---|---|
-| `Models` | `List`, `Get`, `ListVersions` |
-| `ModelVersions` | `Get`, `ListFiles` |
-| `CustomRules` | `List`, `Get`, `Create`, `Update`, `Archive`, `Unarchive`, `ListSecurityGroups`, `AssignSecurityGroups`, `RemoveAssignment`, `ListVersions` |
-| `SecurityRules` | `ListVersions` |
+| `Models` | `List`, `ListAll`, `Get`, `ListVersions`, `ListAllVersions` |
+| `ModelVersions` | `Get`, `ListFiles`, `ListAllFiles` |
+| `ArtifactScans` | `List`, `ListAll`, `Create`, `Lookup`, `CreateUploadURL`, `Get`, `ListEvaluations`, `ListViolations` |
+| `Artifacts` | `List`, `ListAll`, `Get` |
+| `CustomRules` | `List`, `ListAll`, `Get`, `Create`, `Update`, `Archive`, `Unarchive`, `ListSecurityGroups`, `AssignSecurityGroups`, `RemoveAssignment`, `ListVersions`, `ListAllVersions` |
+| `SecurityRules` | `List`, `ListAll`, `ListDetails`, `Get`, `GetDetails`, `ListVersions` |
 | `SecurityGroups` | `ListRuleInstanceVersions` |
+| `SupplyChainGroups` | `List`, `ListAll`, `Create`, `Get`, `Update`, `Delete`, `ListRuleInstances`, `ListAllRuleInstances`, `UpdateRuleInstances`, `GetRuleInstance` |
+| `ArtifactOverrides` | `List`, `ListAll`, `Create`, `Get`, `Delete` |
 
-Model inventory and custom-rule array filters use repeated query keys. Scan and
-group lists now also encode their array filters this way, as required by OpenAPI
-form/explode semantics. `ScanListOpts.ModelVersionUUID`, `FileListOpts.Recursive`,
-`RuleInstanceListOpts.IsCustom`/`Generation`, and `RuleListOpts.Generation` expose
-new filters. Pointer options preserve an explicit false or zero.
+Model inventory, supply-chain, and custom-rule array filters use repeated query
+keys. Scan and group lists now also encode their array filters this way, as
+required by OpenAPI form/explode semantics. `ScanListOpts` adds `ModelUUID`,
+`ModelVersionUUID`, and `SupplyChainSecurityGroupUUID`; `FileListOpts.Recursive`,
+`RuleInstanceListOpts.IsCustom`/`Generation`, `RuleListOpts.Generation`/`ArtifactType`,
+and `CustomRuleListOpts.ArtifactType` expose the remaining filters. Pointer
+options preserve an explicit false or zero.
+
+### Supply Chain Security
+
+The December 2026 Model Security contracts add 21 Supply Chain operations across
+four dedicated sub-clients (distinct from `aisec/agentguard`):
+
+- **Data plane:** `client.ArtifactScans` (`/v1/artifact-scans`, including
+  `CreateUploadURL`, `Create`, `Lookup`, `Get`, `List`, `ListEvaluations`,
+  `ListViolations`) and `client.Artifacts` (`/v1/artifacts`, requiring
+  `ArtifactListOpts.ArtifactType`, such as `"SKILL"`). `CreateUploadURL` returns
+  the signed upload target as data; the SDK never uploads to or follows that URL.
+- **Management plane:** `client.SupplyChainGroups` (`/v1/supply-chain-security-groups`,
+  CRUD plus rule-instance listing, single fetch, and `PATCH` bulk updates) and
+  `client.ArtifactOverrides` (`/v1/artifact-overrides`, trust-decision CRUD).
+
+`Scans.ListAll`, `ArtifactScans.ListAll`, and `Artifacts.ListAll` honor
+`CountCapped` so offset pagination continues past a capped `total_items` value
+until a short or empty page is returned.
+
+### Tolerant rule decoding
+
+Live Model Security responses may omit `editable_fields`, `constant_values`, or
+`default_values` on security rule definitions (including rules embedded inside
+rule instances) and may introduce future string values for open enums such as
+`rule_type`, `default_state`, `analysis_type`, `channel`, and `result` (for
+example `SKIPPED`). Both `ModelSecurityRuleResponse` and the schema-typed
+`SecurityRules.GetDetails` / `SecurityRules.ListDetails` methods decode omitted
+or `null` fields cleanly without error.
 
 Snapshot lists use `SnapshotListOpts.NextToken`, an opaque cursor. A generation
 filter selects a historical snapshot, where upstream ignores other filters and

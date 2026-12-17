@@ -206,6 +206,69 @@ func TestModelSecurity_AllPinnedOperations(t *testing.T) {
 		{"UpdateRuleInstanceFields", "mgmt", "PUT", "/v1/security-groups/{security_group_uuid}/rule-instances/{rule_instance_uuid}", "/v1/security-groups/550e8400-e29b-41d4-a716-446655440000/rule-instances/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
 			return modelContractResult(c.SecurityGroups.UpdateRuleInstanceFields(ctx, id, id, fixtureRequest[schema.ModelSecurityRuleInstanceUpdateRequest](t, fixture.Request)))
 		}},
+		{"GET /v1/artifact-scans", "data", "GET", "/v1/artifact-scans", "/v1/artifact-scans", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactScans.List(ctx, ArtifactScanListOpts{Limit: 5, Skip: 2, SortField: "created_at", SortOrder: "desc", ParentUUID: id, Statuses: []string{"COMPLETED"}, ArtifactTypes: []string{"SKILL"}, Fingerprint: "abc123", SearchQuery: "skill", StartTime: "2026-01-01T00:00:00Z", EndTime: "2026-12-31T00:00:00Z"}))
+		}},
+		{"POST /v1/artifact-scans", "data", "POST", "/v1/artifact-scans", "/v1/artifact-scans", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactScans.Create(ctx, fixtureRequest[schema.ArtifactScanCreateRequest](t, fixture.Request)))
+		}},
+		{"POST /v1/artifact-scans/lookup", "data", "POST", "/v1/artifact-scans/lookup", "/v1/artifact-scans/lookup", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactScans.Lookup(ctx, fixtureRequest[schema.ArtifactScanLookupRequest](t, fixture.Request)))
+		}},
+		{"POST /v1/artifact-scans/upload-url", "data", "POST", "/v1/artifact-scans/upload-url", "/v1/artifact-scans/upload-url", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactScans.CreateUploadURL(ctx))
+		}},
+		{"GET /v1/artifact-scans/{scan_uuid}", "data", "GET", "/v1/artifact-scans/{scan_uuid}", "/v1/artifact-scans/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactScans.Get(ctx, id))
+		}},
+		{"GET /v1/artifact-scans/{scan_uuid}/evaluations", "data", "GET", "/v1/artifact-scans/{scan_uuid}/evaluations", "/v1/artifact-scans/550e8400-e29b-41d4-a716-446655440000/evaluations", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactScans.ListEvaluations(ctx, id, ArtifactScanEvaluationListOpts{Limit: 5, Skip: 2, SortField: "created_at", SortOrder: "desc", Result: "PASSED", RuleInstanceUUID: id}))
+		}},
+		{"GET /v1/artifact-scans/{scan_uuid}/rule-violations", "data", "GET", "/v1/artifact-scans/{scan_uuid}/rule-violations", "/v1/artifact-scans/550e8400-e29b-41d4-a716-446655440000/rule-violations", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactScans.ListViolations(ctx, id, ArtifactScanViolationListOpts{Limit: 5, Skip: 2}))
+		}},
+		{"GET /v1/artifacts", "data", "GET", "/v1/artifacts", "/v1/artifacts", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.Artifacts.List(ctx, ArtifactListOpts{ArtifactType: "SKILL", Limit: 5, Skip: 2, SearchQuery: "skill", Fingerprint: "abc123", LatestVersionOutcomes: []string{"ALLOWED"}, LatestVersionSourceTypes: []string{"LOCAL"}, LatestVersionChannels: []string{"CLI"}, SortField: "updated_at", SortOrder: "desc", StartTime: "2026-01-01T00:00:00Z", EndTime: "2026-12-31T00:00:00Z"}))
+		}},
+		{"GET /v1/artifacts/{uuid}", "data", "GET", "/v1/artifacts/{uuid}", "/v1/artifacts/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.Artifacts.Get(ctx, id))
+		}},
+		{"GET /v1/supply-chain-security-groups", "mgmt", "GET", "/v1/supply-chain-security-groups", "/v1/supply-chain-security-groups", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.SupplyChainGroups.List(ctx, SupplyChainGroupListOpts{Limit: 5, Skip: 2, SortField: "created_at", SortDir: "desc", SearchQuery: "prod", SourceTypes: []string{"LOCAL", "S3"}}))
+		}},
+		{"POST /v1/supply-chain-security-groups", "mgmt", "POST", "/v1/supply-chain-security-groups", "/v1/supply-chain-security-groups", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.SupplyChainGroups.Create(ctx, fixtureRequest[schema.SupplyChainSecurityGroupCreateRequest](t, fixture.Request)))
+		}},
+		{"GET /v1/supply-chain-security-groups/{scsg_uuid}", "mgmt", "GET", "/v1/supply-chain-security-groups/{scsg_uuid}", "/v1/supply-chain-security-groups/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.SupplyChainGroups.Get(ctx, id))
+		}},
+		{"PATCH /v1/supply-chain-security-groups/{scsg_uuid}", "mgmt", "PATCH", "/v1/supply-chain-security-groups/{scsg_uuid}", "/v1/supply-chain-security-groups/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.SupplyChainGroups.Update(ctx, id, fixtureRequest[schema.SupplyChainSecurityGroupPatchRequest](t, fixture.Request)))
+		}},
+		{"DELETE /v1/supply-chain-security-groups/{scsg_uuid}", "mgmt", "DELETE", "/v1/supply-chain-security-groups/{scsg_uuid}", "/v1/supply-chain-security-groups/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
+			return nil, c.SupplyChainGroups.Delete(ctx, id)
+		}},
+		{"GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances", "mgmt", "GET", "/v1/supply-chain-security-groups/{scsg_uuid}/rule-instances", "/v1/supply-chain-security-groups/550e8400-e29b-41d4-a716-446655440000/rule-instances", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.SupplyChainGroups.ListRuleInstances(ctx, id, SupplyChainRuleInstanceListOpts{Limit: 5, Skip: 2, ArtifactType: "SKILL", SecurityRuleUUID: id, State: "BLOCKING", IsCustom: &inactive}))
+		}},
+		{"PATCH /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances", "mgmt", "PATCH", "/v1/supply-chain-security-groups/{scsg_uuid}/rule-instances", "/v1/supply-chain-security-groups/550e8400-e29b-41d4-a716-446655440000/rule-instances", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.SupplyChainGroups.UpdateRuleInstances(ctx, id, fixtureRequest[schema.ScsgRuleInstancesBulkPatchRequest](t, fixture.Request)))
+		}},
+		{"GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances/{rule_instance_uuid}", "mgmt", "GET", "/v1/supply-chain-security-groups/{scsg_uuid}/rule-instances/{rule_instance_uuid}", "/v1/supply-chain-security-groups/550e8400-e29b-41d4-a716-446655440000/rule-instances/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.SupplyChainGroups.GetRuleInstance(ctx, id, id))
+		}},
+		{"GET /v1/artifact-overrides", "mgmt", "GET", "/v1/artifact-overrides", "/v1/artifact-overrides", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactOverrides.List(ctx, ArtifactOverrideListOpts{Limit: 5, Skip: 2, SortField: "created_at", SortDir: "desc", ArtifactType: "SKILL", ArtifactName: "skill-a", Fingerprint: "abc123", TrustedBy: "admin@example.com", Q: "skill"}))
+		}},
+		{"POST /v1/artifact-overrides", "mgmt", "POST", "/v1/artifact-overrides", "/v1/artifact-overrides", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactOverrides.Create(ctx, fixtureRequest[schema.ArtifactOverrideCreateRequest](t, fixture.Request)))
+		}},
+		{"GET /v1/artifact-overrides/{override_uuid}", "mgmt", "GET", "/v1/artifact-overrides/{override_uuid}", "/v1/artifact-overrides/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
+			return modelContractResult(c.ArtifactOverrides.Get(ctx, id))
+		}},
+		{"DELETE /v1/artifact-overrides/{override_uuid}", "mgmt", "DELETE", "/v1/artifact-overrides/{override_uuid}", "/v1/artifact-overrides/550e8400-e29b-41d4-a716-446655440000", func(c *Client, fixture modelContractFixture) (any, error) {
+			return nil, c.ArtifactOverrides.Delete(ctx, id)
+		}},
 	}
 	seen := map[string]bool{}
 	for _, tc := range cases {
@@ -308,31 +371,6 @@ func TestModelSecurity_AllPinnedOperations(t *testing.T) {
 			}
 		})
 	}
-	// Supply Chain operations added in the Dec 2026 pan.dev@5c22b41 spec refresh,
-	// scheduled for implementation and pinning in #114.
-	pendingSupplyChainOps := map[string]bool{
-		"data GET /v1/artifact-scans":                                                               true,
-		"data POST /v1/artifact-scans":                                                              true,
-		"data POST /v1/artifact-scans/lookup":                                                       true,
-		"data POST /v1/artifact-scans/upload-url":                                                   true,
-		"data GET /v1/artifact-scans/{scan_uuid}":                                                   true,
-		"data GET /v1/artifact-scans/{scan_uuid}/evaluations":                                       true,
-		"data GET /v1/artifact-scans/{scan_uuid}/rule-violations":                                   true,
-		"data GET /v1/artifacts":                                                                    true,
-		"data GET /v1/artifacts/{uuid}":                                                             true,
-		"mgmt GET /v1/supply-chain-security-groups":                                                 true,
-		"mgmt POST /v1/supply-chain-security-groups":                                                true,
-		"mgmt GET /v1/supply-chain-security-groups/{scsg_uuid}":                                     true,
-		"mgmt PATCH /v1/supply-chain-security-groups/{scsg_uuid}":                                   true,
-		"mgmt DELETE /v1/supply-chain-security-groups/{scsg_uuid}":                                  true,
-		"mgmt GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances":                      true,
-		"mgmt PATCH /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances":                    true,
-		"mgmt GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances/{rule_instance_uuid}": true,
-		"mgmt GET /v1/artifact-overrides":                                                           true,
-		"mgmt POST /v1/artifact-overrides":                                                          true,
-		"mgmt GET /v1/artifact-overrides/{override_uuid}":                                           true,
-		"mgmt DELETE /v1/artifact-overrides/{override_uuid}":                                        true,
-	}
 	for _, plane := range []string{"data", "mgmt"} {
 		raw, err := os.ReadFile("../../specs/contracts/model-" + plane + ".json")
 		if err != nil {
@@ -349,15 +387,11 @@ func TestModelSecurity_AllPinnedOperations(t *testing.T) {
 				switch method {
 				case "get", "post", "put", "delete", "patch":
 					key := plane + " " + strings.ToUpper(method) + " " + path
-					if !seen[key] && !pendingSupplyChainOps[key] {
+					if !seen[key] {
 						t.Errorf("uncovered %s %s %s", plane, method, path)
 					}
-					delete(pendingSupplyChainOps, key)
 				}
 			}
 		}
-	}
-	for stale := range pendingSupplyChainOps {
-		t.Errorf("stale pending Supply Chain op absent from spec: %s", stale)
 	}
 }

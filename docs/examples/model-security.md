@@ -94,9 +94,40 @@ if err != nil {
 }
 ```
 
-`Models`, `ModelVersions`, and `Scans` route to the data plane. `CustomRules`,
-`SecurityGroups`, and `SecurityRules` route to management. The two planes reuse
-one OAuth lifecycle.
+`Models`, `ModelVersions`, `Scans`, `ArtifactScans`, and `Artifacts` route to the
+data plane. `CustomRules`, `SecurityGroups`, `SecurityRules`,
+`SupplyChainGroups`, and `ArtifactOverrides` route to management. Both planes
+reuse one OAuth lifecycle.
+
+## 4. Inspect Supply Chain artifacts and groups
+
+```go
+artifactScans, err := client.ArtifactScans.List(ctx, modelsecurity.ArtifactScanListOpts{
+    Limit: 10,
+})
+if err != nil {
+    return err
+}
+artifacts, err := client.Artifacts.List(ctx, modelsecurity.ArtifactListOpts{
+    ArtifactType: "SKILL",
+    Limit:        10,
+})
+if err != nil {
+    return err
+}
+scGroups, err := client.SupplyChainGroups.List(ctx, modelsecurity.SupplyChainGroupListOpts{
+    Limit: 10,
+})
+if err != nil {
+    return err
+}
+overrides, err := client.ArtifactOverrides.List(ctx, modelsecurity.ArtifactOverrideListOpts{
+    Limit: 10,
+})
+if err != nil {
+    return err
+}
+```
 
 ## Next steps
 

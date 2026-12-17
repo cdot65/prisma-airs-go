@@ -139,6 +139,10 @@ func TestConstants_ModelInventoryAndCustomRules(t *testing.T) {
 		{"ModelSecModelsPath", ModelSecModelsPath, "/v1/models"},
 		{"ModelSecModelVersionsPath", ModelSecModelVersionsPath, "/v1/model-versions"},
 		{"ModelSecCustomRulesPath", ModelSecCustomRulesPath, "/v1/custom-rules"},
+		{"ModelSecArtifactScansPath", ModelSecArtifactScansPath, "/v1/artifact-scans"},
+		{"ModelSecArtifactsPath", ModelSecArtifactsPath, "/v1/artifacts"},
+		{"ModelSecSupplyChainSecurityGroupsPath", ModelSecSupplyChainSecurityGroupsPath, "/v1/supply-chain-security-groups"},
+		{"ModelSecArtifactOverridesPath", ModelSecArtifactOverridesPath, "/v1/artifact-overrides"},
 	} {
 		if tc.got != tc.want {
 			t.Errorf("%s=%q;want %q", tc.name, tc.got, tc.want)

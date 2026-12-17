@@ -85,6 +85,7 @@ const (
 	RuleEvaluationResultPassed	RuleEvaluationResult	= "PASSED"
 	RuleEvaluationResultFailed	RuleEvaluationResult	= "FAILED"
 	RuleEvaluationResultError	RuleEvaluationResult	= "ERROR"
+	RuleEvaluationResultSkipped	RuleEvaluationResult	= "SKIPPED"
 )
 ```
 
@@ -193,18 +194,184 @@ NewClient creates a new Model Security API client.
 func NewClient(opts Opts) (*Client, error)
 ```
 
+## ArtifactOverridesClient
+
+ArtifactOverridesClient manages artifact trust overrides on the Model Security management plane.
+
+```go
+type ArtifactOverridesClient struct {
+	// contains filtered or unexported fields
+}
+```
+
+### ArtifactOverridesClient.Create
+
+Create records a trust override for an artifact (`POST /v1/artifact-overrides`).
+
+```go
+func (c *ArtifactOverridesClient) Create(ctx context.Context, req schema.ArtifactOverrideCreateRequest) (*schema.ArtifactOverrideResponse, error)
+```
+
+### ArtifactOverridesClient.Delete
+
+Delete removes an artifact override (`DELETE /v1/artifact-overrides/{override_uuid}`).
+
+```go
+func (c *ArtifactOverridesClient) Delete(ctx context.Context, overrideUUID string) error
+```
+
+### ArtifactOverridesClient.Get
+
+Get retrieves an artifact override (`GET /v1/artifact-overrides/{override_uuid}`).
+
+```go
+func (c *ArtifactOverridesClient) Get(ctx context.Context, overrideUUID string) (*schema.ArtifactOverrideResponse, error)
+```
+
+### ArtifactOverridesClient.List
+
+List lists artifact overrides (`GET /v1/artifact-overrides`).
+
+```go
+func (c *ArtifactOverridesClient) List(ctx context.Context, opts ArtifactOverrideListOpts) (*schema.ListArtifactOverridesResponse, error)
+```
+
+### ArtifactOverridesClient.ListAll
+
+ListAll collects artifact override offset pages with caller-selected bounds.
+
+```go
+func (c *ArtifactOverridesClient) ListAll(ctx context.Context, opts ArtifactOverrideListOpts, bounds aisec.CollectOptions) ([]schema.ArtifactOverrideResponse, error)
+```
+
+## ArtifactScansClient
+
+ArtifactScansClient manages supply chain artifact scans on the Model Security data plane.
+
+```go
+type ArtifactScansClient struct {
+	// contains filtered or unexported fields
+}
+```
+
+### ArtifactScansClient.Create
+
+Create starts a supply chain artifact scan (`POST /v1/artifact-scans`).
+
+```go
+func (c *ArtifactScansClient) Create(ctx context.Context, req schema.ArtifactScanCreateRequest) (*schema.ArtifactScanDetailResponse, error)
+```
+
+### ArtifactScansClient.CreateUploadURL
+
+CreateUploadURL requests a signed upload location (`POST /v1/artifact-scans/upload-url`).
+The returned URL is data; the SDK never uploads to it or follows it.
+
+```go
+func (c *ArtifactScansClient) CreateUploadURL(ctx context.Context) (*schema.ArtifactScanUploadURLResponse, error)
+```
+
+### ArtifactScansClient.Get
+
+Get retrieves a single artifact scan (`GET /v1/artifact-scans/{scan_uuid}`).
+
+```go
+func (c *ArtifactScansClient) Get(ctx context.Context, scanUUID string) (*schema.ArtifactScanDetailResponse, error)
+```
+
+### ArtifactScansClient.List
+
+List lists artifact scans (`GET /v1/artifact-scans`).
+
+```go
+func (c *ArtifactScansClient) List(ctx context.Context, opts ArtifactScanListOpts) (*schema.ArtifactScanList, error)
+```
+
+### ArtifactScansClient.ListAll
+
+ListAll collects artifact scan offset pages with caller-selected bounds.
+When CountCapped is true on any page, reported total_items is ignored so
+pagination does not terminate early.
+
+```go
+func (c *ArtifactScansClient) ListAll(ctx context.Context, opts ArtifactScanListOpts, bounds aisec.CollectOptions) ([]schema.ArtifactScanDetailResponse, error)
+```
+
+### ArtifactScansClient.ListEvaluations
+
+ListEvaluations lists rule evaluations for an artifact scan (`GET /v1/artifact-scans/{scan_uuid}/evaluations`).
+
+```go
+func (c *ArtifactScansClient) ListEvaluations(ctx context.Context, scanUUID string, opts ArtifactScanEvaluationListOpts) (*schema.RuleEvaluationList, error)
+```
+
+### ArtifactScansClient.ListViolations
+
+ListViolations lists rule violations for an artifact scan (`GET /v1/artifact-scans/{scan_uuid}/rule-violations`).
+
+```go
+func (c *ArtifactScansClient) ListViolations(ctx context.Context, scanUUID string, opts ArtifactScanViolationListOpts) (*schema.ViolationList, error)
+```
+
+### ArtifactScansClient.Lookup
+
+Lookup looks up or registers an artifact scan by content fingerprint (`POST /v1/artifact-scans/lookup`).
+
+```go
+func (c *ArtifactScansClient) Lookup(ctx context.Context, req schema.ArtifactScanLookupRequest) (*schema.ArtifactScanDetailResponse, error)
+```
+
+## ArtifactsClient
+
+ArtifactsClient provides read-only access to scanned supply chain artifacts on the data plane.
+
+```go
+type ArtifactsClient struct {
+	// contains filtered or unexported fields
+}
+```
+
+### ArtifactsClient.Get
+
+Get retrieves a single supply chain artifact (`GET /v1/artifacts/{uuid}`).
+
+```go
+func (c *ArtifactsClient) Get(ctx context.Context, artifactUUID string) (*schema.ArtifactResponse, error)
+```
+
+### ArtifactsClient.List
+
+List lists scanned artifacts of one type (`GET /v1/artifacts`).
+
+```go
+func (c *ArtifactsClient) List(ctx context.Context, opts ArtifactListOpts) (*schema.ArtifactList, error)
+```
+
+### ArtifactsClient.ListAll
+
+ListAll collects supply chain artifact offset pages with caller-selected bounds.
+When CountCapped is true on any page, reported total_items is ignored.
+
+```go
+func (c *ArtifactsClient) ListAll(ctx context.Context, opts ArtifactListOpts, bounds aisec.CollectOptions) ([]schema.ArtifactResponse, error)
+```
+
 ## Client
 
 Client is the Model Security API client with dual-endpoint routing.
 
 ```go
 type Client struct {
-	Scans		*ScansClient
-	Models		*ModelsClient
-	ModelVersions	*ModelVersionsClient
-	CustomRules	*CustomRulesClient
-	SecurityGroups	*SecurityGroupsClient
-	SecurityRules	*SecurityRulesClient
+	Scans			*ScansClient
+	Models			*ModelsClient
+	ModelVersions		*ModelVersionsClient
+	ArtifactScans		*ArtifactScansClient
+	Artifacts		*ArtifactsClient
+	CustomRules		*CustomRulesClient
+	SecurityGroups		*SecurityGroupsClient
+	SecurityRules		*SecurityRulesClient
+	SupplyChainGroups	*SupplyChainGroupsClient
+	ArtifactOverrides	*ArtifactOverridesClient
 	// contains filtered or unexported fields
 }
 ```
@@ -509,6 +676,8 @@ func (c *ScansClient) List(ctx context.Context, opts ScanListOpts) (*ScanList, e
 ### ScansClient.ListAll
 
 ListAll collects offset pages with caller-selected bounds and the server total.
+When the server reports CountCapped=true, the capped total_items count is ignored
+so pagination continues until a short or empty page is observed.
 
 ```go
 func (c *ScansClient) ListAll(ctx context.Context, opts ScanListOpts, bounds aisec.CollectOptions) ([]ScanBaseResponse, error)
@@ -650,6 +819,15 @@ type SecurityRulesClient struct {
 func (c *SecurityRulesClient) Get(ctx context.Context, uuid string) (*ModelSecurityRuleResponse, error)
 ```
 
+### SecurityRulesClient.GetDetails
+
+GetDetails calls the current SecurityRules get contract returning schema models
+(including optional pointer fields for tolerant decoding of omitted rule attributes).
+
+```go
+func (c *SecurityRulesClient) GetDetails(ctx context.Context, uuid string) (*schema.ModelSecurityRuleResponse, error)
+```
+
 ### SecurityRulesClient.List
 
 ```go
@@ -664,6 +842,15 @@ ListAll collects offset pages with caller-selected bounds and the server total.
 func (c *SecurityRulesClient) ListAll(ctx context.Context, opts RuleListOpts, bounds aisec.CollectOptions) ([]ModelSecurityRuleResponse, error)
 ```
 
+### SecurityRulesClient.ListDetails
+
+ListDetails calls the current SecurityRules list contract returning schema models
+(including optional pointer fields for tolerant decoding of omitted rule attributes).
+
+```go
+func (c *SecurityRulesClient) ListDetails(ctx context.Context, opts RuleListOpts) (*schema.ListModelSecurityRulesResponse, error)
+```
+
 ### SecurityRulesClient.ListVersions
 
 ListVersions calls the current SecurityRules API contract.
@@ -672,12 +859,115 @@ ListVersions calls the current SecurityRules API contract.
 func (c *SecurityRulesClient) ListVersions(ctx context.Context, opts SnapshotListOpts) (*schema.SnapshotVersionListResponse, error)
 ```
 
+## SupplyChainGroupsClient
+
+SupplyChainGroupsClient manages supply chain security groups and their rule instances
+on the Model Security management plane.
+
+```go
+type SupplyChainGroupsClient struct {
+	// contains filtered or unexported fields
+}
+```
+
+### SupplyChainGroupsClient.Create
+
+Create creates a supply chain security group (`POST /v1/supply-chain-security-groups`).
+
+```go
+func (c *SupplyChainGroupsClient) Create(ctx context.Context, req schema.SupplyChainSecurityGroupCreateRequest) (*schema.SupplyChainSecurityGroupResponse, error)
+```
+
+### SupplyChainGroupsClient.Delete
+
+Delete deletes a supply chain security group (`DELETE /v1/supply-chain-security-groups/{scsg_uuid}`).
+
+```go
+func (c *SupplyChainGroupsClient) Delete(ctx context.Context, scsgUUID string) error
+```
+
+### SupplyChainGroupsClient.Get
+
+Get retrieves a supply chain security group (`GET /v1/supply-chain-security-groups/{scsg_uuid}`).
+
+```go
+func (c *SupplyChainGroupsClient) Get(ctx context.Context, scsgUUID string) (*schema.SupplyChainSecurityGroupResponse, error)
+```
+
+### SupplyChainGroupsClient.GetRuleInstance
+
+GetRuleInstance retrieves one rule instance of a supply chain security group
+(`GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances/{rule_instance_uuid}`).
+
+```go
+func (c *SupplyChainGroupsClient) GetRuleInstance(ctx context.Context, scsgUUID, ruleInstanceUUID string) (*schema.ScsgRuleInstanceResponse, error)
+```
+
+### SupplyChainGroupsClient.List
+
+List lists supply chain security groups (`GET /v1/supply-chain-security-groups`).
+
+```go
+func (c *SupplyChainGroupsClient) List(ctx context.Context, opts SupplyChainGroupListOpts) (*schema.ListSupplyChainSecurityGroupsResponse, error)
+```
+
+### SupplyChainGroupsClient.ListAll
+
+ListAll collects supply chain security group offset pages with caller-selected bounds.
+
+```go
+func (c *SupplyChainGroupsClient) ListAll(ctx context.Context, opts SupplyChainGroupListOpts, bounds aisec.CollectOptions) ([]schema.SupplyChainSecurityGroupListItem, error)
+```
+
+### SupplyChainGroupsClient.ListAllRuleInstances
+
+ListAllRuleInstances collects rule instance offset pages for one supply chain security group.
+
+```go
+func (c *SupplyChainGroupsClient) ListAllRuleInstances(ctx context.Context, scsgUUID string, opts SupplyChainRuleInstanceListOpts, bounds aisec.CollectOptions) ([]schema.ScsgRuleInstanceResponse, error)
+```
+
+### SupplyChainGroupsClient.ListRuleInstances
+
+ListRuleInstances lists rule instances under a supply chain security group
+(`GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances`).
+
+```go
+func (c *SupplyChainGroupsClient) ListRuleInstances(ctx context.Context, scsgUUID string, opts SupplyChainRuleInstanceListOpts) (*schema.ScsgRuleInstanceListResponse, error)
+```
+
+### SupplyChainGroupsClient.Update
+
+Update updates selected fields or child artifact security groups of a supply chain security group
+(`PATCH /v1/supply-chain-security-groups/{scsg_uuid}`).
+
+```go
+func (c *SupplyChainGroupsClient) Update(ctx context.Context, scsgUUID string, req schema.SupplyChainSecurityGroupPatchRequest) (*schema.SupplyChainSecurityGroupResponse, error)
+```
+
+### SupplyChainGroupsClient.UpdateRuleInstances
+
+UpdateRuleInstances bulk-updates rule instances of a supply chain security group keyed by rule instance UUID
+(`PATCH /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances`).
+
+```go
+func (c *SupplyChainGroupsClient) UpdateRuleInstances(ctx context.Context, scsgUUID string, req schema.ScsgRuleInstancesBulkPatchRequest) (*schema.ScsgRuleInstancesBulkPatchResponse, error)
+```
+
 ## Types and models
 
 Each link opens the complete type declaration, fields, and methods.
 
 | Type | Package declaration |
 | --- | --- |
+| `ArtifactListOpts` | [ArtifactListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ArtifactListOpts) |
+| `ArtifactOverrideListOpts` | [ArtifactOverrideListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ArtifactOverrideListOpts) |
+| `ArtifactOverridesClient` | [ArtifactOverridesClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ArtifactOverridesClient) |
+| `ArtifactScanEvaluationListOpts` | [ArtifactScanEvaluationListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ArtifactScanEvaluationListOpts) |
+| `ArtifactScanListOpts` | [ArtifactScanListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ArtifactScanListOpts) |
+| `ArtifactScanViolationListOpts` | [ArtifactScanViolationListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ArtifactScanViolationListOpts) |
+| `ArtifactScansClient` | [ArtifactScansClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ArtifactScansClient) |
+| `ArtifactsClient` | [ArtifactsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ArtifactsClient) |
 | `Client` | [Client](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#Client) |
 | `CustomRuleListOpts` | [CustomRuleListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#CustomRuleListOpts) |
 | `CustomRulesClient` | [CustomRulesClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#CustomRulesClient) |
@@ -744,6 +1034,9 @@ Each link opens the complete type declaration, fields, and methods.
 | `SortByFileField` | [SortByFileField](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#SortByFileField) |
 | `SortDirection` | [SortDirection](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#SortDirection) |
 | `SourceType` | [SourceType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#SourceType) |
+| `SupplyChainGroupListOpts` | [SupplyChainGroupListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#SupplyChainGroupListOpts) |
+| `SupplyChainGroupsClient` | [SupplyChainGroupsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#SupplyChainGroupsClient) |
+| `SupplyChainRuleInstanceListOpts` | [SupplyChainRuleInstanceListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#SupplyChainRuleInstanceListOpts) |
 | `ThreatCategory` | [ThreatCategory](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ThreatCategory) |
 | `ViolationList` | [ViolationList](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ViolationList) |
 | `ViolationListOpts` | [ViolationListOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity#ViolationListOpts) |
