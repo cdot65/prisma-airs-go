@@ -198,3 +198,53 @@ func TestAccessPoliciesClient_NoRetryOnMutations(t *testing.T) {
 		t.Fatalf("mutations must not retry: post=%d delete=%d", postHits.Load(), deleteHits.Load())
 	}
 }
+
+func TestAccessPoliciesClient_EmptyFilterAndHTTPErrors(t *testing.T) {
+	tokenServer, apiServer := newTestServers(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "GET /access_policies":
+			if r.URL.RawQuery != "" {
+				t.Errorf("expected no query params, got %q", r.URL.RawQuery)
+			}
+			_, _ = io.WriteString(w, `{"count":0,"items":[]}`)
+		case "GET /access_policies/missing-id":
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = io.WriteString(w, `{"message":"not found"}`)
+		case "POST /access_policies":
+			w.WriteHeader(http.StatusConflict)
+			_, _ = io.WriteString(w, `{"message":"already assigned"}`)
+		case "DELETE /access_policies/denied-id":
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = io.WriteString(w, `{"message":"denied"}`)
+		}
+	})
+	client, err := NewClient(Opts{
+		ClientID:      "id",
+		ClientSecret:  "secret",
+		TsgID:         "1880179153",
+		Endpoint:      apiServer.URL,
+		TokenEndpoint: tokenServer.URL,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+
+	listResp, err := client.AccessPolicies.List(ctx, AccessPolicyListOptions{})
+	if err != nil || listResp.Count != 0 {
+		t.Fatalf("unfiltered List failed: resp=%#v err=%v", listResp, err)
+	}
+	if _, err := client.AccessPolicies.Get(ctx, "missing-id"); !errors.Is(err, aisec.ErrNotFound) {
+		t.Fatalf("Get 404: got %v, want ErrNotFound", err)
+	}
+	if _, err := client.AccessPolicies.AssignScope(ctx, AssignScopeInput{
+		Principal: "sa@1880179153.iam.panserviceaccount.com",
+		Role:      "superuser",
+		ScopeName: "ws_test_1",
+	}); !errors.Is(err, aisec.ErrConflict) {
+		t.Fatalf("AssignScope 409: got %v, want ErrConflict", err)
+	}
+	if err := client.AccessPolicies.Delete(ctx, "denied-id"); !errors.Is(err, aisec.ErrForbidden) {
+		t.Fatalf("Delete 403: got %v, want ErrForbidden", err)
+	}
+}

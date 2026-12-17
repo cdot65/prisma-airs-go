@@ -385,3 +385,104 @@ func TestGenerateWorkspaceScopeName(t *testing.T) {
 		t.Fatalf("unexpected fallback scope name: %q", fallback)
 	}
 }
+
+func TestScopesClient_EdgeCasesAndHTTPErrors(t *testing.T) {
+	if ResourceTypeAIRSWorkspace.String() != "airs_workspace" {
+		t.Fatalf("unexpected String(): %q", ResourceTypeAIRSWorkspace.String())
+	}
+
+	// IAMScope and IAMScopeListResponse AdditionalFields round-trip
+	var scope IAMScope
+	if err := json.Unmarshal([]byte(`{"name":"ws_1","description":"d","resources":[],"tsg_id":"123","id":"ws_1:123","scope_extra":42}`), &scope); err != nil {
+		t.Fatalf("Unmarshal IAMScope: %v", err)
+	}
+	b, err := json.Marshal(scope)
+	if err != nil {
+		t.Fatalf("Marshal IAMScope: %v", err)
+	}
+	if !strings.Contains(string(b), `"scope_extra":42`) {
+		t.Fatalf("IAMScope AdditionalFields lost: %s", string(b))
+	}
+
+	var listResp IAMScopeListResponse
+	if err := json.Unmarshal([]byte(`{"count":0,"items":[],"next_token":"abc"}`), &listResp); err != nil {
+		t.Fatalf("Unmarshal IAMScopeListResponse: %v", err)
+	}
+	lb, err := json.Marshal(listResp)
+	if err != nil {
+		t.Fatalf("Marshal IAMScopeListResponse: %v", err)
+	}
+	if !strings.Contains(string(lb), `"next_token":"abc"`) {
+		t.Fatalf("IAMScopeListResponse AdditionalFields lost: %s", string(lb))
+	}
+
+	// Validation rejections before HTTP
+	offlineClient, err := NewClient(Opts{
+		ClientID:      "id",
+		ClientSecret:  "secret",
+		TsgID:         "123456",
+		Endpoint:      "http://127.0.0.1:1",
+		TokenEndpoint: "http://127.0.0.1:1",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	assertValidation := func(label string, err error) {
+		t.Helper()
+		var sdkErr *aisec.AISecSDKError
+		if !errors.As(err, &sdkErr) || sdkErr.ErrorType != aisec.UserRequestPayloadError {
+			t.Errorf("%s: got %v, want UserRequestPayloadError", label, err)
+		}
+	}
+	_, err = offlineClient.Scopes.Get(ctx, "bad:composite")
+	assertValidation("Get composite", err)
+	_, err = offlineClient.Scopes.Create(ctx, IAMScopeCreateInput{Name: "ws_ok", Resources: []IAMScopeResource{{ResourceType: "", ResourceID: "x"}}})
+	assertValidation("Create blank resource type", err)
+	_, err = offlineClient.Scopes.Update(ctx, "bad:composite", IAMScopeUpdateInput{})
+	assertValidation("Update composite", err)
+	_, err = offlineClient.Scopes.BindResource(ctx, "ws_ok", IAMScopeResource{ResourceType: "airs_workspace", ResourceID: "ws-slug"})
+	assertValidation("BindResource airs_workspace slug", err)
+	_, err = offlineClient.Scopes.BindResource(ctx, "ws_ok", IAMScopeResource{ResourceType: " bad ", ResourceID: "x"})
+	assertValidation("BindResource padded type", err)
+	_, err = offlineClient.Scopes.BindResource(ctx, "ws_ok", IAMScopeResource{ResourceType: "custom", ResourceID: "bad\nid"})
+	assertValidation("BindResource control char ID", err)
+	_, err = offlineClient.Scopes.UnbindResource(ctx, "ws_ok", ResourceTypeAIRSWorkspace, "not-uuid")
+	assertValidation("UnbindResource airs_workspace non-uuid", err)
+	err = offlineClient.Scopes.Delete(ctx, "bad:composite")
+	assertValidation("Delete composite", err)
+
+	// HTTP 404 / 409 error mapping
+	tokenServer, apiServer := newTestServers(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = io.WriteString(w, `{"message":"scope not found"}`)
+		case http.MethodPost:
+			w.WriteHeader(http.StatusConflict)
+			_, _ = io.WriteString(w, `{"message":"scope already exists"}`)
+		case http.MethodDelete:
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = io.WriteString(w, `{"message":"forbidden"}`)
+		}
+	})
+	client, err := NewClient(Opts{
+		ClientID:      "id",
+		ClientSecret:  "secret",
+		TsgID:         "123456",
+		Endpoint:      apiServer.URL,
+		TokenEndpoint: tokenServer.URL,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Scopes.Get(ctx, "ws_missing"); !errors.Is(err, aisec.ErrNotFound) {
+		t.Fatalf("Get 404: got %v, want ErrNotFound", err)
+	}
+	if _, err := client.Scopes.Create(ctx, IAMScopeCreateInput{Name: "ws_dup"}); !errors.Is(err, aisec.ErrConflict) {
+		t.Fatalf("Create 409: got %v, want ErrConflict", err)
+	}
+	if err := client.Scopes.Delete(ctx, "ws_denied"); !errors.Is(err, aisec.ErrForbidden) {
+		t.Fatalf("Delete 403: got %v, want ErrForbidden", err)
+	}
+}
