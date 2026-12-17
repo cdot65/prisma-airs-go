@@ -6,9 +6,12 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/cdot65/prisma-airs-go/aisec"
 )
 
 // These tests pin the exact verb, path and plane of every Red Team method to
@@ -18,10 +21,11 @@ import (
 // which is how the data-plane report paths drifted from the spec.
 
 type recordedRequest struct {
-	Plane  string
-	Method string
-	Path   string // URL.EscapedPath()
-	Query  string
+	Plane       string
+	Method      string
+	Path        string // URL.EscapedPath()
+	Query       string
+	WorkspaceID string
 }
 
 type recorder struct {
@@ -54,13 +58,22 @@ func (r *recorder) reset() {
 func newRecordingClient(t *testing.T) (*Client, *recorder) {
 	t.Helper()
 	rec := &recorder{}
-	tok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	tok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get(aisec.HeaderWorkspaceID); got != "" {
+			t.Errorf("OAuth token request unexpectedly received %s=%q", aisec.HeaderWorkspaceID, got)
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "t", "expires_in": 3600, "token_type": "Bearer"})
 	}))
 	mk := func(plane string) *httptest.Server {
 		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_, _ = io.Copy(io.Discard, r.Body)
-			rec.add(recordedRequest{Plane: plane, Method: r.Method, Path: r.URL.EscapedPath(), Query: r.URL.RawQuery})
+			rec.add(recordedRequest{
+				Plane:       plane,
+				Method:      r.Method,
+				Path:        r.URL.EscapedPath(),
+				Query:       r.URL.RawQuery,
+				WorkspaceID: r.Header.Get(aisec.HeaderWorkspaceID),
+			})
 			_, _ = w.Write([]byte(`{}`))
 		}))
 	}
@@ -167,7 +180,27 @@ func TestSpecConformance_PlanesVerbsAndPaths(t *testing.T) {
 		{"Instances.DeleteDevice", func(c *Client) { _, _ = c.Instances.DeleteDevice(ctx, tn, "SN1") }, "mgmt", "DELETE", "/v1/instances/T/devices"},
 	}
 
+	unscopedLegacy := map[string]bool{
+		"GetScanMetadata":        true,
+		"GetQuota":               true,
+		"Scans.GetCategories":    true,
+		"GetRegistryCredentials": true,
+		"GetTargetMetadata":      true,
+		"GetTargetTemplates":     true,
+		"Eula.GetContent":        true,
+		"Eula.GetStatus":         true,
+		"Eula.Accept":            true,
+		"Instances.Create":       true,
+		"Instances.Get":          true,
+		"Instances.Update":       true,
+		"Instances.Delete":       true,
+		"Instances.CreateDevice": true,
+		"Instances.UpdateDevice": true,
+		"Instances.DeleteDevice": true,
+	}
+
 	client, rec := newRecordingClient(t)
+	scoped := client.WithWorkspace("ws-legacy-conformance")
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			rec.reset()
@@ -177,7 +210,140 @@ func TestSpecConformance_PlanesVerbsAndPaths(t *testing.T) {
 				t.Errorf("sent %s %s on the %s plane; spec says %s %s on the %s plane",
 					got.Method, got.Path, got.Plane, tc.method, tc.path, tc.plane)
 			}
+			if got.WorkspaceID != "" {
+				t.Errorf("unscoped client unexpectedly sent x-workspace-id=%q", got.WorkspaceID)
+			}
+
+			rec.reset()
+			tc.call(scoped)
+			gotScoped := rec.last(t)
+			wantWS := "ws-legacy-conformance"
+			if unscopedLegacy[tc.name] {
+				wantWS = ""
+			}
+			if gotScoped.WorkspaceID != wantWS {
+				t.Errorf("scoped %s sent x-workspace-id=%q, want %q", tc.name, gotScoped.WorkspaceID, wantWS)
+			}
 		})
+	}
+}
+
+func TestSpecConformance_WorkspaceHeaderAll94SpecOperations(t *testing.T) {
+	// Exactly the 6 spec operations that do not declare x-workspace-id in the pinned OpenAPI specs.
+	unscopedSpecOps := map[string]bool{
+		"mgmt GET /v1/adapters/config":    true,
+		"data GET /v1/categories":         true,
+		"data POST /v1/metering/quota":    true, // wire GET /v1/metering/quota
+		"data GET /v1/languages":          true,
+		"mgmt GET /v1/languages":          true,
+		"data GET /v1/scan/scan-metadata": true,
+	}
+
+	loadFixtures := func(path string) map[string]extensionFixture {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]extensionFixture
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	fixtures := map[string]extensionFixture{}
+	for _, path := range []string{"testdata/extensions.json", "testdata/rpcs.json", "testdata/current_details.json"} {
+		for k, v := range loadFixtures(path) {
+			fixtures[k] = v
+		}
+	}
+
+	cases := append(currentRPCContractCases(t), currentDetailsContractCases(t)...)
+	cases = append(cases, extensionContractCases(t)...)
+
+	rec := &recorder{}
+	tok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get(aisec.HeaderWorkspaceID); got != "" {
+			t.Errorf("OAuth token request leaked x-workspace-id=%q", got)
+		}
+		_, _ = w.Write([]byte(`{"access_token":"t","expires_in":3600}`))
+	}))
+	t.Cleanup(tok.Close)
+	mk := func(plane string) *httptest.Server {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = io.Copy(io.Discard, r.Body)
+			rec.add(recordedRequest{
+				Plane:       plane,
+				Method:      r.Method,
+				Path:        r.URL.EscapedPath(),
+				Query:       r.URL.RawQuery,
+				WorkspaceID: r.Header.Get(aisec.HeaderWorkspaceID),
+			})
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"message":"probe"}`))
+		}))
+		t.Cleanup(srv.Close)
+		return srv
+	}
+	dataSrv, mgmtSrv, brokerSrv := mk("data"), mk("mgmt"), mk("broker")
+	base, err := NewClient(Opts{
+		ClientID:       "id",
+		ClientSecret:   "secret",
+		TsgID:          "123",
+		TokenEndpoint:  tok.URL,
+		DataEndpoint:   dataSrv.URL,
+		MgmtEndpoint:   mgmtSrv.URL,
+		BrokerEndpoint: brokerSrv.URL,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scoped := base.WithWorkspace("ws-spec-94")
+	cleared := scoped.WithoutWorkspace()
+
+	seenSpec := map[string]bool{}
+	scopedCount := 0
+	unscopedCount := 0
+	for _, tc := range cases {
+		method := tc.method
+		if tc.template == "/v1/metering/quota" && method == http.MethodGet {
+			method = http.MethodPost
+		}
+		specKey := tc.plane + " " + method + " " + extensionTemplate(tc)
+		if !seenSpec[specKey] {
+			seenSpec[specKey] = true
+			if unscopedSpecOps[specKey] {
+				unscopedCount++
+			} else {
+				scopedCount++
+			}
+		}
+
+		t.Run(tc.name, func(t *testing.T) {
+			f := fixtures[tc.name]
+			rec.reset()
+			_, _ = tc.call(scoped, f)
+			got := rec.last(t)
+			if got.Plane != tc.plane || got.Method != tc.method || got.Path != tc.path {
+				t.Fatalf("got %s %s %s, want %s %s %s", got.Plane, got.Method, got.Path, tc.plane, tc.method, tc.path)
+			}
+			wantWS := "ws-spec-94"
+			if unscopedSpecOps[specKey] {
+				wantWS = ""
+			}
+			if got.WorkspaceID != wantWS {
+				t.Fatalf("scoped %s (%s) sent x-workspace-id=%q, want %q", tc.name, specKey, got.WorkspaceID, wantWS)
+			}
+
+			rec.reset()
+			_, _ = tc.call(cleared, f)
+			if gotCleared := rec.last(t); gotCleared.WorkspaceID != "" {
+				t.Fatalf("WithoutWorkspace %s unexpectedly sent x-workspace-id=%q", tc.name, gotCleared.WorkspaceID)
+			}
+		})
+	}
+
+	if len(seenSpec) != 94 || scopedCount != 88 || unscopedCount != 6 {
+		t.Fatalf("spec workspace counts = total:%d scoped:%d unscoped:%d, want total:94 scoped:88 unscoped:6", len(seenSpec), scopedCount, unscopedCount)
 	}
 }
 
