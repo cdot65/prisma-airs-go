@@ -35,6 +35,7 @@ configs, err := client.Configs.List(context.Background(), schema.ConfigsListOpti
 | `SecretReferences` | admin | CRUD for external secret references |
 | `Deployments` | admin | CRUD with archival delete, connectivity ping |
 | `EgressAllowlist` | admin | CRUD for organisation-wide allowed egress domains |
+| `AccessPolicies` *(experimental)* | data / explicit key | Experimental Portkey `/policies/access` CRUD (distinct from canonical `aisec/iam.AccessPoliciesClient`) |
 
 The data base defaults to `https://api.apps.paloaltonetworks.com/ai_gw/v2`;
 the admin base defaults to `https://api.apps.paloaltonetworks.com/ai_gw/admin/v2`.
@@ -197,9 +198,27 @@ or through `PANW_AI_GW_INFERENCE_ENDPOINT` / `PANW_AI_GW_INFERENCE_API_KEY`.
 `RuntimeInference()` returns an error when it is not configured.
 
 The client covers chat, completions, embeddings, images, audio, files, batches,
-fine-tuning, prompts, logs, feedback and Responses. Native request/response models
-live in `aisec/parity/schema`; `NewChatRequest` is a text-chat convenience.
+fine-tuning, prompts, logs, feedback, Responses, Anthropic Messages (`CreateMessage`,
+`CountMessageTokens`), and Decisions (`CreateDecisions`). OpenAI-compatible runtime
+models live in `aisec/parity/schema` (`NewChatRequest` is a text-chat convenience);
+official December 2026 Messages and Decisions models (`CreateAnthropicMessageRequest`,
+`CountMessageTokensRequest`, `CreateDecisionsRequest`) live in `aisec/gateway/schema`.
+Because the official specification documents JSON responses only for `POST /messages`,
+`CreateMessage` rejects `Stream: true` before sending.
 Multipart methods use `RuntimeFile`, and binary responses preserve bytes and headers.
+
+### Experimental Portkey access policies (`AccessPoliciesClient`)
+
+`gateway.AccessPoliciesClient` covers the experimental Portkey-compatible
+`/policies/access` CRUD contract (`Create`, `List`, `Get`, `Update`, `Delete`) for
+MCP server and provider rules. It is separate from canonical Strata Cloud Manager
+IAM access policies in [`aisec/iam`](iam-api.md) (`/iam/v1/access_policies`).
+
+- Use `client.AccessPolicies` when routing through SCM OAuth (`Authorization` + `x-tsg-id`).
+- Use `gateway.NewAccessPoliciesClient(gateway.AccessPoliciesOpts{Endpoint, APIKey})`
+  when targeting an explicit Portkey control-plane endpoint with `x-portkey-api-key`.
+- Mutations never automatically replay, redirects are disabled on key-authenticated
+  clients, and HTTP `409 Conflict` responses on `Update` are returned unchanged.
 
 Use the separate `StreamChatCompletion`, `StreamCompletion`, `StreamPromptCompletion`
 and `StreamResponse` methods for SSE. Call `Close` when ending consumption early.

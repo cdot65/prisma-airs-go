@@ -458,6 +458,946 @@ func (x *AnthropicConfiguration) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// AnthropicContentBlock represents AnthropicContentBlock.
+type AnthropicContentBlock json.RawMessage
+
+func (x AnthropicContentBlock) MarshalJSON() ([]byte, error) { return json.RawMessage(x).MarshalJSON() }
+func (x *AnthropicContentBlock) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid AnthropicContentBlock JSON")
+	}
+	candidate := AnthropicContentBlock(data)
+	valid := false
+	if _, err := candidate.AsAnthropicTextContent(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsAnthropicImageContent(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsAnthropicDocumentContent(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsAnthropicToolUseContent(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsAnthropicToolResultContent(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsAnthropicThinkingContent(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsAnthropicRedactedThinkingContent(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching AnthropicContentBlock alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsAnthropicTextContent decodes this union as AnthropicTextContent; tagged variants verify their tag.
+func (x AnthropicContentBlock) AsAnthropicTextContent() (*AnthropicTextContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicContentBlock alternative")
+	}
+	var value AnthropicTextContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: type")
+	}
+	if _, ok := fields["text"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: text")
+	}
+	if value.Type != "text" {
+		return nil, fmt.Errorf("expected AnthropicContentBlock type=%s", "text")
+	}
+	return &value, nil
+}
+
+// NewAnthropicContentBlockFromAnthropicTextContent encodes the typed union alternative.
+func NewAnthropicContentBlockFromAnthropicTextContent(value AnthropicTextContent) (AnthropicContentBlock, error) {
+	b, err := json.Marshal(value)
+	return AnthropicContentBlock(b), err
+}
+
+// AsAnthropicImageContent decodes this union as AnthropicImageContent; tagged variants verify their tag.
+func (x AnthropicContentBlock) AsAnthropicImageContent() (*AnthropicImageContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicContentBlock alternative")
+	}
+	var value AnthropicImageContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: type")
+	}
+	if _, ok := fields["source"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: source")
+	}
+	if value.Type != "image" {
+		return nil, fmt.Errorf("expected AnthropicContentBlock type=%s", "image")
+	}
+	return &value, nil
+}
+
+// NewAnthropicContentBlockFromAnthropicImageContent encodes the typed union alternative.
+func NewAnthropicContentBlockFromAnthropicImageContent(value AnthropicImageContent) (AnthropicContentBlock, error) {
+	b, err := json.Marshal(value)
+	return AnthropicContentBlock(b), err
+}
+
+// AsAnthropicDocumentContent decodes this union as AnthropicDocumentContent; tagged variants verify their tag.
+func (x AnthropicContentBlock) AsAnthropicDocumentContent() (*AnthropicDocumentContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicContentBlock alternative")
+	}
+	var value AnthropicDocumentContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: type")
+	}
+	if _, ok := fields["source"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: source")
+	}
+	if value.Type != "document" {
+		return nil, fmt.Errorf("expected AnthropicContentBlock type=%s", "document")
+	}
+	return &value, nil
+}
+
+// NewAnthropicContentBlockFromAnthropicDocumentContent encodes the typed union alternative.
+func NewAnthropicContentBlockFromAnthropicDocumentContent(value AnthropicDocumentContent) (AnthropicContentBlock, error) {
+	b, err := json.Marshal(value)
+	return AnthropicContentBlock(b), err
+}
+
+// AsAnthropicToolUseContent decodes this union as AnthropicToolUseContent; tagged variants verify their tag.
+func (x AnthropicContentBlock) AsAnthropicToolUseContent() (*AnthropicToolUseContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicContentBlock alternative")
+	}
+	var value AnthropicToolUseContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: type")
+	}
+	if _, ok := fields["id"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: id")
+	}
+	if _, ok := fields["name"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: name")
+	}
+	if _, ok := fields["input"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: input")
+	}
+	if value.Type != "tool_use" {
+		return nil, fmt.Errorf("expected AnthropicContentBlock type=%s", "tool_use")
+	}
+	return &value, nil
+}
+
+// NewAnthropicContentBlockFromAnthropicToolUseContent encodes the typed union alternative.
+func NewAnthropicContentBlockFromAnthropicToolUseContent(value AnthropicToolUseContent) (AnthropicContentBlock, error) {
+	b, err := json.Marshal(value)
+	return AnthropicContentBlock(b), err
+}
+
+// AsAnthropicToolResultContent decodes this union as AnthropicToolResultContent; tagged variants verify their tag.
+func (x AnthropicContentBlock) AsAnthropicToolResultContent() (*AnthropicToolResultContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicContentBlock alternative")
+	}
+	var value AnthropicToolResultContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: type")
+	}
+	if _, ok := fields["tool_use_id"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: tool_use_id")
+	}
+	if value.Type != "tool_result" {
+		return nil, fmt.Errorf("expected AnthropicContentBlock type=%s", "tool_result")
+	}
+	return &value, nil
+}
+
+// NewAnthropicContentBlockFromAnthropicToolResultContent encodes the typed union alternative.
+func NewAnthropicContentBlockFromAnthropicToolResultContent(value AnthropicToolResultContent) (AnthropicContentBlock, error) {
+	b, err := json.Marshal(value)
+	return AnthropicContentBlock(b), err
+}
+
+// AsAnthropicThinkingContent decodes this union as AnthropicThinkingContent; tagged variants verify their tag.
+func (x AnthropicContentBlock) AsAnthropicThinkingContent() (*AnthropicThinkingContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicContentBlock alternative")
+	}
+	var value AnthropicThinkingContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: type")
+	}
+	if _, ok := fields["thinking"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: thinking")
+	}
+	if _, ok := fields["signature"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: signature")
+	}
+	if value.Type != "thinking" {
+		return nil, fmt.Errorf("expected AnthropicContentBlock type=%s", "thinking")
+	}
+	return &value, nil
+}
+
+// NewAnthropicContentBlockFromAnthropicThinkingContent encodes the typed union alternative.
+func NewAnthropicContentBlockFromAnthropicThinkingContent(value AnthropicThinkingContent) (AnthropicContentBlock, error) {
+	b, err := json.Marshal(value)
+	return AnthropicContentBlock(b), err
+}
+
+// AsAnthropicRedactedThinkingContent decodes this union as AnthropicRedactedThinkingContent; tagged variants verify their tag.
+func (x AnthropicContentBlock) AsAnthropicRedactedThinkingContent() (*AnthropicRedactedThinkingContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicContentBlock alternative")
+	}
+	var value AnthropicRedactedThinkingContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: type")
+	}
+	if _, ok := fields["data"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicContentBlock alternative field: data")
+	}
+	if value.Type != "redacted_thinking" {
+		return nil, fmt.Errorf("expected AnthropicContentBlock type=%s", "redacted_thinking")
+	}
+	return &value, nil
+}
+
+// NewAnthropicContentBlockFromAnthropicRedactedThinkingContent encodes the typed union alternative.
+func NewAnthropicContentBlockFromAnthropicRedactedThinkingContent(value AnthropicRedactedThinkingContent) (AnthropicContentBlock, error) {
+	b, err := json.Marshal(value)
+	return AnthropicContentBlock(b), err
+}
+
+// AnthropicDocumentContent represents AnthropicDocumentContent.
+type AnthropicDocumentContent struct {
+	Type             string                             `json:"type"`
+	Source           AnthropicDocumentSource            `json:"source"`
+	Title            *string                            `json:"title,omitempty"`
+	Context          *string                            `json:"context,omitempty"`
+	Citations        *AnthropicDocumentContentCitations `json:"citations,omitempty"`
+	AdditionalFields map[string]json.RawMessage         `json:"-"`
+}
+
+func (x AnthropicDocumentContent) MarshalJSON() ([]byte, error) {
+	type alias AnthropicDocumentContent
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "source", "title", "context", "citations"})
+}
+func (x *AnthropicDocumentContent) UnmarshalJSON(data []byte) error {
+	type alias AnthropicDocumentContent
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "source", "title", "context", "citations"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicDocumentContent(candidate)
+	return nil
+}
+
+// AnthropicDocumentContentCitations represents AnthropicDocumentContentCitations.
+type AnthropicDocumentContentCitations struct {
+	Enabled          *bool                      `json:"enabled,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicDocumentContentCitations) MarshalJSON() ([]byte, error) {
+	type alias AnthropicDocumentContentCitations
+	return marshalFields(alias(x), x.AdditionalFields, []string{"enabled"})
+}
+func (x *AnthropicDocumentContentCitations) UnmarshalJSON(data []byte) error {
+	type alias AnthropicDocumentContentCitations
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"enabled"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicDocumentContentCitations(candidate)
+	return nil
+}
+
+// AnthropicDocumentSource represents AnthropicDocumentSource.
+type AnthropicDocumentSource struct {
+	Type             string                     `json:"type"`
+	MediaType        *string                    `json:"media_type,omitempty"`
+	Data             *string                    `json:"data,omitempty"`
+	URL              *string                    `json:"url,omitempty"`
+	Text             *string                    `json:"text,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicDocumentSource) MarshalJSON() ([]byte, error) {
+	type alias AnthropicDocumentSource
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "media_type", "data", "url", "text"})
+}
+func (x *AnthropicDocumentSource) UnmarshalJSON(data []byte) error {
+	type alias AnthropicDocumentSource
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "media_type", "data", "url", "text"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicDocumentSource(candidate)
+	return nil
+}
+
+// AnthropicImageContent represents AnthropicImageContent.
+type AnthropicImageContent struct {
+	Type             string                     `json:"type"`
+	Source           AnthropicImageSource       `json:"source"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicImageContent) MarshalJSON() ([]byte, error) {
+	type alias AnthropicImageContent
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "source"})
+}
+func (x *AnthropicImageContent) UnmarshalJSON(data []byte) error {
+	type alias AnthropicImageContent
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "source"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicImageContent(candidate)
+	return nil
+}
+
+// AnthropicImageSource represents AnthropicImageSource.
+type AnthropicImageSource struct {
+	Type             string                     `json:"type"`
+	MediaType        *string                    `json:"media_type,omitempty"`
+	Data             *string                    `json:"data,omitempty"`
+	URL              *string                    `json:"url,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicImageSource) MarshalJSON() ([]byte, error) {
+	type alias AnthropicImageSource
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "media_type", "data", "url"})
+}
+func (x *AnthropicImageSource) UnmarshalJSON(data []byte) error {
+	type alias AnthropicImageSource
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "media_type", "data", "url"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicImageSource(candidate)
+	return nil
+}
+
+// AnthropicMessage represents AnthropicMessage.
+type AnthropicMessage struct {
+	Role             string                     `json:"role"`
+	Content          AnthropicMessageContent    `json:"content"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicMessage) MarshalJSON() ([]byte, error) {
+	type alias AnthropicMessage
+	return marshalFields(alias(x), x.AdditionalFields, []string{"role", "content"})
+}
+func (x *AnthropicMessage) UnmarshalJSON(data []byte) error {
+	type alias AnthropicMessage
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"role", "content"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicMessage(candidate)
+	return nil
+}
+
+// AnthropicMessageContent represents AnthropicMessageContent.
+type AnthropicMessageContent json.RawMessage
+
+func (x AnthropicMessageContent) MarshalJSON() ([]byte, error) {
+	return json.RawMessage(x).MarshalJSON()
+}
+func (x *AnthropicMessageContent) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid AnthropicMessageContent JSON")
+	}
+	candidate := AnthropicMessageContent(data)
+	valid := false
+	if _, err := candidate.AsString(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsSliceAnthropicContentBlock(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching AnthropicMessageContent alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsString decodes this union as string; tagged variants verify their tag.
+func (x AnthropicMessageContent) AsString() (*string, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicMessageContent alternative")
+	}
+	var value string
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewAnthropicMessageContentFromString encodes the typed union alternative.
+func NewAnthropicMessageContentFromString(value string) (AnthropicMessageContent, error) {
+	b, err := json.Marshal(value)
+	return AnthropicMessageContent(b), err
+}
+
+// AsSliceAnthropicContentBlock decodes this union as []AnthropicContentBlock; tagged variants verify their tag.
+func (x AnthropicMessageContent) AsSliceAnthropicContentBlock() (*[]AnthropicContentBlock, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicMessageContent alternative")
+	}
+	var value []AnthropicContentBlock
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewAnthropicMessageContentFromSliceAnthropicContentBlock encodes the typed union alternative.
+func NewAnthropicMessageContentFromSliceAnthropicContentBlock(value []AnthropicContentBlock) (AnthropicMessageContent, error) {
+	b, err := json.Marshal(value)
+	return AnthropicMessageContent(b), err
+}
+
+// AnthropicRedactedThinkingContent represents AnthropicRedactedThinkingContent.
+type AnthropicRedactedThinkingContent struct {
+	Type             string                     `json:"type"`
+	Data             string                     `json:"data"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicRedactedThinkingContent) MarshalJSON() ([]byte, error) {
+	type alias AnthropicRedactedThinkingContent
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "data"})
+}
+func (x *AnthropicRedactedThinkingContent) UnmarshalJSON(data []byte) error {
+	type alias AnthropicRedactedThinkingContent
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "data"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicRedactedThinkingContent(candidate)
+	return nil
+}
+
+// AnthropicSystemContent represents AnthropicSystemContent.
+type AnthropicSystemContent json.RawMessage
+
+func (x AnthropicSystemContent) MarshalJSON() ([]byte, error) {
+	return json.RawMessage(x).MarshalJSON()
+}
+func (x *AnthropicSystemContent) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid AnthropicSystemContent JSON")
+	}
+	candidate := AnthropicSystemContent(data)
+	valid := false
+	if _, err := candidate.AsString(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsSliceAnthropicSystemContentAlternative2Item(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching AnthropicSystemContent alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsString decodes this union as string; tagged variants verify their tag.
+func (x AnthropicSystemContent) AsString() (*string, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicSystemContent alternative")
+	}
+	var value string
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewAnthropicSystemContentFromString encodes the typed union alternative.
+func NewAnthropicSystemContentFromString(value string) (AnthropicSystemContent, error) {
+	b, err := json.Marshal(value)
+	return AnthropicSystemContent(b), err
+}
+
+// AsSliceAnthropicSystemContentAlternative2Item decodes this union as []AnthropicSystemContentAlternative2Item; tagged variants verify their tag.
+func (x AnthropicSystemContent) AsSliceAnthropicSystemContentAlternative2Item() (*[]AnthropicSystemContentAlternative2Item, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicSystemContent alternative")
+	}
+	var value []AnthropicSystemContentAlternative2Item
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewAnthropicSystemContentFromSliceAnthropicSystemContentAlternative2Item encodes the typed union alternative.
+func NewAnthropicSystemContentFromSliceAnthropicSystemContentAlternative2Item(value []AnthropicSystemContentAlternative2Item) (AnthropicSystemContent, error) {
+	b, err := json.Marshal(value)
+	return AnthropicSystemContent(b), err
+}
+
+// AnthropicSystemContentAlternative2Item represents AnthropicSystemContentAlternative2Item.
+type AnthropicSystemContentAlternative2Item struct {
+	Type             string                                              `json:"type"`
+	Text             string                                              `json:"text"`
+	CacheControl     *AnthropicSystemContentAlternative2ItemCacheControl `json:"cache_control,omitempty"`
+	AdditionalFields map[string]json.RawMessage                          `json:"-"`
+}
+
+func (x AnthropicSystemContentAlternative2Item) MarshalJSON() ([]byte, error) {
+	type alias AnthropicSystemContentAlternative2Item
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "text", "cache_control"})
+}
+func (x *AnthropicSystemContentAlternative2Item) UnmarshalJSON(data []byte) error {
+	type alias AnthropicSystemContentAlternative2Item
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "text", "cache_control"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicSystemContentAlternative2Item(candidate)
+	return nil
+}
+
+// AnthropicSystemContentAlternative2ItemCacheControl represents AnthropicSystemContentAlternative2ItemCacheControl.
+type AnthropicSystemContentAlternative2ItemCacheControl struct {
+	Type             *string                    `json:"type,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicSystemContentAlternative2ItemCacheControl) MarshalJSON() ([]byte, error) {
+	type alias AnthropicSystemContentAlternative2ItemCacheControl
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type"})
+}
+func (x *AnthropicSystemContentAlternative2ItemCacheControl) UnmarshalJSON(data []byte) error {
+	type alias AnthropicSystemContentAlternative2ItemCacheControl
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicSystemContentAlternative2ItemCacheControl(candidate)
+	return nil
+}
+
+// AnthropicTextContent represents AnthropicTextContent.
+type AnthropicTextContent struct {
+	Type             string                     `json:"type"`
+	Text             string                     `json:"text"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicTextContent) MarshalJSON() ([]byte, error) {
+	type alias AnthropicTextContent
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "text"})
+}
+func (x *AnthropicTextContent) UnmarshalJSON(data []byte) error {
+	type alias AnthropicTextContent
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "text"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicTextContent(candidate)
+	return nil
+}
+
+// AnthropicThinkingConfig represents AnthropicThinkingConfig.
+type AnthropicThinkingConfig struct {
+	Type             string                     `json:"type"`
+	BudgetTokens     *int64                     `json:"budget_tokens,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicThinkingConfig) MarshalJSON() ([]byte, error) {
+	type alias AnthropicThinkingConfig
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "budget_tokens"})
+}
+func (x *AnthropicThinkingConfig) UnmarshalJSON(data []byte) error {
+	type alias AnthropicThinkingConfig
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "budget_tokens"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicThinkingConfig(candidate)
+	return nil
+}
+
+// AnthropicThinkingContent represents AnthropicThinkingContent.
+type AnthropicThinkingContent struct {
+	Type             string                     `json:"type"`
+	Thinking         string                     `json:"thinking"`
+	Signature        string                     `json:"signature"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicThinkingContent) MarshalJSON() ([]byte, error) {
+	type alias AnthropicThinkingContent
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "thinking", "signature"})
+}
+func (x *AnthropicThinkingContent) UnmarshalJSON(data []byte) error {
+	type alias AnthropicThinkingContent
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "thinking", "signature"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicThinkingContent(candidate)
+	return nil
+}
+
+// AnthropicTool represents AnthropicTool.
+type AnthropicTool struct {
+	Name             string                     `json:"name"`
+	Description      *string                    `json:"description,omitempty"`
+	InputSchema      map[string]any             `json:"input_schema"`
+	CacheControl     *AnthropicToolCacheControl `json:"cache_control,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicTool) MarshalJSON() ([]byte, error) {
+	type alias AnthropicTool
+	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "description", "input_schema", "cache_control"})
+}
+func (x *AnthropicTool) UnmarshalJSON(data []byte) error {
+	type alias AnthropicTool
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"name", "description", "input_schema", "cache_control"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicTool(candidate)
+	return nil
+}
+
+// AnthropicToolCacheControl represents AnthropicToolCacheControl.
+type AnthropicToolCacheControl struct {
+	Type             *string                    `json:"type,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicToolCacheControl) MarshalJSON() ([]byte, error) {
+	type alias AnthropicToolCacheControl
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type"})
+}
+func (x *AnthropicToolCacheControl) UnmarshalJSON(data []byte) error {
+	type alias AnthropicToolCacheControl
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicToolCacheControl(candidate)
+	return nil
+}
+
+// AnthropicToolResultContent represents AnthropicToolResultContent.
+type AnthropicToolResultContent struct {
+	Type             string                             `json:"type"`
+	ToolUseID        string                             `json:"tool_use_id"`
+	Content          *AnthropicToolResultContentContent `json:"content,omitempty"`
+	IsError          *bool                              `json:"is_error,omitempty"`
+	AdditionalFields map[string]json.RawMessage         `json:"-"`
+}
+
+func (x AnthropicToolResultContent) MarshalJSON() ([]byte, error) {
+	type alias AnthropicToolResultContent
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "tool_use_id", "content", "is_error"})
+}
+func (x *AnthropicToolResultContent) UnmarshalJSON(data []byte) error {
+	type alias AnthropicToolResultContent
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "tool_use_id", "content", "is_error"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicToolResultContent(candidate)
+	return nil
+}
+
+// AnthropicToolResultContentContent represents AnthropicToolResultContentContent.
+type AnthropicToolResultContentContent json.RawMessage
+
+func (x AnthropicToolResultContentContent) MarshalJSON() ([]byte, error) {
+	return json.RawMessage(x).MarshalJSON()
+}
+func (x *AnthropicToolResultContentContent) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid AnthropicToolResultContentContent JSON")
+	}
+	candidate := AnthropicToolResultContentContent(data)
+	valid := false
+	if _, err := candidate.AsString(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsSliceAnthropicToolResultContentContentAlternative2Item(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching AnthropicToolResultContentContent alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsString decodes this union as string; tagged variants verify their tag.
+func (x AnthropicToolResultContentContent) AsString() (*string, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicToolResultContentContent alternative")
+	}
+	var value string
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewAnthropicToolResultContentContentFromString encodes the typed union alternative.
+func NewAnthropicToolResultContentContentFromString(value string) (AnthropicToolResultContentContent, error) {
+	b, err := json.Marshal(value)
+	return AnthropicToolResultContentContent(b), err
+}
+
+// AsSliceAnthropicToolResultContentContentAlternative2Item decodes this union as []AnthropicToolResultContentContentAlternative2Item; tagged variants verify their tag.
+func (x AnthropicToolResultContentContent) AsSliceAnthropicToolResultContentContentAlternative2Item() (*[]AnthropicToolResultContentContentAlternative2Item, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicToolResultContentContent alternative")
+	}
+	var value []AnthropicToolResultContentContentAlternative2Item
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewAnthropicToolResultContentContentFromSliceAnthropicToolResultContentContentAlternative2Item encodes the typed union alternative.
+func NewAnthropicToolResultContentContentFromSliceAnthropicToolResultContentContentAlternative2Item(value []AnthropicToolResultContentContentAlternative2Item) (AnthropicToolResultContentContent, error) {
+	b, err := json.Marshal(value)
+	return AnthropicToolResultContentContent(b), err
+}
+
+// AnthropicToolResultContentContentAlternative2Item represents AnthropicToolResultContentContentAlternative2Item.
+type AnthropicToolResultContentContentAlternative2Item json.RawMessage
+
+func (x AnthropicToolResultContentContentAlternative2Item) MarshalJSON() ([]byte, error) {
+	return json.RawMessage(x).MarshalJSON()
+}
+func (x *AnthropicToolResultContentContentAlternative2Item) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid AnthropicToolResultContentContentAlternative2Item JSON")
+	}
+	candidate := AnthropicToolResultContentContentAlternative2Item(data)
+	valid := false
+	if _, err := candidate.AsAnthropicTextContent(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsAnthropicImageContent(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching AnthropicToolResultContentContentAlternative2Item alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsAnthropicTextContent decodes this union as AnthropicTextContent; tagged variants verify their tag.
+func (x AnthropicToolResultContentContentAlternative2Item) AsAnthropicTextContent() (*AnthropicTextContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicToolResultContentContentAlternative2Item alternative")
+	}
+	var value AnthropicTextContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicToolResultContentContentAlternative2Item alternative field: type")
+	}
+	if _, ok := fields["text"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicToolResultContentContentAlternative2Item alternative field: text")
+	}
+	if value.Type != "text" {
+		return nil, fmt.Errorf("expected AnthropicToolResultContentContentAlternative2Item type=%s", "text")
+	}
+	return &value, nil
+}
+
+// NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicTextContent encodes the typed union alternative.
+func NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicTextContent(value AnthropicTextContent) (AnthropicToolResultContentContentAlternative2Item, error) {
+	b, err := json.Marshal(value)
+	return AnthropicToolResultContentContentAlternative2Item(b), err
+}
+
+// AsAnthropicImageContent decodes this union as AnthropicImageContent; tagged variants verify their tag.
+func (x AnthropicToolResultContentContentAlternative2Item) AsAnthropicImageContent() (*AnthropicImageContent, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null AnthropicToolResultContentContentAlternative2Item alternative")
+	}
+	var value AnthropicImageContent
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(x, &fields); err != nil {
+		return nil, err
+	}
+	if _, ok := fields["type"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicToolResultContentContentAlternative2Item alternative field: type")
+	}
+	if _, ok := fields["source"]; !ok {
+		return nil, fmt.Errorf("missing AnthropicToolResultContentContentAlternative2Item alternative field: source")
+	}
+	if value.Type != "image" {
+		return nil, fmt.Errorf("expected AnthropicToolResultContentContentAlternative2Item type=%s", "image")
+	}
+	return &value, nil
+}
+
+// NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicImageContent encodes the typed union alternative.
+func NewAnthropicToolResultContentContentAlternative2ItemFromAnthropicImageContent(value AnthropicImageContent) (AnthropicToolResultContentContentAlternative2Item, error) {
+	b, err := json.Marshal(value)
+	return AnthropicToolResultContentContentAlternative2Item(b), err
+}
+
+// AnthropicToolUseContent represents AnthropicToolUseContent.
+type AnthropicToolUseContent struct {
+	Type             string                     `json:"type"`
+	ID               string                     `json:"id"`
+	Name             string                     `json:"name"`
+	Input            map[string]any             `json:"input"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicToolUseContent) MarshalJSON() ([]byte, error) {
+	type alias AnthropicToolUseContent
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "id", "name", "input"})
+}
+func (x *AnthropicToolUseContent) UnmarshalJSON(data []byte) error {
+	type alias AnthropicToolUseContent
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "id", "name", "input"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicToolUseContent(candidate)
+	return nil
+}
+
+// AnthropicUsage represents AnthropicUsage.
+type AnthropicUsage struct {
+	InputTokens              *int64                     `json:"input_tokens,omitempty"`
+	OutputTokens             *int64                     `json:"output_tokens,omitempty"`
+	CacheCreationInputTokens *int64                     `json:"cache_creation_input_tokens,omitempty"`
+	CacheReadInputTokens     *int64                     `json:"cache_read_input_tokens,omitempty"`
+	AdditionalFields         map[string]json.RawMessage `json:"-"`
+}
+
+func (x AnthropicUsage) MarshalJSON() ([]byte, error) {
+	type alias AnthropicUsage
+	return marshalFields(alias(x), x.AdditionalFields, []string{"input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"})
+}
+func (x *AnthropicUsage) UnmarshalJSON(data []byte) error {
+	type alias AnthropicUsage
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = AnthropicUsage(candidate)
+	return nil
+}
+
 // AporiaParameters represents Aporia Parameters.
 type AporiaParameters struct {
 	ProjectID        string                     `json:"projectID"`
@@ -1763,6 +2703,78 @@ func (x *CortexConfiguration) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// CountMessageTokensRequest represents CountMessageTokensRequest.
+type CountMessageTokensRequest struct {
+	Model            string                               `json:"model"`
+	Messages         []AnthropicMessage                   `json:"messages"`
+	System           *AnthropicSystemContent              `json:"system,omitempty"`
+	Tools            *[]AnthropicTool                     `json:"tools,omitempty"`
+	ToolChoice       *CountMessageTokensRequestToolChoice `json:"tool_choice,omitempty"`
+	Thinking         *AnthropicThinkingConfig             `json:"thinking,omitempty"`
+	AdditionalFields map[string]json.RawMessage           `json:"-"`
+}
+
+func (x CountMessageTokensRequest) MarshalJSON() ([]byte, error) {
+	type alias CountMessageTokensRequest
+	return marshalFields(alias(x), x.AdditionalFields, []string{"model", "messages", "system", "tools", "tool_choice", "thinking"})
+}
+func (x *CountMessageTokensRequest) UnmarshalJSON(data []byte) error {
+	type alias CountMessageTokensRequest
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"model", "messages", "system", "tools", "tool_choice", "thinking"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CountMessageTokensRequest(candidate)
+	return nil
+}
+
+// CountMessageTokensRequestToolChoice represents CountMessageTokensRequestToolChoice.
+type CountMessageTokensRequestToolChoice struct {
+	Type             *string                    `json:"type,omitempty"`
+	Name             *string                    `json:"name,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x CountMessageTokensRequestToolChoice) MarshalJSON() ([]byte, error) {
+	type alias CountMessageTokensRequestToolChoice
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "name"})
+}
+func (x *CountMessageTokensRequestToolChoice) UnmarshalJSON(data []byte) error {
+	type alias CountMessageTokensRequestToolChoice
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "name"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CountMessageTokensRequestToolChoice(candidate)
+	return nil
+}
+
+// CountMessageTokensResponse represents CountMessageTokensResponse.
+type CountMessageTokensResponse struct {
+	InputTokens      *int64                     `json:"input_tokens,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x CountMessageTokensResponse) MarshalJSON() ([]byte, error) {
+	type alias CountMessageTokensResponse
+	return marshalFields(alias(x), x.AdditionalFields, []string{"input_tokens"})
+}
+func (x *CountMessageTokensResponse) UnmarshalJSON(data []byte) error {
+	type alias CountMessageTokensResponse
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"input_tokens"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CountMessageTokensResponse(candidate)
+	return nil
+}
+
 // CreateAPIKeyObject represents CreateAPIKeyObject.
 type CreateAPIKeyObject struct {
 	Name             string                                             `json:"name"`
@@ -1866,6 +2878,239 @@ func (x *CreateAPIKeyObjectRotationPolicy) UnmarshalJSON(data []byte) error {
 	}
 	candidate.AdditionalFields = extra
 	*x = CreateAPIKeyObjectRotationPolicy(candidate)
+	return nil
+}
+
+// CreateAnthropicMessageRequest represents CreateAnthropicMessageRequest.
+type CreateAnthropicMessageRequest struct {
+	Model            string                                   `json:"model"`
+	Messages         []AnthropicMessage                       `json:"messages"`
+	MaxTokens        int64                                    `json:"max_tokens"`
+	System           *AnthropicSystemContent                  `json:"system,omitempty"`
+	Stream           *bool                                    `json:"stream,omitempty"`
+	Temperature      *float64                                 `json:"temperature,omitempty"`
+	TopP             *float64                                 `json:"top_p,omitempty"`
+	TopK             *int64                                   `json:"top_k,omitempty"`
+	StopSequences    *[]string                                `json:"stop_sequences,omitempty"`
+	Tools            *[]AnthropicTool                         `json:"tools,omitempty"`
+	ToolChoice       *CreateAnthropicMessageRequestToolChoice `json:"tool_choice,omitempty"`
+	Thinking         *AnthropicThinkingConfig                 `json:"thinking,omitempty"`
+	Metadata         *CreateAnthropicMessageRequestMetadata   `json:"metadata,omitempty"`
+	AdditionalFields map[string]json.RawMessage               `json:"-"`
+}
+
+func (x CreateAnthropicMessageRequest) MarshalJSON() ([]byte, error) {
+	type alias CreateAnthropicMessageRequest
+	return marshalFields(alias(x), x.AdditionalFields, []string{"model", "messages", "max_tokens", "system", "stream", "temperature", "top_p", "top_k", "stop_sequences", "tools", "tool_choice", "thinking", "metadata"})
+}
+func (x *CreateAnthropicMessageRequest) UnmarshalJSON(data []byte) error {
+	type alias CreateAnthropicMessageRequest
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"model", "messages", "max_tokens", "system", "stream", "temperature", "top_p", "top_k", "stop_sequences", "tools", "tool_choice", "thinking", "metadata"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CreateAnthropicMessageRequest(candidate)
+	return nil
+}
+
+// CreateAnthropicMessageRequestMetadata represents CreateAnthropicMessageRequestMetadata.
+type CreateAnthropicMessageRequestMetadata struct {
+	UserID           *string                    `json:"user_id,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x CreateAnthropicMessageRequestMetadata) MarshalJSON() ([]byte, error) {
+	type alias CreateAnthropicMessageRequestMetadata
+	return marshalFields(alias(x), x.AdditionalFields, []string{"user_id"})
+}
+func (x *CreateAnthropicMessageRequestMetadata) UnmarshalJSON(data []byte) error {
+	type alias CreateAnthropicMessageRequestMetadata
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"user_id"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CreateAnthropicMessageRequestMetadata(candidate)
+	return nil
+}
+
+// CreateAnthropicMessageRequestToolChoice represents CreateAnthropicMessageRequestToolChoice.
+type CreateAnthropicMessageRequestToolChoice struct {
+	Type             *string                    `json:"type,omitempty"`
+	Name             *string                    `json:"name,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x CreateAnthropicMessageRequestToolChoice) MarshalJSON() ([]byte, error) {
+	type alias CreateAnthropicMessageRequestToolChoice
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "name"})
+}
+func (x *CreateAnthropicMessageRequestToolChoice) UnmarshalJSON(data []byte) error {
+	type alias CreateAnthropicMessageRequestToolChoice
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "name"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CreateAnthropicMessageRequestToolChoice(candidate)
+	return nil
+}
+
+// CreateDecisionsRequest represents CreateDecisionsRequest.
+type CreateDecisionsRequest struct {
+	Model            string                       `json:"model"`
+	State            CreateDecisionsRequestState  `json:"state"`
+	Questions        map[string]DecisionsQuestion `json:"questions"`
+	AdditionalFields map[string]json.RawMessage   `json:"-"`
+}
+
+func (x CreateDecisionsRequest) MarshalJSON() ([]byte, error) {
+	type alias CreateDecisionsRequest
+	return marshalFields(alias(x), x.AdditionalFields, []string{"model", "state", "questions"})
+}
+func (x *CreateDecisionsRequest) UnmarshalJSON(data []byte) error {
+	type alias CreateDecisionsRequest
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"model", "state", "questions"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CreateDecisionsRequest(candidate)
+	return nil
+}
+
+// CreateDecisionsRequestState represents CreateDecisionsRequestState.
+type CreateDecisionsRequestState json.RawMessage
+
+func (x CreateDecisionsRequestState) MarshalJSON() ([]byte, error) {
+	return json.RawMessage(x).MarshalJSON()
+}
+func (x *CreateDecisionsRequestState) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid CreateDecisionsRequestState JSON")
+	}
+	candidate := CreateDecisionsRequestState(data)
+	valid := false
+	if _, err := candidate.AsString(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsMapany(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsSliceany(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching CreateDecisionsRequestState alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsString decodes this union as string; tagged variants verify their tag.
+func (x CreateDecisionsRequestState) AsString() (*string, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null CreateDecisionsRequestState alternative")
+	}
+	var value string
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewCreateDecisionsRequestStateFromString encodes the typed union alternative.
+func NewCreateDecisionsRequestStateFromString(value string) (CreateDecisionsRequestState, error) {
+	b, err := json.Marshal(value)
+	return CreateDecisionsRequestState(b), err
+}
+
+// AsMapany decodes this union as map[string]any; tagged variants verify their tag.
+func (x CreateDecisionsRequestState) AsMapany() (*map[string]any, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null CreateDecisionsRequestState alternative")
+	}
+	var value map[string]any
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewCreateDecisionsRequestStateFromMapany encodes the typed union alternative.
+func NewCreateDecisionsRequestStateFromMapany(value map[string]any) (CreateDecisionsRequestState, error) {
+	b, err := json.Marshal(value)
+	return CreateDecisionsRequestState(b), err
+}
+
+// AsSliceany decodes this union as []any; tagged variants verify their tag.
+func (x CreateDecisionsRequestState) AsSliceany() (*[]any, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null CreateDecisionsRequestState alternative")
+	}
+	var value []any
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewCreateDecisionsRequestStateFromSliceany encodes the typed union alternative.
+func NewCreateDecisionsRequestStateFromSliceany(value []any) (CreateDecisionsRequestState, error) {
+	b, err := json.Marshal(value)
+	return CreateDecisionsRequestState(b), err
+}
+
+// CreateDecisionsResponse represents CreateDecisionsResponse.
+type CreateDecisionsResponse struct {
+	Model            string                        `json:"model"`
+	Answers          map[string]DecisionsAnswer    `json:"answers"`
+	Usage            *CreateDecisionsResponseUsage `json:"usage,omitempty"`
+	Provider         *string                       `json:"provider,omitempty"`
+	AdditionalFields map[string]json.RawMessage    `json:"-"`
+}
+
+func (x CreateDecisionsResponse) MarshalJSON() ([]byte, error) {
+	type alias CreateDecisionsResponse
+	return marshalFields(alias(x), x.AdditionalFields, []string{"model", "answers", "usage", "provider"})
+}
+func (x *CreateDecisionsResponse) UnmarshalJSON(data []byte) error {
+	type alias CreateDecisionsResponse
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"model", "answers", "usage", "provider"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CreateDecisionsResponse(candidate)
+	return nil
+}
+
+// CreateDecisionsResponseUsage represents CreateDecisionsResponseUsage.
+type CreateDecisionsResponseUsage struct {
+	InputTokens      *int64                     `json:"input_tokens,omitempty"`
+	OutputTokens     *int64                     `json:"output_tokens,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x CreateDecisionsResponseUsage) MarshalJSON() ([]byte, error) {
+	type alias CreateDecisionsResponseUsage
+	return marshalFields(alias(x), x.AdditionalFields, []string{"input_tokens", "output_tokens"})
+}
+func (x *CreateDecisionsResponseUsage) UnmarshalJSON(data []byte) error {
+	type alias CreateDecisionsResponseUsage
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"input_tokens", "output_tokens"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CreateDecisionsResponseUsage(candidate)
 	return nil
 }
 
@@ -2039,6 +3284,35 @@ func (x *CreateMCPServer) UnmarshalJSON(data []byte) error {
 	}
 	candidate.AdditionalFields = extra
 	*x = CreateMCPServer(candidate)
+	return nil
+}
+
+// CreateMessageResponse represents CreateMessageResponse.
+type CreateMessageResponse struct {
+	ID               *string                    `json:"id,omitempty"`
+	Type             *string                    `json:"type,omitempty"`
+	Role             *string                    `json:"role,omitempty"`
+	Model            *string                    `json:"model,omitempty"`
+	Content          *[]AnthropicContentBlock   `json:"content,omitempty"`
+	StopReason       *string                    `json:"stop_reason,omitempty"`
+	StopSequence     aisec.Optional[string]     `json:"stop_sequence,omitempty"`
+	Usage            *AnthropicUsage            `json:"usage,omitempty"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x CreateMessageResponse) MarshalJSON() ([]byte, error) {
+	type alias CreateMessageResponse
+	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "type", "role", "model", "content", "stop_reason", "stop_sequence", "usage"})
+}
+func (x *CreateMessageResponse) UnmarshalJSON(data []byte) error {
+	type alias CreateMessageResponse
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"id", "type", "role", "model", "content", "stop_reason", "stop_sequence", "usage"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = CreateMessageResponse(candidate)
 	return nil
 }
 
@@ -2530,6 +3804,327 @@ func (x *CustomHostConfiguration) UnmarshalJSON(data []byte) error {
 	candidate.AdditionalFields = extra
 	*x = CustomHostConfiguration(candidate)
 	return nil
+}
+
+// DecisionsAnswer represents DecisionsAnswer.
+type DecisionsAnswer json.RawMessage
+
+func (x DecisionsAnswer) MarshalJSON() ([]byte, error) { return json.RawMessage(x).MarshalJSON() }
+func (x *DecisionsAnswer) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid DecisionsAnswer JSON")
+	}
+	candidate := DecisionsAnswer(data)
+	valid := false
+	if _, err := candidate.AsDecisionsAnswerAlternative1(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsDecisionsAnswerAlternative2(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsDecisionsAnswerAlternative3(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching DecisionsAnswer alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsDecisionsAnswerAlternative1 decodes this union as DecisionsAnswerAlternative1; tagged variants verify their tag.
+func (x DecisionsAnswer) AsDecisionsAnswerAlternative1() (*DecisionsAnswerAlternative1, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null DecisionsAnswer alternative")
+	}
+	var value DecisionsAnswerAlternative1
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewDecisionsAnswerFromDecisionsAnswerAlternative1 encodes the typed union alternative.
+func NewDecisionsAnswerFromDecisionsAnswerAlternative1(value DecisionsAnswerAlternative1) (DecisionsAnswer, error) {
+	b, err := json.Marshal(value)
+	return DecisionsAnswer(b), err
+}
+
+// AsDecisionsAnswerAlternative2 decodes this union as DecisionsAnswerAlternative2; tagged variants verify their tag.
+func (x DecisionsAnswer) AsDecisionsAnswerAlternative2() (*DecisionsAnswerAlternative2, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null DecisionsAnswer alternative")
+	}
+	var value DecisionsAnswerAlternative2
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewDecisionsAnswerFromDecisionsAnswerAlternative2 encodes the typed union alternative.
+func NewDecisionsAnswerFromDecisionsAnswerAlternative2(value DecisionsAnswerAlternative2) (DecisionsAnswer, error) {
+	b, err := json.Marshal(value)
+	return DecisionsAnswer(b), err
+}
+
+// AsDecisionsAnswerAlternative3 decodes this union as DecisionsAnswerAlternative3; tagged variants verify their tag.
+func (x DecisionsAnswer) AsDecisionsAnswerAlternative3() (*DecisionsAnswerAlternative3, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null DecisionsAnswer alternative")
+	}
+	var value DecisionsAnswerAlternative3
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewDecisionsAnswerFromDecisionsAnswerAlternative3 encodes the typed union alternative.
+func NewDecisionsAnswerFromDecisionsAnswerAlternative3(value DecisionsAnswerAlternative3) (DecisionsAnswer, error) {
+	b, err := json.Marshal(value)
+	return DecisionsAnswer(b), err
+}
+
+// DecisionsAnswerAlternative1 represents noul.
+type DecisionsAnswerAlternative1 struct {
+	Type             string                     `json:"type"`
+	Noul             float64                    `json:"noul"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x DecisionsAnswerAlternative1) MarshalJSON() ([]byte, error) {
+	type alias DecisionsAnswerAlternative1
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "noul"})
+}
+func (x *DecisionsAnswerAlternative1) UnmarshalJSON(data []byte) error {
+	type alias DecisionsAnswerAlternative1
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "noul"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = DecisionsAnswerAlternative1(candidate)
+	return nil
+}
+
+// DecisionsAnswerAlternative2 represents choice.
+type DecisionsAnswerAlternative2 struct {
+	Type             string                     `json:"type"`
+	Choice           string                     `json:"choice"`
+	Probabilities    map[string]float64         `json:"probabilities"`
+	Confidence       float64                    `json:"confidence"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x DecisionsAnswerAlternative2) MarshalJSON() ([]byte, error) {
+	type alias DecisionsAnswerAlternative2
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "choice", "probabilities", "confidence"})
+}
+func (x *DecisionsAnswerAlternative2) UnmarshalJSON(data []byte) error {
+	type alias DecisionsAnswerAlternative2
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "choice", "probabilities", "confidence"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = DecisionsAnswerAlternative2(candidate)
+	return nil
+}
+
+// DecisionsAnswerAlternative3 represents score.
+type DecisionsAnswerAlternative3 struct {
+	Type             string                     `json:"type"`
+	Score            float64                    `json:"score"`
+	Legend           *map[string]string         `json:"legend,omitempty"`
+	Probabilities    map[string]float64         `json:"probabilities"`
+	Confidence       float64                    `json:"confidence"`
+	AdditionalFields map[string]json.RawMessage `json:"-"`
+}
+
+func (x DecisionsAnswerAlternative3) MarshalJSON() ([]byte, error) {
+	type alias DecisionsAnswerAlternative3
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "score", "legend", "probabilities", "confidence"})
+}
+func (x *DecisionsAnswerAlternative3) UnmarshalJSON(data []byte) error {
+	type alias DecisionsAnswerAlternative3
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "score", "legend", "probabilities", "confidence"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = DecisionsAnswerAlternative3(candidate)
+	return nil
+}
+
+// DecisionsQuestion represents DecisionsQuestion.
+type DecisionsQuestion struct {
+	Type             string                                    `json:"type"`
+	Instructions     DecisionsQuestionInstructions             `json:"instructions"`
+	Criteria         aisec.Optional[DecisionsQuestionCriteria] `json:"criteria,omitempty"`
+	AdditionalFields map[string]json.RawMessage                `json:"-"`
+}
+
+func (x DecisionsQuestion) MarshalJSON() ([]byte, error) {
+	type alias DecisionsQuestion
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "instructions", "criteria"})
+}
+func (x *DecisionsQuestion) UnmarshalJSON(data []byte) error {
+	type alias DecisionsQuestion
+	var candidate alias
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "instructions", "criteria"})
+	if err != nil {
+		return err
+	}
+	candidate.AdditionalFields = extra
+	*x = DecisionsQuestion(candidate)
+	return nil
+}
+
+// DecisionsQuestionCriteria represents DecisionsQuestionCriteria.
+type DecisionsQuestionCriteria json.RawMessage
+
+func (x DecisionsQuestionCriteria) MarshalJSON() ([]byte, error) {
+	return json.RawMessage(x).MarshalJSON()
+}
+func (x *DecisionsQuestionCriteria) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid DecisionsQuestionCriteria JSON")
+	}
+	candidate := DecisionsQuestionCriteria(data)
+	valid := false
+	if _, err := candidate.AsMapany(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsSliceany(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching DecisionsQuestionCriteria alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsMapany decodes this union as map[string]any; tagged variants verify their tag.
+func (x DecisionsQuestionCriteria) AsMapany() (*map[string]any, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null DecisionsQuestionCriteria alternative")
+	}
+	var value map[string]any
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewDecisionsQuestionCriteriaFromMapany encodes the typed union alternative.
+func NewDecisionsQuestionCriteriaFromMapany(value map[string]any) (DecisionsQuestionCriteria, error) {
+	b, err := json.Marshal(value)
+	return DecisionsQuestionCriteria(b), err
+}
+
+// AsSliceany decodes this union as []any; tagged variants verify their tag.
+func (x DecisionsQuestionCriteria) AsSliceany() (*[]any, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null DecisionsQuestionCriteria alternative")
+	}
+	var value []any
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewDecisionsQuestionCriteriaFromSliceany encodes the typed union alternative.
+func NewDecisionsQuestionCriteriaFromSliceany(value []any) (DecisionsQuestionCriteria, error) {
+	b, err := json.Marshal(value)
+	return DecisionsQuestionCriteria(b), err
+}
+
+// DecisionsQuestionInstructions represents DecisionsQuestionInstructions.
+type DecisionsQuestionInstructions json.RawMessage
+
+func (x DecisionsQuestionInstructions) MarshalJSON() ([]byte, error) {
+	return json.RawMessage(x).MarshalJSON()
+}
+func (x *DecisionsQuestionInstructions) UnmarshalJSON(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid DecisionsQuestionInstructions JSON")
+	}
+	candidate := DecisionsQuestionInstructions(data)
+	valid := false
+	if _, err := candidate.AsString(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsMapany(); err == nil {
+		valid = true
+	}
+	if _, err := candidate.AsSliceany(); err == nil {
+		valid = true
+	}
+	if !valid {
+		return fmt.Errorf("no matching DecisionsQuestionInstructions alternative")
+	}
+	*x = append((*x)[:0], data...)
+	return nil
+}
+
+// AsString decodes this union as string; tagged variants verify their tag.
+func (x DecisionsQuestionInstructions) AsString() (*string, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null DecisionsQuestionInstructions alternative")
+	}
+	var value string
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewDecisionsQuestionInstructionsFromString encodes the typed union alternative.
+func NewDecisionsQuestionInstructionsFromString(value string) (DecisionsQuestionInstructions, error) {
+	b, err := json.Marshal(value)
+	return DecisionsQuestionInstructions(b), err
+}
+
+// AsMapany decodes this union as map[string]any; tagged variants verify their tag.
+func (x DecisionsQuestionInstructions) AsMapany() (*map[string]any, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null DecisionsQuestionInstructions alternative")
+	}
+	var value map[string]any
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewDecisionsQuestionInstructionsFromMapany encodes the typed union alternative.
+func NewDecisionsQuestionInstructionsFromMapany(value map[string]any) (DecisionsQuestionInstructions, error) {
+	b, err := json.Marshal(value)
+	return DecisionsQuestionInstructions(b), err
+}
+
+// AsSliceany decodes this union as []any; tagged variants verify their tag.
+func (x DecisionsQuestionInstructions) AsSliceany() (*[]any, error) {
+	if bytes.Equal(bytes.TrimSpace(x), []byte("null")) {
+		return nil, fmt.Errorf("null DecisionsQuestionInstructions alternative")
+	}
+	var value []any
+	if err := json.Unmarshal(x, &value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+// NewDecisionsQuestionInstructionsFromSliceany encodes the typed union alternative.
+func NewDecisionsQuestionInstructionsFromSliceany(value []any) (DecisionsQuestionInstructions, error) {
+	b, err := json.Marshal(value)
+	return DecisionsQuestionInstructions(b), err
 }
 
 // DeploymentAuthSettings represents DeploymentAuthSettings.

@@ -20,6 +20,20 @@ const (
 ```
 
 ```go
+const (
+	AccessPolicyEffectAllow	AccessPolicyEffect	= "allow"
+	AccessPolicyEffectDeny	AccessPolicyEffect	= "deny"
+
+	AccessPolicySubjectKindUser	AccessPolicySubjectKind	= "user"
+	AccessPolicySubjectKindGroup	AccessPolicySubjectKind	= "group"
+	AccessPolicySubjectKindAgent	AccessPolicySubjectKind	= "agent"
+
+	AccessPolicyTargetTypeMCPServer	= "mcp_server"
+	AccessPolicyTargetTypeProvider	= "provider"
+)
+```
+
+```go
 const GatewayRedacted = "[REDACTED]"
 ```
 
@@ -47,6 +61,22 @@ const (
 ```
 
 ## Functions
+
+### AccessPolicySelectionAll
+
+AccessPolicySelectionAll selects `"ALL"` tools or models.
+
+```go
+func AccessPolicySelectionAll() AccessPolicySelection
+```
+
+### AccessPolicySelectionNames
+
+AccessPolicySelectionNames selects an explicit non-empty list of tool or model names.
+
+```go
+func AccessPolicySelectionNames(names ...string) AccessPolicySelection
+```
 
 ### BuildDottedObject
 
@@ -100,6 +130,16 @@ MCPIntegrations, and MCPServers list operations.
 func MCPTagsFilter(tags map[string]string) (string, error)
 ```
 
+### NewAccessPoliciesClient
+
+NewAccessPoliciesClient constructs a standalone experimental Portkey access-policies
+client authenticated with an explicit `x-portkey-api-key` and control-plane endpoint.
+Redirects are disabled and mutating calls never automatically retry.
+
+```go
+func NewAccessPoliciesClient(opts AccessPoliciesOpts) (*AccessPoliciesClient, error)
+```
+
 ### NewChatRequest
 
 NewChatRequest builds and validates a text-only chat request without JSON-string input.
@@ -124,12 +164,28 @@ NewInferenceClient uses explicit options or PANW_AI_GW_INFERENCE_ENDPOINT/API_KE
 func NewInferenceClient(opts InferenceOpts) (*InferenceClient, error)
 ```
 
+### NewMCPServerAccessPolicyTarget
+
+NewMCPServerAccessPolicyTarget constructs an `mcp_server` target with the given tools selection.
+
+```go
+func NewMCPServerAccessPolicyTarget(serverID string, tools AccessPolicySelection) AccessPolicyTarget
+```
+
 ### NewModelPricingClient
 
 NewModelPricingClient creates a standalone, unauthenticated catalog client with redirects disabled.
 
 ```go
 func NewModelPricingClient(opts ModelPricingOpts) (*ModelPricingClient, error)
+```
+
+### NewProviderAccessPolicyTarget
+
+NewProviderAccessPolicyTarget constructs a `provider` target with an optional models selection.
+
+```go
+func NewProviderAccessPolicyTarget(providerID string, models *AccessPolicySelection) AccessPolicyTarget
 ```
 
 ### RedactAIGatewaySecrets
@@ -247,6 +303,345 @@ UpdateForKind uses the explicit SCM service/user route and updates supplied fiel
 func (c *APIKeysClient) UpdateForKind(ctx context.Context, kind APIKeyKind, id string, req schema.UpdateAPIKeyObject) (*schema.APIKeysUpdateResponse, error)
 ```
 
+## AccessPoliciesClient
+
+AccessPoliciesClient manages experimental Portkey-compatible access policies at
+`/policies/access`.
+
+EXPERIMENTAL: This client covers Portkey-plane MCP/provider access policies and is
+distinct from canonical Strata Cloud Manager IAM access policies in
+`aisec/iam.AccessPoliciesClient` (`/iam/v1/access_policies`). Mutations never replay,
+and HTTP 409 conflicts are returned unchanged without fetching or merging.
+
+Use `gateway.Client.AccessPolicies` when calling through SCM OAuth (`Authorization` +
+`x-tsg-id`), or `NewAccessPoliciesClient` when calling an explicit Portkey
+control-plane endpoint authenticated with `x-portkey-api-key`.
+
+```go
+type AccessPoliciesClient struct {
+	// contains filtered or unexported fields
+}
+```
+
+### AccessPoliciesClient.Create
+
+Create creates an experimental Portkey access policy (`POST /policies/access`).
+Omitted `Effect` and `Enabled` fields are left for the service defaults.
+
+```go
+func (c *AccessPoliciesClient) Create(ctx context.Context, body CreateAccessPolicy) (*AccessPolicyCreated, error)
+```
+
+### AccessPoliciesClient.Delete
+
+Delete removes an experimental Portkey access policy by UUID (`DELETE /policies/access/{id}`).
+
+```go
+func (c *AccessPoliciesClient) Delete(ctx context.Context, id string) (map[string]any, error)
+```
+
+### AccessPoliciesClient.Get
+
+Get fetches an experimental Portkey access policy by UUID (`GET /policies/access/{id}`).
+
+```go
+func (c *AccessPoliciesClient) Get(ctx context.Context, id string) (*AccessPolicy, error)
+```
+
+### AccessPoliciesClient.List
+
+List returns one explicitly numbered page of experimental Portkey access policies (`GET /policies/access`).
+
+```go
+func (c *AccessPoliciesClient) List(ctx context.Context, opts *AccessPolicyListOptions) (*AccessPolicyPage, error)
+```
+
+### AccessPoliciesClient.Update
+
+Update replaces subjects and targets at the specified version (`PUT /policies/access/{id}`).
+HTTP 409 conflicts are returned unchanged without fetching or merging.
+
+```go
+func (c *AccessPoliciesClient) Update(ctx context.Context, id string, body UpdateAccessPolicy) (map[string]any, error)
+```
+
+## AccessPolicy
+
+AccessPolicy is an experimental Portkey access policy returned by GET /policies/access/{id}.
+
+```go
+type AccessPolicy struct {
+	ID		*string				`json:"id,omitempty"`
+	Name		*string				`json:"name,omitempty"`
+	Description	aisec.Optional[string]		`json:"description,omitempty"`
+	Enabled		*bool				`json:"enabled,omitempty"`
+	Effect		*string				`json:"effect,omitempty"`
+	Subjects	*[]AccessPolicySubjectDetails	`json:"subjects,omitempty"`
+	Targets		*[]AccessPolicyTargetDetails	`json:"targets,omitempty"`
+	Version		*int64				`json:"version,omitempty"`
+	Status		*string				`json:"status,omitempty"`
+	WorkspaceID	*string				`json:"workspace_id,omitempty"`
+	OrganisationID	*string				`json:"organisation_id,omitempty"`
+	CreatedBy	aisec.Optional[string]		`json:"created_by,omitempty"`
+	CreatedAt	*string				`json:"created_at,omitempty"`
+	LastUpdatedAt	*string				`json:"last_updated_at,omitempty"`
+	Object		*string				`json:"object,omitempty"`
+	Extra		AccessPolicyExtensions		`json:"-"`
+}
+```
+
+### AccessPolicy.UnmarshalJSON
+
+```go
+func (r *AccessPolicy) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicyCreated
+
+AccessPolicyCreated is returned when creating an experimental Portkey access policy.
+
+```go
+type AccessPolicyCreated struct {
+	ID	*string			`json:"id,omitempty"`
+	Object	*string			`json:"object,omitempty"`
+	Extra	AccessPolicyExtensions	`json:"-"`
+}
+```
+
+### AccessPolicyCreated.UnmarshalJSON
+
+```go
+func (r *AccessPolicyCreated) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicyListItem
+
+AccessPolicyListItem is a summary item in an experimental Portkey access-policy page.
+
+```go
+type AccessPolicyListItem struct {
+	ID			*string			`json:"id,omitempty"`
+	Name			*string			`json:"name,omitempty"`
+	Description		aisec.Optional[string]	`json:"description,omitempty"`
+	Enabled			*bool			`json:"enabled,omitempty"`
+	Effect			*string			`json:"effect,omitempty"`
+	AllowAllUsers		*bool			`json:"allow_all_users,omitempty"`
+	AllowAllAgents		*bool			`json:"allow_all_agents,omitempty"`
+	TargetServerCount	*int64			`json:"target_server_count,omitempty"`
+	TargetProviderCount	*int64			`json:"target_provider_count,omitempty"`
+	Version			*int64			`json:"version,omitempty"`
+	Status			*string			`json:"status,omitempty"`
+	WorkspaceID		*string			`json:"workspace_id,omitempty"`
+	OrganisationID		*string			`json:"organisation_id,omitempty"`
+	CreatedBy		aisec.Optional[string]	`json:"created_by,omitempty"`
+	CreatedAt		*string			`json:"created_at,omitempty"`
+	LastUpdatedAt		*string			`json:"last_updated_at,omitempty"`
+	Object			*string			`json:"object,omitempty"`
+	Extra			AccessPolicyExtensions	`json:"-"`
+}
+```
+
+### AccessPolicyListItem.UnmarshalJSON
+
+```go
+func (r *AccessPolicyListItem) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicyMCPServerDetails
+
+AccessPolicyMCPServerDetails is a decoded `mcp_server` target returned by the service.
+
+```go
+type AccessPolicyMCPServerDetails struct {
+	Type		string				`json:"type"`
+	ServerID	string				`json:"server_id"`
+	Tools		AccessPolicyReturnedSelection	`json:"tools"`
+	Extra		AccessPolicyExtensions		`json:"-"`
+}
+```
+
+### AccessPolicyMCPServerDetails.UnmarshalJSON
+
+```go
+func (r *AccessPolicyMCPServerDetails) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicyPage
+
+AccessPolicyPage is a page returned by GET /policies/access.
+
+```go
+type AccessPolicyPage struct {
+	Object	*string			`json:"object,omitempty"`
+	Total	*int64			`json:"total,omitempty"`
+	Data	*[]AccessPolicyListItem	`json:"data,omitempty"`
+	Extra	AccessPolicyExtensions	`json:"-"`
+}
+```
+
+### AccessPolicyPage.UnmarshalJSON
+
+```go
+func (r *AccessPolicyPage) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicyProviderDetails
+
+AccessPolicyProviderDetails is a decoded `provider` target returned by the service.
+
+```go
+type AccessPolicyProviderDetails struct {
+	Type		string				`json:"type"`
+	ProviderID	string				`json:"provider_id"`
+	Models		*AccessPolicyReturnedSelection	`json:"models,omitempty"`
+	Extra		AccessPolicyExtensions		`json:"-"`
+}
+```
+
+### AccessPolicyProviderDetails.UnmarshalJSON
+
+```go
+func (r *AccessPolicyProviderDetails) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicyReturnedSelection
+
+AccessPolicyReturnedSelection preserves open selector values returned by future service versions.
+
+```go
+type AccessPolicyReturnedSelection struct {
+	Value	*string
+	Names	[]string
+}
+```
+
+### AccessPolicyReturnedSelection.MarshalJSON
+
+```go
+func (r AccessPolicyReturnedSelection) MarshalJSON() ([]byte, error)
+```
+
+### AccessPolicyReturnedSelection.UnmarshalJSON
+
+```go
+func (r *AccessPolicyReturnedSelection) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicySelection
+
+AccessPolicySelection represents `"ALL"` or a non-empty list of non-empty tool/model names.
+
+```go
+type AccessPolicySelection struct {
+	All	bool
+	Names	[]string
+}
+```
+
+### AccessPolicySelection.MarshalJSON
+
+```go
+func (s AccessPolicySelection) MarshalJSON() ([]byte, error)
+```
+
+### AccessPolicySelection.UnmarshalJSON
+
+```go
+func (s *AccessPolicySelection) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicySubject
+
+AccessPolicySubject binds a user, group, or agent (or wildcard `"ANY"` for user/agent)
+to an experimental Portkey access policy.
+
+```go
+type AccessPolicySubject struct {
+	Type	AccessPolicySubjectKind	`json:"type"`
+	ID	string			`json:"id"`
+	Extra	AccessPolicyExtensions	`json:"-"`
+}
+```
+
+### AccessPolicySubject.MarshalJSON
+
+```go
+func (s AccessPolicySubject) MarshalJSON() ([]byte, error)
+```
+
+### AccessPolicySubject.UnmarshalJSON
+
+```go
+func (s *AccessPolicySubject) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicySubjectDetails
+
+AccessPolicySubjectDetails describes a subject returned from GET /policies/access/{id}.
+Subject kinds remain open strings rather than authorization decisions.
+
+```go
+type AccessPolicySubjectDetails struct {
+	Type	*string			`json:"type,omitempty"`
+	ID	*string			`json:"id,omitempty"`
+	Name	aisec.Optional[string]	`json:"name,omitempty"`
+	Email	aisec.Optional[string]	`json:"email,omitempty"`
+	Extra	AccessPolicyExtensions	`json:"-"`
+}
+```
+
+### AccessPolicySubjectDetails.UnmarshalJSON
+
+```go
+func (r *AccessPolicySubjectDetails) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicyTarget
+
+AccessPolicyTarget represents a tagged target (`mcp_server` or `provider`).
+
+```go
+type AccessPolicyTarget struct {
+	Type		string			`json:"type"`
+	ServerID	string			`json:"server_id,omitempty"`
+	Tools		*AccessPolicySelection	`json:"tools,omitempty"`
+	ProviderID	string			`json:"provider_id,omitempty"`
+	Models		*AccessPolicySelection	`json:"models,omitempty"`
+	Extra		AccessPolicyExtensions	`json:"-"`
+}
+```
+
+### AccessPolicyTarget.MarshalJSON
+
+```go
+func (t AccessPolicyTarget) MarshalJSON() ([]byte, error)
+```
+
+### AccessPolicyTarget.UnmarshalJSON
+
+```go
+func (t *AccessPolicyTarget) UnmarshalJSON(data []byte) error
+```
+
+## AccessPolicyTargetDetails
+
+AccessPolicyTargetDetails preserves known target variants and unknown future target kinds.
+
+```go
+type AccessPolicyTargetDetails struct {
+	Type		string
+	MCPServer	*AccessPolicyMCPServerDetails
+	Provider	*AccessPolicyProviderDetails
+	Unknown		map[string]any
+}
+```
+
+### AccessPolicyTargetDetails.UnmarshalJSON
+
+```go
+func (r *AccessPolicyTargetDetails) UnmarshalJSON(data []byte) error
+```
+
 ## AuditLogsClient
 
 AuditLogsClient exposes the pinned TypeScript Gateway management surface.
@@ -284,6 +679,10 @@ type Client struct {
 	SecretReferences	*SecretReferencesClient
 	Deployments		*DeploymentsClient
 	EgressAllowlist		*EgressAllowlistClient
+	// AccessPolicies exposes experimental Portkey-plane access policies (/policies/access).
+	// For canonical Strata Cloud Manager IAM access policies (/iam/v1/access_policies),
+	// use aisec/iam.Client.AccessPolicies instead.
+	AccessPolicies		*AccessPoliciesClient
 	Workspaces		*WorkspacesClient
 	WorkspaceService	*WorkspaceServiceClient
 	IAMScopes		*IAMScopesClient
@@ -394,6 +793,30 @@ Update updates supplied fields; nested documents may replace stored values.
 
 ```go
 func (c *ConfigsClient) Update(ctx context.Context, slug string, req schema.ConfigsUpdateRequest) (*schema.ConfigsUpdateResponse, error)
+```
+
+## CreateAccessPolicy
+
+CreateAccessPolicy creates an experimental Portkey access policy.
+Omitted `Effect` and `Enabled` fields are left for the service defaults.
+
+```go
+type CreateAccessPolicy struct {
+	Name		string			`json:"name"`
+	Subjects	[]AccessPolicySubject	`json:"subjects"`
+	Targets		[]AccessPolicyTarget	`json:"targets"`
+	WorkspaceID	*string			`json:"workspace_id,omitempty"`
+	Description	aisec.Optional[string]	`json:"description,omitempty"`
+	Effect		*AccessPolicyEffect	`json:"effect,omitempty"`
+	Enabled		*bool			`json:"enabled,omitempty"`
+	Extra		AccessPolicyExtensions	`json:"-"`
+}
+```
+
+### CreateAccessPolicy.MarshalJSON
+
+```go
+func (p CreateAccessPolicy) MarshalJSON() ([]byte, error)
 ```
 
 ## CreateEgressAllowlistEntryResponse
@@ -807,6 +1230,15 @@ ConnectRealtime uses runtime-key authentication and no retries or SCM OAuth.
 func (c *InferenceClient) ConnectRealtime(ctx context.Context, req RealtimeConnectRequest, opts RealtimeOptions) (*RealtimeConnection, error)
 ```
 
+### InferenceClient.CountMessageTokens
+
+CountMessageTokens calls POST /messages/count_tokens to count input tokens for an
+Anthropic-format message using the explicitly configured runtime API key.
+
+```go
+func (c *InferenceClient) CountMessageTokens(ctx context.Context, body gwschema.CountMessageTokensRequest, opts InferenceRequestOptions) (*gwschema.CountMessageTokensResponse, error)
+```
+
 ### InferenceClient.CreateBatch
 
 CreateBatch calls POST /batches using the explicitly configured runtime key.
@@ -829,6 +1261,15 @@ CreateCompletion calls POST /completions using the explicitly configured runtime
 
 ```go
 func (c *InferenceClient) CreateCompletion(ctx context.Context, body parity.GatewayInferenceInputCreateCompletionRequest, opts InferenceRequestOptions) (*parity.GatewayInferenceCreateCompletionResponse, error)
+```
+
+### InferenceClient.CreateDecisions
+
+CreateDecisions calls POST /decisions to answer typed decision questions about a
+state using the explicitly configured runtime API key.
+
+```go
+func (c *InferenceClient) CreateDecisions(ctx context.Context, body gwschema.CreateDecisionsRequest, opts InferenceRequestOptions) (*gwschema.CreateDecisionsResponse, error)
 ```
 
 ### InferenceClient.CreateEmbedding
@@ -893,6 +1334,18 @@ CreateLogs calls POST /logs using the explicitly configured runtime key.
 
 ```go
 func (c *InferenceClient) CreateLogs(ctx context.Context, body parity.GatewayInferenceInputCreateLogsRequest, opts InferenceRequestOptions) (*string, error)
+```
+
+### InferenceClient.CreateMessage
+
+CreateMessage calls POST /messages (Anthropic Messages API) using the explicitly
+configured runtime API key (`x-portkey-api-key`).
+
+The official December 2026 Gateway specification documents JSON responses only for
+POST /messages; requests with `Stream: true` are rejected before sending.
+
+```go
+func (c *InferenceClient) CreateMessage(ctx context.Context, body gwschema.CreateAnthropicMessageRequest, opts InferenceRequestOptions) (*gwschema.CreateMessageResponse, error)
 ```
 
 ### InferenceClient.CreateModeration
@@ -2243,6 +2696,30 @@ Users queries /logs/charts/users with validated SCM query names and time offsets
 func (c *TelemetryClient) Users(ctx context.Context, opts TelemetryWindow) (*parity.CountChartResponse, error)
 ```
 
+## UpdateAccessPolicy
+
+UpdateAccessPolicy replaces subjects and targets at the optimistic-locking `Version`.
+Omitted optional fields retain their stored values on the service.
+
+```go
+type UpdateAccessPolicy struct {
+	Version		uint64			`json:"version"`
+	Subjects	[]AccessPolicySubject	`json:"subjects"`
+	Targets		[]AccessPolicyTarget	`json:"targets"`
+	Name		*string			`json:"name,omitempty"`
+	Description	aisec.Optional[string]	`json:"description,omitempty"`
+	Effect		*AccessPolicyEffect	`json:"effect,omitempty"`
+	Enabled		*bool			`json:"enabled,omitempty"`
+	Extra		AccessPolicyExtensions	`json:"-"`
+}
+```
+
+### UpdateAccessPolicy.MarshalJSON
+
+```go
+func (p UpdateAccessPolicy) MarshalJSON() ([]byte, error)
+```
+
 ## UpdateEgressAllowlistRequest
 
 UpdateEgressAllowlistRequest modifies an egress allowlist entry's domain or description.
@@ -2690,6 +3167,24 @@ Each link opens the complete type declaration, fields, and methods.
 | --- | --- |
 | `APIKeyKind` | [APIKeyKind](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#APIKeyKind) |
 | `APIKeysClient` | [APIKeysClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#APIKeysClient) |
+| `AccessPoliciesClient` | [AccessPoliciesClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPoliciesClient) |
+| `AccessPoliciesOpts` | [AccessPoliciesOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPoliciesOpts) |
+| `AccessPolicy` | [AccessPolicy](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicy) |
+| `AccessPolicyCreated` | [AccessPolicyCreated](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyCreated) |
+| `AccessPolicyEffect` | [AccessPolicyEffect](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyEffect) |
+| `AccessPolicyExtensions` | [AccessPolicyExtensions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyExtensions) |
+| `AccessPolicyListItem` | [AccessPolicyListItem](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyListItem) |
+| `AccessPolicyListOptions` | [AccessPolicyListOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyListOptions) |
+| `AccessPolicyMCPServerDetails` | [AccessPolicyMCPServerDetails](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyMCPServerDetails) |
+| `AccessPolicyPage` | [AccessPolicyPage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyPage) |
+| `AccessPolicyProviderDetails` | [AccessPolicyProviderDetails](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyProviderDetails) |
+| `AccessPolicyReturnedSelection` | [AccessPolicyReturnedSelection](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyReturnedSelection) |
+| `AccessPolicySelection` | [AccessPolicySelection](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicySelection) |
+| `AccessPolicySubject` | [AccessPolicySubject](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicySubject) |
+| `AccessPolicySubjectDetails` | [AccessPolicySubjectDetails](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicySubjectDetails) |
+| `AccessPolicySubjectKind` | [AccessPolicySubjectKind](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicySubjectKind) |
+| `AccessPolicyTarget` | [AccessPolicyTarget](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyTarget) |
+| `AccessPolicyTargetDetails` | [AccessPolicyTargetDetails](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AccessPolicyTargetDetails) |
 | `AudioResponse` | [AudioResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AudioResponse) |
 | `AuditLogListOptions` | [AuditLogListOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AuditLogListOptions) |
 | `AuditLogsClient` | [AuditLogsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#AuditLogsClient) |
@@ -2698,6 +3193,7 @@ Each link opens the complete type declaration, fields, and methods.
 | `ChatTextMessage` | [ChatTextMessage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#ChatTextMessage) |
 | `Client` | [Client](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#Client) |
 | `ConfigsClient` | [ConfigsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#ConfigsClient) |
+| `CreateAccessPolicy` | [CreateAccessPolicy](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#CreateAccessPolicy) |
 | `CreateEgressAllowlistEntryResponse` | [CreateEgressAllowlistEntryResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#CreateEgressAllowlistEntryResponse) |
 | `CreateEgressAllowlistRequest` | [CreateEgressAllowlistRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#CreateEgressAllowlistRequest) |
 | `CustomHostConfigurationOptions` | [CustomHostConfigurationOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#CustomHostConfigurationOptions) |
@@ -2744,6 +3240,7 @@ Each link opens the complete type declaration, fields, and methods.
 | `Stream` | [Stream](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#Stream) |
 | `TelemetryClient` | [TelemetryClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#TelemetryClient) |
 | `TelemetryWindow` | [TelemetryWindow](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#TelemetryWindow) |
+| `UpdateAccessPolicy` | [UpdateAccessPolicy](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#UpdateAccessPolicy) |
 | `UpdateEgressAllowlistRequest` | [UpdateEgressAllowlistRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#UpdateEgressAllowlistRequest) |
 | `UsageLimitsClient` | [UsageLimitsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#UsageLimitsClient) |
 | `WebSocket` | [WebSocket](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WebSocket) |

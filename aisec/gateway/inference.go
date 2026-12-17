@@ -124,6 +124,9 @@ func (c *InferenceClient) open(ctx context.Context, method, path string, query u
 	if retries < 0 || retries > 5 {
 		return nil, nil, invalidInput("retries must be between zero and five")
 	}
+	if !internal.IsSafeHTTPMethod(method) {
+		retries = 0
+	}
 	callCtx, cancel := context.WithTimeout(ctx, timeout)
 	u, err := url.Parse(c.baseURL + path)
 	if err != nil {
@@ -178,9 +181,9 @@ func inferenceJSON[T any](ctx context.Context, c *InferenceClient, method, path 
 	}
 	defer cancel()
 	defer func() { _ = response.Body.Close() }()
-	data, err := io.ReadAll(response.Body)
+	data, err := internal.ReadBoundedResponse(response.Body)
 	if err != nil {
-		return nil, aisec.WrapError("failed to read runtime response", aisec.ClientSideError, err)
+		return nil, err
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
 		if responseSchema != "" {

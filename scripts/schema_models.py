@@ -144,6 +144,17 @@ class Generator:
                         # so existing callers and Client.WithWorkspace(uuid) stay source-compatible.
                         req=[q["name"]for q in op["query"]if q.get("required") and (key=="ConfigsListOptions" or q["name"]!="workspace_id")]
                         components[key]={"type":"object","properties":{q["name"]:q["schema"] for q in op["query"]},"required":req};roots.append({"$ref":"#/components/schemas/"+key})
+                # Also root the Dec 2026 official runtime /messages, /messages/count_tokens, and /decisions schemas.
+                for runtime_path in ("/messages", "/messages/count_tokens", "/decisions"):
+                    op_doc = document["paths"].get(runtime_path, {}).get("post")
+                    if not op_doc:
+                        continue
+                    req_shape = op_doc.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema")
+                    if req_shape is not None:
+                        roots.append(req_shape)
+                    resp_shape = op_doc.get("responses", {}).get("200", {}).get("content", {}).get("application/json", {}).get("schema")
+                    if resp_shape is not None:
+                        roots.append(resp_shape)
                 wanted=set()
                 def visit(value):
                     if isinstance(value,dict):
