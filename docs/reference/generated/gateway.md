@@ -34,6 +34,18 @@ const (
 )
 ```
 
+```go
+const (
+	WorkspaceProvisionStagePreflight		= "preflight"
+	WorkspaceProvisionStageScopeCreate		= "scope_create"
+	WorkspaceProvisionStageScopeReuse		= "scope_reuse"
+	WorkspaceProvisionStageWorkspaceCreate		= "workspace_create"
+	WorkspaceProvisionStageScopeBind		= "scope_bind"
+	WorkspaceProvisionStageScopeBindVerify		= "scope_bind_verify"
+	WorkspaceProvisionStageAccessPolicyAssign	= "access_policy_assign"
+)
+```
+
 ## Functions
 
 ### BuildDottedObject
@@ -252,6 +264,7 @@ type Client struct {
 	SecretReferences	*SecretReferencesClient
 	Deployments		*DeploymentsClient
 	Workspaces		*WorkspacesClient
+	WorkspaceService	*WorkspaceServiceClient
 	IAMScopes		*IAMScopesClient
 	Organisations		*OrganisationsClient
 	Plugins			*PluginsClient
@@ -2097,9 +2110,249 @@ func (e *WorkspaceProvisionError) Error() string
 func (e *WorkspaceProvisionError) Unwrap() error
 ```
 
+## WorkspaceServiceClient
+
+WorkspaceServiceClient manages AIRS workspaces through the dedicated AIRS Workspace
+Service (https://api.sase.paloaltonetworks.com/airs/workspace/v1).
+
+Requests authenticate with SCM OAuth2 bearer tokens and intentionally omit the
+x-tsg-id header. The AIRS Workspace Service does not support hard-delete (DELETE
+returns HTTP 405 Method Not Allowed); workspaces are non-deletable once created.
+
+```go
+type WorkspaceServiceClient struct {
+	// contains filtered or unexported fields
+}
+```
+
+### WorkspaceServiceClient.Create
+
+Create creates a workspace (POST /workspaces) without automatic retries and verifies
+that the returned workspace contains a valid UUID ID.
+Note: Workspace Service workspaces cannot be hard-deleted (DELETE returns HTTP 405).
+
+```go
+func (c *WorkspaceServiceClient) Create(ctx context.Context, req WorkspaceServiceCreateRequest) (*WorkspaceServiceWorkspace, error)
+```
+
+### WorkspaceServiceClient.Get
+
+Get fetches a single workspace by UUID (GET /workspaces/{id}).
+
+```go
+func (c *WorkspaceServiceClient) Get(ctx context.Context, workspaceID string) (*WorkspaceServiceWorkspace, error)
+```
+
+### WorkspaceServiceClient.List
+
+List reads workspaces from GET /workspaces.
+
+```go
+func (c *WorkspaceServiceClient) List(ctx context.Context, opts WorkspaceServiceListOptions) (*WorkspaceServiceListResponse, error)
+```
+
+### WorkspaceServiceClient.Provision
+
+Provision orchestrates the 4-step AIRS Workspace Service workflow:
+
+ 1. Create a new IAM scope (or verify an existing scope when opts.ExistingScope is true).
+ 2. Create the workspace via POST /airs/workspace/v1/workspaces (omitting x-tsg-id).
+    On an explicit 4xx rejection (excluding 408/425/429), a newly created scope is
+    cleaned up best-effort; ambiguous 5xx/transport failures and existing scopes are
+    always retained.
+ 3. Bind resource_type "airs_workspace" and the workspace UUID to the scope, then
+    verify the binding is present on the scope.
+ 4. When RoleAssignments are supplied, assign each principal/role on the scope PRN via
+    POST /iam/v1/access_policies, retaining all succeeded policy receipts on partial failure.
+
+Workspace Service does not support workspace deletion (DELETE returns HTTP 405). Once
+Stage 2 succeeds, both the workspace and its scope are retained in Result for recovery.
+
+```go
+func (c *WorkspaceServiceClient) Provision(ctx context.Context, req WorkspaceServiceProvisionRequest, opts WorkspaceServiceProvisionOptions) (*WorkspaceServiceProvisionResult, error)
+```
+
+### WorkspaceServiceClient.Update
+
+Update replaces a workspace's name and description (PUT /workspaces/{id}) without
+automatic retries.
+
+```go
+func (c *WorkspaceServiceClient) Update(ctx context.Context, workspaceID string, req WorkspaceServiceUpdateRequest) (*WorkspaceServiceWorkspace, error)
+```
+
+## WorkspaceServiceCreateRequest
+
+WorkspaceServiceCreateRequest creates a workspace via POST /airs/workspace/v1/workspaces.
+ScopeName must already exist in SCM IAM before calling Create directly; use Provision
+for orchestrated 4-step creation.
+
+```go
+type WorkspaceServiceCreateRequest struct {
+	Name			string				`json:"name"`
+	Description		aisec.Optional[string]		`json:"description,omitempty"`
+	ScopeName		string				`json:"scope_name"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### WorkspaceServiceCreateRequest.MarshalJSON
+
+MarshalJSON encodes WorkspaceServiceCreateRequest, omitting unset Description while
+preserving explicit null or string values and AdditionalFields.
+
+```go
+func (x WorkspaceServiceCreateRequest) MarshalJSON() ([]byte, error)
+```
+
+### WorkspaceServiceCreateRequest.UnmarshalJSON
+
+UnmarshalJSON decodes WorkspaceServiceCreateRequest while retaining unknown keys.
+
+```go
+func (x *WorkspaceServiceCreateRequest) UnmarshalJSON(data []byte) error
+```
+
+## WorkspaceServiceListResponse
+
+WorkspaceServiceListResponse preserves the paginated workspace list returned by
+GET /airs/workspace/v1/workspaces.
+
+```go
+type WorkspaceServiceListResponse struct {
+	Workspaces		[]WorkspaceServiceWorkspace	`json:"workspaces"`
+	TotalCount		int				`json:"total_count"`
+	Limit			int				`json:"limit"`
+	Offset			int				`json:"offset"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### WorkspaceServiceListResponse.MarshalJSON
+
+MarshalJSON encodes WorkspaceServiceListResponse alongside unknown AdditionalFields.
+
+```go
+func (x WorkspaceServiceListResponse) MarshalJSON() ([]byte, error)
+```
+
+### WorkspaceServiceListResponse.UnmarshalJSON
+
+UnmarshalJSON decodes WorkspaceServiceListResponse while retaining unknown keys in AdditionalFields.
+
+```go
+func (x *WorkspaceServiceListResponse) UnmarshalJSON(data []byte) error
+```
+
+## WorkspaceServiceProvisionError
+
+WorkspaceServiceProvisionError identifies the failed stage, partial identities, and
+best-effort scope cleanup outcome. Unwrap preserves errors.Is and errors.As for the cause.
+
+```go
+type WorkspaceServiceProvisionError struct {
+	Stage			string
+	Result			*WorkspaceServiceProvisionResult
+	Cause			error
+	CleanupAttempted	bool
+	CleanupError		error
+	FailedAssignmentIndex	*int
+}
+```
+
+### WorkspaceServiceProvisionError.Error
+
+Error returns a concise stage-annotated failure description.
+
+```go
+func (e *WorkspaceServiceProvisionError) Error() string
+```
+
+### WorkspaceServiceProvisionError.Unwrap
+
+Unwrap exposes the underlying error for errors.Is and errors.As matching.
+
+```go
+func (e *WorkspaceServiceProvisionError) Unwrap() error
+```
+
+## WorkspaceServiceUpdateRequest
+
+WorkspaceServiceUpdateRequest replaces a workspace's name and nullable description
+via PUT /airs/workspace/v1/workspaces/{id}. Pass `aisec.Null[string]()` (or leave
+Description unset) to clear the description.
+
+```go
+type WorkspaceServiceUpdateRequest struct {
+	Name			string				`json:"name"`
+	Description		aisec.Optional[string]		`json:"description"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### WorkspaceServiceUpdateRequest.MarshalJSON
+
+MarshalJSON encodes WorkspaceServiceUpdateRequest, always including nullable Description
+(string or null) alongside AdditionalFields.
+
+```go
+func (x WorkspaceServiceUpdateRequest) MarshalJSON() ([]byte, error)
+```
+
+### WorkspaceServiceUpdateRequest.UnmarshalJSON
+
+UnmarshalJSON decodes WorkspaceServiceUpdateRequest while retaining unknown keys.
+
+```go
+func (x *WorkspaceServiceUpdateRequest) UnmarshalJSON(data []byte) error
+```
+
+## WorkspaceServiceWorkspace
+
+WorkspaceServiceWorkspace represents a workspace returned by the AIRS Workspace Service
+(/airs/workspace/v1/workspaces). Workspace IDs returned here are the workspace_id UUIDs
+expected by the AI Gateway control plane, Runtime Security, and Red Team.
+
+```go
+type WorkspaceServiceWorkspace struct {
+	ID			string				`json:"id"`
+	Name			string				`json:"name"`
+	Description		*string				`json:"description"`
+	ScopeName		string				`json:"scope_name"`
+	IsDefault		bool				`json:"is_default"`
+	Status			string				`json:"status"`
+	TSGID			string				`json:"tsg_id"`
+	CreatedAt		string				`json:"created_at"`
+	UpdatedAt		*string				`json:"updated_at"`
+	CreatedBy		string				`json:"created_by"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### WorkspaceServiceWorkspace.MarshalJSON
+
+MarshalJSON encodes WorkspaceServiceWorkspace alongside unknown AdditionalFields.
+
+```go
+func (x WorkspaceServiceWorkspace) MarshalJSON() ([]byte, error)
+```
+
+### WorkspaceServiceWorkspace.UnmarshalJSON
+
+UnmarshalJSON decodes WorkspaceServiceWorkspace while retaining unknown keys in AdditionalFields.
+
+```go
+func (x *WorkspaceServiceWorkspace) UnmarshalJSON(data []byte) error
+```
+
 ## WorkspacesClient
 
-WorkspacesClient handles management reads, admin writes and IAM-first provisioning.
+WorkspacesClient handles legacy Gateway data/admin-plane workspace operations
+(/ai_gw/v2/workspaces and /ai_gw/admin/v2/workspaces).
+
+On SCM-managed tenants, writes to /ai_gw/admin/v2/workspaces return HTTP 403 AB03;
+use Client.WorkspaceService (/airs/workspace/v1/workspaces) instead for workspace
+creation, listing, updates, and 4-step provisioning.
 
 ```go
 type WorkspacesClient struct {
@@ -2244,5 +2497,16 @@ Each link opens the complete type declaration, fields, and methods.
 | `WorkspaceProvisionError` | [WorkspaceProvisionError](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceProvisionError) |
 | `WorkspaceProvisionOptions` | [WorkspaceProvisionOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceProvisionOptions) |
 | `WorkspaceProvisionResult` | [WorkspaceProvisionResult](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceProvisionResult) |
+| `WorkspaceScopeRoleAssignment` | [WorkspaceScopeRoleAssignment](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceScopeRoleAssignment) |
+| `WorkspaceServiceClient` | [WorkspaceServiceClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceClient) |
+| `WorkspaceServiceCreateRequest` | [WorkspaceServiceCreateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceCreateRequest) |
+| `WorkspaceServiceListOptions` | [WorkspaceServiceListOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceListOptions) |
+| `WorkspaceServiceListResponse` | [WorkspaceServiceListResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceListResponse) |
+| `WorkspaceServiceProvisionError` | [WorkspaceServiceProvisionError](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceProvisionError) |
+| `WorkspaceServiceProvisionOptions` | [WorkspaceServiceProvisionOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceProvisionOptions) |
+| `WorkspaceServiceProvisionRequest` | [WorkspaceServiceProvisionRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceProvisionRequest) |
+| `WorkspaceServiceProvisionResult` | [WorkspaceServiceProvisionResult](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceProvisionResult) |
+| `WorkspaceServiceUpdateRequest` | [WorkspaceServiceUpdateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceUpdateRequest) |
+| `WorkspaceServiceWorkspace` | [WorkspaceServiceWorkspace](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceServiceWorkspace) |
 | `WorkspaceUpdateRequest` | [WorkspaceUpdateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspaceUpdateRequest) |
 | `WorkspacesClient` | [WorkspacesClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WorkspacesClient) |

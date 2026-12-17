@@ -60,7 +60,7 @@ type WorkspaceServiceCreateRequest struct {
 }
 
 // WorkspaceServiceUpdateRequest replaces a workspace's name and nullable description
-// via PUT /airs/workspace/v1/workspaces/{id}. Pass aisec.Null[string]() (or leave
+// via PUT /airs/workspace/v1/workspaces/{id}. Pass `aisec.Null[string]()` (or leave
 // Description unset) to clear the description.
 type WorkspaceServiceUpdateRequest struct {
 	Name             string                     `json:"name"`

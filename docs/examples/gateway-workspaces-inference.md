@@ -3,11 +3,54 @@
 Install SDK v0.9.0 as described in [parity status](../developer/typescript-parity.md).
 SCM management credentials and the inference runtime key are separate.
 
-## Provision an IAM-bound workspace
+## Provision an AIRS Workspace Service workspace (4-step)
 
-The complete program creates real tenant objects when run. It prints partial
-identities on failure and leaves the workspace available for use. It does not
-assign service-account permissions. Select a tenant-root admin credential first.
+On SCM-managed tenants, use `client.WorkspaceService.Provision` to create (or
+reuse) an IAM scope, create the workspace via `/airs/workspace/v1/workspaces`,
+bind `resource_type: "airs_workspace"` + workspace UUID, and optionally assign
+IAM access policies in one orchestrated flow. Because the Workspace Service does
+not support hard-delete (HTTP 405), inspect partial identities on failure.
+
+```go
+package main
+
+import (
+    "context"
+    "fmt"
+    "log"
+    "os"
+    "time"
+
+    "github.com/cdot65/prisma-airs-go/aisec"
+    "github.com/cdot65/prisma-airs-go/aisec/gateway"
+)
+
+func main() {
+    client, err := gateway.NewClient(gateway.Opts{})
+    if err != nil { log.Fatal(err) }
+    ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+    defer cancel()
+    result, err := client.WorkspaceService.Provision(ctx, gateway.WorkspaceServiceProvisionRequest{
+        Name:        "My workspace",
+        Description: aisec.Value("Managed via AIRS Workspace Service"),
+        RoleAssignments: []gateway.WorkspaceScopeRoleAssignment{
+            {Principal: os.Getenv("PANW_MGMT_CLIENT_ID"), Role: "superuser"},
+        },
+    }, gateway.WorkspaceServiceProvisionOptions{})
+    if result != nil {
+        fmt.Printf("Scope: %s\n", result.ScopeName)
+        if result.Workspace != nil {
+            fmt.Printf("Workspace UUID: %s; status: %s\n", result.Workspace.ID, result.Workspace.Status)
+        }
+        fmt.Printf("Assigned policies: %d\n", len(result.AccessPolicies))
+    }
+    if err != nil { log.Fatal(err) }
+}
+```
+
+## Legacy Gateway Admin workspace provisioning
+
+For non-SCM deployments that still accept writes on `/ai_gw/admin/v2/workspaces`:
 
 ```go
 package main
