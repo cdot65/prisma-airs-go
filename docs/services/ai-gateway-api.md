@@ -99,14 +99,17 @@ management and IAM; it is never sent to the inference endpoint.
 CRUD verification from mock-only helpers requiring traffic, real third-party
 credentials, connected infrastructure or user consent.
 
-## Workspace and IAM provisioning (v0.8.0)
+## Workspace and IAM provisioning
 
 `Workspaces.Provision` creates an IAM scope, creates the admin-plane workspace,
-then binds the workspace **slug** to the scope. `ScopeName` can be generated;
+then binds the workspace **UUID** (`resource_type: "airs_workspace"`, omitting
+unset `metadata`) to the scope. `ScopeName` can be generated;
 `WorkspaceProvisionOptions{ExistingScope: true}` reuses a named scope. Existing
 bindings and the scope description survive. This does not assign a service-account
-role or access policy. A newly created workspace may require admin-plane reads
-until the caller receives its scope grant.
+role or access policy; use the canonical [IAM package](iam-api.md)
+(`aisec/iam`) for standalone scope management and `/iam/v1/access_policies`
+assignments. A newly created workspace may require admin-plane reads until the
+caller receives its scope grant.
 
 These routes were recovered from TypeScript v0.34.0 and earlier vendor Git history.
 The vendor removed workspace/SCIM paths “per engineering”; this surface is kept

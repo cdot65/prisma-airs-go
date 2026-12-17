@@ -69,9 +69,21 @@ for inference. HTTPS is required except for local test endpoints.
 
 | Variable | Description |
 | --- | --- |
-| `PANW_IAM_ENDPOINT` | Workspace IAM base; default `https://api.apps.paloaltonetworks.com/iam/v1` |
+| `PANW_IAM_ENDPOINT` | Workspace/SCM IAM base; default `https://api.apps.paloaltonetworks.com/iam/v1` |
 | `PANW_AI_GW_INFERENCE_ENDPOINT` | Explicit inference base URL; required without an option |
 | `PANW_AI_GW_INFERENCE_API_KEY` | Runtime API key; required without an option |
+
+## SCM IAM (`aisec/iam`)
+
+Credentials and the token endpoint fall back to `PANW_MGMT_*` equivalents.
+
+| Variable | Fallback | Description |
+| --- | --- | --- |
+| `PANW_IAM_CLIENT_ID` | `PANW_MGMT_CLIENT_ID` | SCM OAuth client ID |
+| `PANW_IAM_CLIENT_SECRET` | `PANW_MGMT_CLIENT_SECRET` | SCM OAuth client secret |
+| `PANW_IAM_TSG_ID` | `PANW_MGMT_TSG_ID` | Tenant ID; also sent as `x-tsg-id` on IAM API requests |
+| `PANW_IAM_TOKEN_ENDPOINT` | `PANW_MGMT_TOKEN_ENDPOINT` | OAuth token endpoint |
+| `PANW_IAM_ENDPOINT` | — | IAM API base; default `https://api.apps.paloaltonetworks.com/iam/v1` |
 
 The standalone pricing client requires `ModelPricingOpts.Endpoint` and sends no
 credentials. See [parity configuration](../developer/typescript-parity.md).

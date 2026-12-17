@@ -29,6 +29,7 @@ var packages = []struct{ path, name, title string }{
 	{"aisec/modelsecurity", "modelsecurity", "Model Security"},
 	{"aisec/redteam", "redteam", "Red Team"},
 	{"aisec/gateway", "gateway", "Gateway management"},
+	{"aisec/iam", "iam", "IAM (Scopes and Access Policies)"},
 	{"aisec/agentguard", "agentguard", "AgentGuard public preview"},
 	{"aisec/modelsecurity/schema", "modelsecurity-schema", "Model Security schema"},
 	{"aisec/redteam/schema", "redteam-schema", "Red Team schema"},
