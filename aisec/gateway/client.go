@@ -15,7 +15,10 @@ type Opts struct {
 	HTTPClient                                                                *http.Client
 	IAMEndpoint                                                               string
 	WorkspaceServiceEndpoint                                                  string
-	Inference                                                                 *InferenceOpts
+	// WorkspaceID optionally pins a default workspace UUID injected as the
+	// workspace_id query parameter on all 43 workspace-bound control-plane routes.
+	WorkspaceID string
+	Inference   *InferenceOpts
 }
 
 // Client exposes Gateway CRUD and explicit lifecycle operations.
@@ -32,6 +35,7 @@ type Client struct {
 	RateLimits        *RateLimitsClient
 	SecretReferences  *SecretReferencesClient
 	Deployments       *DeploymentsClient
+	EgressAllowlist   *EgressAllowlistClient
 	Workspaces        *WorkspacesClient
 	WorkspaceService  *WorkspaceServiceClient
 	IAMScopes         *IAMScopesClient
@@ -43,37 +47,57 @@ type Client struct {
 	Inference         *InferenceClient
 	iamClient         *iam.Client
 	dataCfg, adminCfg *internal.OAuthServiceConfig
+	iamCfg, wsCfg     *internal.OAuthServiceConfig
+	workspaceID       string
 }
 
 // GuardrailsClient manages Guardrails resources.
-type GuardrailsClient struct{ cfg, adminCfg *internal.OAuthServiceConfig }
+type GuardrailsClient struct {
+	cfg, adminCfg *internal.OAuthServiceConfig
+	workspaceID   string
+}
 
 // OrgGuardrailsClient manages OrgGuardrails resources.
 type OrgGuardrailsClient struct{ cfg *internal.OAuthServiceConfig }
 
 // ConfigsClient manages Configs resources.
-type ConfigsClient struct{ cfg *internal.OAuthServiceConfig }
+type ConfigsClient struct {
+	cfg         *internal.OAuthServiceConfig
+	workspaceID string
+}
 
 // IntegrationsClient manages Integrations resources.
 type IntegrationsClient struct{ cfg *internal.OAuthServiceConfig }
 
 // ProvidersClient manages Providers resources.
-type ProvidersClient struct{ cfg *internal.OAuthServiceConfig }
+type ProvidersClient struct {
+	cfg         *internal.OAuthServiceConfig
+	workspaceID string
+}
 
 // MCPIntegrationsClient manages MCPIntegrations resources.
 type MCPIntegrationsClient struct{ cfg *internal.OAuthServiceConfig }
 
 // MCPServersClient manages MCPServers resources.
-type MCPServersClient struct{ cfg *internal.OAuthServiceConfig }
+type MCPServersClient struct {
+	cfg         *internal.OAuthServiceConfig
+	workspaceID string
+}
 
 // APIKeysClient manages APIKeys resources.
 type APIKeysClient struct{ cfg *internal.OAuthServiceConfig }
 
 // UsageLimitsClient manages UsageLimits resources.
-type UsageLimitsClient struct{ cfg *internal.OAuthServiceConfig }
+type UsageLimitsClient struct {
+	cfg         *internal.OAuthServiceConfig
+	workspaceID string
+}
 
 // RateLimitsClient manages RateLimits resources.
-type RateLimitsClient struct{ cfg *internal.OAuthServiceConfig }
+type RateLimitsClient struct {
+	cfg         *internal.OAuthServiceConfig
+	workspaceID string
+}
 
 // SecretReferencesClient manages SecretReferences resources.
 type SecretReferencesClient struct{ cfg *internal.OAuthServiceConfig }
@@ -83,6 +107,9 @@ type DeploymentsClient struct{ cfg *internal.OAuthServiceConfig }
 
 // NewClient creates a Gateway management client using options, PANW_AI_GW or PANW_MGMT credentials.
 func NewClient(opts Opts) (*Client, error) {
+	if opts.WorkspaceID != "" && !aisec.IsValidUUID(opts.WorkspaceID) {
+		return nil, invalidInput("workspace ID must be a valid UUID")
+	}
 	data, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{ClientID: opts.ClientID, ClientSecret: opts.ClientSecret, TsgID: opts.TsgID, BaseURL: internal.ResolveEndpoint(opts.DataEndpoint, aisec.EnvGatewayDataEndpoint, aisec.DefaultGatewayDataEndpoint), TokenEndpoint: opts.TokenEndpoint, NumRetries: opts.NumRetries, HTTPClient: opts.HTTPClient, PrimaryEnvPrefix: "PANW_AI_GW", FallbackEnvPrefix: "PANW_MGMT"})
 	if err != nil {
 		return nil, err
@@ -92,53 +119,118 @@ func NewClient(opts Opts) (*Client, error) {
 	admin := *data
 	admin.Headers = data.Headers.Clone()
 	admin.BaseURL = internal.ResolveEndpoint(opts.AdminEndpoint, aisec.EnvGatewayAdminEndpoint, aisec.DefaultGatewayAdminEndpoint)
-	c := &Client{dataCfg: data, adminCfg: &admin}
-	c.Guardrails = &GuardrailsClient{cfg: data, adminCfg: &admin}
-	c.OrgGuardrails = &OrgGuardrailsClient{cfg: &admin}
-	c.Configs = &ConfigsClient{cfg: data}
-	c.Integrations = &IntegrationsClient{cfg: &admin}
-	c.Providers = &ProvidersClient{cfg: data}
-	c.MCPIntegrations = &MCPIntegrationsClient{cfg: &admin}
-	c.MCPServers = &MCPServersClient{cfg: data}
-	c.APIKeys = &APIKeysClient{cfg: data}
-	c.UsageLimits = &UsageLimitsClient{cfg: data}
-	c.RateLimits = &RateLimitsClient{cfg: data}
-	c.SecretReferences = &SecretReferencesClient{cfg: &admin}
-	c.Deployments = &DeploymentsClient{cfg: &admin}
+
 	iamCfg := *data
 	iamCfg.BaseURL = internal.ResolveEndpoint(opts.IAMEndpoint, aisec.EnvIAMEndpoint, aisec.DefaultIAMEndpoint)
 	if err := internal.ValidateEndpoint(iamCfg.BaseURL); err != nil {
 		return nil, err
 	}
 	iamCfg.Headers = data.Headers.Clone()
-	c.iamClient = internal.NewIAMClientFromConfig(&iamCfg).(*iam.Client)
-	c.IAMScopes = &IAMScopesClient{scopes: c.iamClient.Scopes}
-	c.Workspaces = &WorkspacesClient{dataCfg: data, adminCfg: &admin, scopes: c.IAMScopes}
+	iamClient := internal.NewIAMClientFromConfig(&iamCfg).(*iam.Client)
+
 	wsCfg := *data
 	wsCfg.Headers = nil // Workspace Service authenticates with OAuth bearer only; never send x-tsg-id.
 	wsCfg.BaseURL = internal.ResolveEndpoint(opts.WorkspaceServiceEndpoint, aisec.EnvWorkspaceServiceEndpoint, aisec.DefaultWorkspaceServiceEndpoint)
 	if err := internal.ValidateEndpoint(wsCfg.BaseURL); err != nil {
 		return nil, err
 	}
-	c.WorkspaceService = &WorkspaceServiceClient{
-		cfg:            &wsCfg,
-		scopes:         c.iamClient.Scopes,
-		accessPolicies: c.iamClient.AccessPolicies,
-		tsgID:          data.TsgID,
-	}
-	c.Organisations = &OrganisationsClient{cfg: &admin}
-	c.Plugins = &PluginsClient{cfg: &admin}
-	c.AuditLogs = &AuditLogsClient{cfg: &admin}
-	c.LogExports = &LogExportsClient{cfg: data}
-	c.Telemetry = &TelemetryClient{cfg: data}
+
+	var inference *InferenceClient
 	if opts.Inference != nil {
-		c.Inference, err = NewInferenceClient(*opts.Inference)
+		inference, err = NewInferenceClient(*opts.Inference)
 		if err != nil {
 			return nil, err
 		}
 	}
-	return c, nil
+
+	base := &Client{
+		dataCfg:   data,
+		adminCfg:  &admin,
+		iamCfg:    &iamCfg,
+		wsCfg:     &wsCfg,
+		iamClient: iamClient,
+		Inference: inference,
+	}
+	return base.derive(opts.WorkspaceID, nil), nil
 }
+
+func (c *Client) derive(workspaceID string, preSendErr error) *Client {
+	data := *c.dataCfg
+	admin := *c.adminCfg
+	ws := *c.wsCfg
+	data.PreSendErr = preSendErr
+	admin.PreSendErr = preSendErr
+	ws.PreSendErr = preSendErr
+
+	iamClient := c.iamClient
+	if preSendErr != nil {
+		iamCopy := *c.iamCfg
+		iamCopy.PreSendErr = preSendErr
+		iamClient = internal.NewIAMClientFromConfig(&iamCopy).(*iam.Client)
+	}
+
+	derived := &Client{
+		dataCfg:     c.dataCfg,
+		adminCfg:    c.adminCfg,
+		iamCfg:      c.iamCfg,
+		wsCfg:       c.wsCfg,
+		iamClient:   c.iamClient,
+		Inference:   c.Inference,
+		workspaceID: workspaceID,
+	}
+	derived.Guardrails = &GuardrailsClient{cfg: &data, adminCfg: &admin, workspaceID: workspaceID}
+	derived.OrgGuardrails = &OrgGuardrailsClient{cfg: &admin}
+	derived.Configs = &ConfigsClient{cfg: &data, workspaceID: workspaceID}
+	derived.Integrations = &IntegrationsClient{cfg: &admin}
+	derived.Providers = &ProvidersClient{cfg: &data, workspaceID: workspaceID}
+	derived.MCPIntegrations = &MCPIntegrationsClient{cfg: &admin}
+	derived.MCPServers = &MCPServersClient{cfg: &data, workspaceID: workspaceID}
+	derived.APIKeys = &APIKeysClient{cfg: &data}
+	derived.UsageLimits = &UsageLimitsClient{cfg: &data, workspaceID: workspaceID}
+	derived.RateLimits = &RateLimitsClient{cfg: &data, workspaceID: workspaceID}
+	derived.SecretReferences = &SecretReferencesClient{cfg: &admin}
+	derived.Deployments = &DeploymentsClient{cfg: &admin}
+	derived.EgressAllowlist = &EgressAllowlistClient{cfg: &admin}
+	derived.IAMScopes = &IAMScopesClient{scopes: iamClient.Scopes}
+	derived.Workspaces = &WorkspacesClient{dataCfg: &data, adminCfg: &admin, scopes: derived.IAMScopes}
+	derived.WorkspaceService = &WorkspaceServiceClient{
+		cfg:            &ws,
+		scopes:         iamClient.Scopes,
+		accessPolicies: iamClient.AccessPolicies,
+		tsgID:          data.TsgID,
+	}
+	derived.Organisations = &OrganisationsClient{cfg: &admin}
+	derived.Plugins = &PluginsClient{cfg: &admin}
+	derived.AuditLogs = &AuditLogsClient{cfg: &admin}
+	derived.LogExports = &LogExportsClient{cfg: &data}
+	derived.Telemetry = &TelemetryClient{cfg: &data}
+	return derived
+}
+
+// WorkspaceID returns the active workspace UUID bound to this client, or empty if unscoped.
+func (c *Client) WorkspaceID() string { return c.workspaceID }
+
+// WithWorkspace returns an immutable derived Client sharing the underlying OAuth token cache
+// and HTTP client that injects `workspace_id=<workspaceUUID>` into the query string of all
+// 43 workspace-bound control-plane operations (Configs, Guardrails, MCPServers, Providers,
+// RateLimits, and UsageLimits) unless the caller already supplied an explicit workspace_id.
+//
+// Org- and admin-plane operations are never injected with workspace_id. If workspaceUUID is
+// not a valid UUID, the derived client fails closed with aisec.UserRequestPayloadError before
+// authenticating or dispatching any HTTP request.
+func (c *Client) WithWorkspace(workspaceUUID string) *Client {
+	if !aisec.IsValidUUID(workspaceUUID) {
+		return c.derive("", invalidInput("workspace ID must be a valid UUID"))
+	}
+	return c.derive(workspaceUUID, nil)
+}
+
+// WithoutWorkspace returns an immutable derived Client with workspace scoping cleared,
+// sharing the underlying OAuth token cache and HTTP client without mutating the receiver.
+func (c *Client) WithoutWorkspace() *Client {
+	return c.derive("", nil)
+}
+
 func seg(value string) string { return internal.PathSeg(value) }
 
 // RuntimeInference returns the configured inference client or a configuration error.

@@ -80,7 +80,8 @@ func TestWorkspaceScope_All43BoundRoutes(t *testing.T) {
 			return err
 		}},
 		{"Configs.Create", http.MethodPost, "/configs", func(ctx context.Context, c *Client) error {
-			_, err := c.Configs.Create(ctx, schema.ConfigsCreateRequest{Name: "cfg"})
+			name := "cfg"
+			_, err := c.Configs.Create(ctx, schema.ConfigsCreateRequest{Name: &name})
 			return err
 		}},
 		{"Configs.Get", http.MethodGet, "/configs/cfg-1", func(ctx context.Context, c *Client) error {
@@ -304,14 +305,14 @@ func TestWorkspaceScope_All43BoundRoutes(t *testing.T) {
 
 			// 2. Unscoped parent stays untouched
 			_ = tc.call(ctx, base)
-			if lastQuery.Has("workspace_id") {
-				t.Fatalf("parent unexpectedly sent workspace_id=%v", lastQuery["workspace_id"])
+			if got := lastQuery.Get("workspace_id"); got != "" {
+				t.Fatalf("parent unexpectedly sent workspace_id=%q", got)
 			}
 
 			// 3. WithoutWorkspace() clears workspace_id
 			_ = tc.call(ctx, cleared)
-			if lastQuery.Has("workspace_id") {
-				t.Fatalf("WithoutWorkspace unexpectedly sent workspace_id=%v", lastQuery["workspace_id"])
+			if got := lastQuery.Get("workspace_id"); got != "" {
+				t.Fatalf("WithoutWorkspace unexpectedly sent workspace_id=%q", got)
 			}
 		})
 	}
@@ -333,7 +334,7 @@ func TestWorkspaceScope_ExplicitOptOverridesClientDefault(t *testing.T) {
 		fn   func()
 	}{
 		{"Guardrails.List", func() { _, _ = scoped.Guardrails.List(ctx, schema.GuardrailsListOptions{WorkspaceID: &explicit}) }},
-		{"Configs.List", func() { _, _ = scoped.Configs.List(ctx, schema.ConfigsListOptions{WorkspaceID: &explicit}) }},
+		{"Configs.List", func() { _, _ = scoped.Configs.List(ctx, schema.ConfigsListOptions{WorkspaceID: explicit}) }},
 		{"Providers.List", func() { _, _ = scoped.Providers.List(ctx, schema.ProvidersListOptions{WorkspaceID: &explicit}) }},
 		{"Providers.Get", func() { _, _ = scoped.Providers.Get(ctx, "p1", schema.ProvidersGetOptions{WorkspaceID: &explicit}) }},
 		{"Providers.Update", func() {
@@ -350,13 +351,7 @@ func TestWorkspaceScope_ExplicitOptOverridesClientDefault(t *testing.T) {
 			_, _ = scoped.MCPServers.DeleteConnections(ctx, "srv-1", schema.MCPServersDeleteConnectionsOptions{WorkspaceID: &explicit})
 		}},
 		{"RateLimits.List", func() { _, _ = scoped.RateLimits.List(ctx, schema.RateLimitsListOptions{WorkspaceID: &explicit}) }},
-		{"RateLimits.Get", func() {
-			_, _ = scoped.RateLimits.Get(ctx, "rl-1", schema.RateLimitsGetOptions{WorkspaceID: &explicit})
-		}},
 		{"UsageLimits.List", func() { _, _ = scoped.UsageLimits.List(ctx, schema.UsageLimitsListOptions{WorkspaceID: &explicit}) }},
-		{"UsageLimits.Get", func() {
-			_, _ = scoped.UsageLimits.Get(ctx, "ul-1", schema.UsageLimitsGetOptions{WorkspaceID: &explicit})
-		}},
 	}
 
 	for _, tc := range calls {

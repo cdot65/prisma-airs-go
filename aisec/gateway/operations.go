@@ -10,7 +10,7 @@ import (
 
 // Create creates a resource and returns its creation receipt.
 func (c *GuardrailsClient) Create(ctx context.Context, req schema.CreateGuardrailRequest) (*schema.CreateGuardrailResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.CreateGuardrailResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayGuardrailsPath, Body: req})
+	resp, err := internal.DoMgmtRequest[schema.CreateGuardrailResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayGuardrailsPath, Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -23,7 +23,7 @@ func (c *GuardrailsClient) List(ctx context.Context, opts schema.GuardrailsListO
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.ListGuardrailsResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayGuardrailsPath, Query: query})
+	resp, err := internal.DoMgmtRequest[schema.ListGuardrailsResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayGuardrailsPath, Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -32,7 +32,7 @@ func (c *GuardrailsClient) List(ctx context.Context, opts schema.GuardrailsListO
 
 // Get reads the resource.
 func (c *GuardrailsClient) Get(ctx context.Context, guardrailID string) (*schema.GuardrailDetails, error) {
-	resp, err := internal.DoMgmtRequest[schema.GuardrailDetails](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID)})
+	resp, err := internal.DoMgmtRequest[schema.GuardrailDetails](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID), Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func (c *GuardrailsClient) Get(ctx context.Context, guardrailID string) (*schema
 
 // Update updates supplied fields; nested documents may replace stored values.
 func (c *GuardrailsClient) Update(ctx context.Context, guardrailID string, req schema.UpdateGuardrailRequest) (*schema.UpdateGuardrailResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.UpdateGuardrailResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID), Body: req})
+	resp, err := internal.DoMgmtRequest[schema.UpdateGuardrailResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID), Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -50,13 +50,13 @@ func (c *GuardrailsClient) Update(ctx context.Context, guardrailID string, req s
 
 // Delete deletes the resource.
 func (c *GuardrailsClient) Delete(ctx context.Context, guardrailID string) error {
-	_, err := internal.DoMgmtRequest[any](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID), ResponsePolicy: internal.AllowEmptyJSON})
+	_, err := internal.DoMgmtRequest[any](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID), Query: withWorkspaceQuery(nil, c.workspaceID), ResponsePolicy: internal.AllowEmptyJSON})
 	return err
 }
 
 // SetMCPServers calls the explicit SetMCPServers lifecycle operation.
 func (c *GuardrailsClient) SetMCPServers(ctx context.Context, guardrailID string, req schema.BulkSyncMCPServerMappingsRequest) (*schema.BulkSyncMCPServerMappingsResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.BulkSyncMCPServerMappingsResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID) + "/mcp-servers", Body: req})
+	resp, err := internal.DoMgmtRequest[schema.BulkSyncMCPServerMappingsResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID) + "/mcp-servers", Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +65,7 @@ func (c *GuardrailsClient) SetMCPServers(ctx context.Context, guardrailID string
 
 // ListMCPServers calls the explicit ListMCPServers lifecycle operation.
 func (c *GuardrailsClient) ListMCPServers(ctx context.Context, guardrailID string) (*schema.GuardrailsListMCPServersResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.GuardrailsListMCPServersResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID) + "/mcp-servers"})
+	resp, err := internal.DoMgmtRequest[schema.GuardrailsListMCPServersResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID) + "/mcp-servers", Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +74,7 @@ func (c *GuardrailsClient) ListMCPServers(ctx context.Context, guardrailID strin
 
 // UpsertMCPServer calls the explicit UpsertMCPServer lifecycle operation.
 func (c *GuardrailsClient) UpsertMCPServer(ctx context.Context, guardrailID string, mcpServerID string, req schema.UpsertMCPServerMappingRequest) (*schema.UpsertMCPServerMappingResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.UpsertMCPServerMappingResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID) + "/mcp-servers/" + seg(mcpServerID), Body: req})
+	resp, err := internal.DoMgmtRequest[schema.UpsertMCPServerMappingResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayGuardrailsPath + "/" + seg(guardrailID) + "/mcp-servers/" + seg(mcpServerID), Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +160,7 @@ func (c *ConfigsClient) List(ctx context.Context, opts schema.ConfigsListOptions
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.ConfigsListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayConfigsPath, Query: query})
+	resp, err := internal.DoMgmtRequest[schema.ConfigsListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayConfigsPath, Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +169,7 @@ func (c *ConfigsClient) List(ctx context.Context, opts schema.ConfigsListOptions
 
 // Create creates a resource and returns its creation receipt.
 func (c *ConfigsClient) Create(ctx context.Context, req schema.ConfigsCreateRequest) (*schema.ConfigsCreateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.ConfigsCreateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayConfigsPath, Body: req})
+	resp, err := internal.DoMgmtRequest[schema.ConfigsCreateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayConfigsPath, Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +178,7 @@ func (c *ConfigsClient) Create(ctx context.Context, req schema.ConfigsCreateRequ
 
 // Delete deletes the resource.
 func (c *ConfigsClient) Delete(ctx context.Context, slug string) (*schema.ConfigsDeleteResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.ConfigsDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayConfigsPath + "/" + seg(slug)})
+	resp, err := internal.DoMgmtRequest[schema.ConfigsDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayConfigsPath + "/" + seg(slug), Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +187,7 @@ func (c *ConfigsClient) Delete(ctx context.Context, slug string) (*schema.Config
 
 // Get reads the resource.
 func (c *ConfigsClient) Get(ctx context.Context, slug string) (*schema.ConfigsGetResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.ConfigsGetResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayConfigsPath + "/" + seg(slug)})
+	resp, err := internal.DoMgmtRequest[schema.ConfigsGetResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayConfigsPath + "/" + seg(slug), Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +196,7 @@ func (c *ConfigsClient) Get(ctx context.Context, slug string) (*schema.ConfigsGe
 
 // Update updates supplied fields; nested documents may replace stored values.
 func (c *ConfigsClient) Update(ctx context.Context, slug string, req schema.ConfigsUpdateRequest) (*schema.ConfigsUpdateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.ConfigsUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayConfigsPath + "/" + seg(slug), Body: req})
+	resp, err := internal.DoMgmtRequest[schema.ConfigsUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayConfigsPath + "/" + seg(slug), Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +205,7 @@ func (c *ConfigsClient) Update(ctx context.Context, slug string, req schema.Conf
 
 // ListVersions calls the explicit ListVersions lifecycle operation.
 func (c *ConfigsClient) ListVersions(ctx context.Context, slug string) (*schema.ConfigsListVersionsResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.ConfigsListVersionsResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayConfigsPath + "/" + seg(slug) + "/versions"})
+	resp, err := internal.DoMgmtRequest[schema.ConfigsListVersionsResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayConfigsPath + "/" + seg(slug) + "/versions", Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +214,11 @@ func (c *ConfigsClient) ListVersions(ctx context.Context, slug string) (*schema.
 
 // List lists resources with explicit scope and pagination.
 func (c *IntegrationsClient) List(ctx context.Context, opts schema.IntegrationsListOptions) (*schema.IntegrationsListResponse, error) {
+	if opts.Tags != nil {
+		if err := validateTagsFilter(*opts.Tags); err != nil {
+			return nil, err
+		}
+	}
 	query, err := queryValues(opts, nil)
 	if err != nil {
 		return nil, err
@@ -316,7 +321,7 @@ func (c *ProvidersClient) List(ctx context.Context, opts schema.ProvidersListOpt
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.ProvidersListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayProvidersPath, Query: query})
+	resp, err := internal.DoMgmtRequest[schema.ProvidersListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayProvidersPath, Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -325,7 +330,7 @@ func (c *ProvidersClient) List(ctx context.Context, opts schema.ProvidersListOpt
 
 // Create creates a resource and returns its creation receipt.
 func (c *ProvidersClient) Create(ctx context.Context, req schema.ProvidersCreateRequest) (*schema.ProvidersCreateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.ProvidersCreateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayProvidersPath, Body: req})
+	resp, err := internal.DoMgmtRequest[schema.ProvidersCreateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayProvidersPath, Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -338,7 +343,7 @@ func (c *ProvidersClient) Get(ctx context.Context, slug string, opts schema.Prov
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.Providers](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayProvidersPath + "/" + seg(slug), Query: query})
+	resp, err := internal.DoMgmtRequest[schema.Providers](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayProvidersPath + "/" + seg(slug), Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -351,7 +356,7 @@ func (c *ProvidersClient) Update(ctx context.Context, slug string, req schema.Pr
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.ProvidersUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayProvidersPath + "/" + seg(slug), Body: req, Query: query})
+	resp, err := internal.DoMgmtRequest[schema.ProvidersUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayProvidersPath + "/" + seg(slug), Body: req, Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -364,7 +369,7 @@ func (c *ProvidersClient) Delete(ctx context.Context, slug string, opts schema.P
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.ProvidersDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayProvidersPath + "/" + seg(slug), Query: query})
+	resp, err := internal.DoMgmtRequest[schema.ProvidersDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayProvidersPath + "/" + seg(slug), Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -382,6 +387,11 @@ func (c *MCPIntegrationsClient) Create(ctx context.Context, req schema.CreateMCP
 
 // List lists resources with explicit scope and pagination.
 func (c *MCPIntegrationsClient) List(ctx context.Context, opts schema.MCPIntegrationsListOptions) (*schema.MCPIntegrationListResponse, error) {
+	if opts.Tags != nil {
+		if err := validateTagsFilter(*opts.Tags); err != nil {
+			return nil, err
+		}
+	}
 	query, err := queryValues(opts, nil)
 	if err != nil {
 		return nil, err
@@ -475,7 +485,7 @@ func (c *MCPIntegrationsClient) GetMetadata(ctx context.Context, mcpIntegrationI
 
 // Create creates a resource and returns its creation receipt.
 func (c *MCPServersClient) Create(ctx context.Context, req schema.CreateMCPServer) (*schema.MCPServerCreateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.MCPServerCreateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayMCPServersPath, Body: req})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerCreateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayMCPServersPath, Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -484,11 +494,16 @@ func (c *MCPServersClient) Create(ctx context.Context, req schema.CreateMCPServe
 
 // List lists resources with explicit scope and pagination.
 func (c *MCPServersClient) List(ctx context.Context, opts schema.MCPServersListOptions) (*schema.MCPServerListResponse, error) {
+	if opts.Tags != nil {
+		if err := validateTagsFilter(*opts.Tags); err != nil {
+			return nil, err
+		}
+	}
 	query, err := queryValues(opts, nil)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.MCPServerListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath, Query: query})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath, Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -497,7 +512,7 @@ func (c *MCPServersClient) List(ctx context.Context, opts schema.MCPServersListO
 
 // Get reads the resource.
 func (c *MCPServersClient) Get(ctx context.Context, mcpServerID string) (*schema.MCPServer, error) {
-	resp, err := internal.DoMgmtRequest[schema.MCPServer](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID)})
+	resp, err := internal.DoMgmtRequest[schema.MCPServer](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID), Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -506,7 +521,7 @@ func (c *MCPServersClient) Get(ctx context.Context, mcpServerID string) (*schema
 
 // Update updates supplied fields; nested documents may replace stored values.
 func (c *MCPServersClient) Update(ctx context.Context, mcpServerID string, req schema.UpdateMCPServer) (*schema.MCPServersUpdateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.MCPServersUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID), Body: req})
+	resp, err := internal.DoMgmtRequest[schema.MCPServersUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID), Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -515,7 +530,7 @@ func (c *MCPServersClient) Update(ctx context.Context, mcpServerID string, req s
 
 // Delete deletes the resource.
 func (c *MCPServersClient) Delete(ctx context.Context, mcpServerID string) (*schema.MCPServersDeleteResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.MCPServersDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID)})
+	resp, err := internal.DoMgmtRequest[schema.MCPServersDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID), Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -524,7 +539,7 @@ func (c *MCPServersClient) Delete(ctx context.Context, mcpServerID string) (*sch
 
 // Test calls the explicit Test lifecycle operation.
 func (c *MCPServersClient) Test(ctx context.Context, mcpServerID string) (*schema.MCPServerTestResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.MCPServerTestResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/test"})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerTestResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/test", Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -537,7 +552,7 @@ func (c *MCPServersClient) ListCapabilities(ctx context.Context, mcpServerID str
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.MCPServerCapabilitiesListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/capabilities", Query: query})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerCapabilitiesListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/capabilities", Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -546,7 +561,7 @@ func (c *MCPServersClient) ListCapabilities(ctx context.Context, mcpServerID str
 
 // SetCapabilities calls the explicit SetCapabilities lifecycle operation.
 func (c *MCPServersClient) SetCapabilities(ctx context.Context, mcpServerID string, req schema.BulkUpdateMCPServerCapabilities) (*schema.MCPServerCapabilitiesBulkUpdateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.MCPServerCapabilitiesBulkUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/capabilities", Body: req})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerCapabilitiesBulkUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/capabilities", Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -559,7 +574,7 @@ func (c *MCPServersClient) ListUserAccess(ctx context.Context, mcpServerID strin
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.MCPServerUserAccessListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/user-access", Query: query})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerUserAccessListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/user-access", Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -568,7 +583,7 @@ func (c *MCPServersClient) ListUserAccess(ctx context.Context, mcpServerID strin
 
 // SetUserAccess calls the explicit SetUserAccess lifecycle operation.
 func (c *MCPServersClient) SetUserAccess(ctx context.Context, mcpServerID string, req schema.BulkUpdateMCPServerUserAccess) (*schema.MCPServerUserAccessBulkUpdateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.MCPServerUserAccessBulkUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/user-access", Body: req})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerUserAccessBulkUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/user-access", Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -581,7 +596,7 @@ func (c *MCPServersClient) ListConnections(ctx context.Context, mcpServerID stri
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.MCPServerConnectionsListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/connections", Query: query})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerConnectionsListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/connections", Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -594,7 +609,7 @@ func (c *MCPServersClient) DeleteConnections(ctx context.Context, mcpServerID st
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.MCPServerConnectionDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/connections", Query: query})
+	resp, err := internal.DoMgmtRequest[schema.MCPServerConnectionDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayMCPServersPath + "/" + seg(mcpServerID) + "/connections", Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -661,7 +676,7 @@ func (c *APIKeysClient) Rotate(ctx context.Context, id string, req schema.Rotate
 
 // Create creates a resource and returns its creation receipt.
 func (c *UsageLimitsClient) Create(ctx context.Context, req schema.CreateUsageLimitsPolicyRequest) (*schema.CreatePolicyResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.CreatePolicyResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayUsageLimitsPath, Body: req})
+	resp, err := internal.DoMgmtRequest[schema.CreatePolicyResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayUsageLimitsPath, Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -674,7 +689,7 @@ func (c *UsageLimitsClient) List(ctx context.Context, opts schema.UsageLimitsLis
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.UsageLimitsPolicyListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayUsageLimitsPath, Query: query})
+	resp, err := internal.DoMgmtRequest[schema.UsageLimitsPolicyListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayUsageLimitsPath, Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -687,7 +702,7 @@ func (c *UsageLimitsClient) Get(ctx context.Context, policyUsageLimitsID string,
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.UsageLimitsPolicyResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID), Query: query})
+	resp, err := internal.DoMgmtRequest[schema.UsageLimitsPolicyResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID), Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -696,7 +711,7 @@ func (c *UsageLimitsClient) Get(ctx context.Context, policyUsageLimitsID string,
 
 // Update updates supplied fields; nested documents may replace stored values.
 func (c *UsageLimitsClient) Update(ctx context.Context, policyUsageLimitsID string, req schema.UpdateUsageLimitsPolicyRequest) (*schema.UsageLimitsUpdateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.UsageLimitsUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID), Body: req})
+	resp, err := internal.DoMgmtRequest[schema.UsageLimitsUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID), Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -705,7 +720,7 @@ func (c *UsageLimitsClient) Update(ctx context.Context, policyUsageLimitsID stri
 
 // Delete deletes the resource.
 func (c *UsageLimitsClient) Delete(ctx context.Context, policyUsageLimitsID string) (*schema.UsageLimitsDeleteResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.UsageLimitsDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID)})
+	resp, err := internal.DoMgmtRequest[schema.UsageLimitsDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID), Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -718,7 +733,7 @@ func (c *UsageLimitsClient) ListEntities(ctx context.Context, policyUsageLimitsI
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.UsageLimitsPolicyEntityListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID) + "/entities", Query: query})
+	resp, err := internal.DoMgmtRequest[schema.UsageLimitsPolicyEntityListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID) + "/entities", Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -727,7 +742,7 @@ func (c *UsageLimitsClient) ListEntities(ctx context.Context, policyUsageLimitsI
 
 // ResetEntity calls the explicit ResetEntity lifecycle operation.
 func (c *UsageLimitsClient) ResetEntity(ctx context.Context, policyUsageLimitsID string, entityID string) (*schema.UsageLimitsResetEntityResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.UsageLimitsResetEntityResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID) + "/entities/" + seg(entityID) + "/reset"})
+	resp, err := internal.DoMgmtRequest[schema.UsageLimitsResetEntityResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayUsageLimitsPath + "/" + seg(policyUsageLimitsID) + "/entities/" + seg(entityID) + "/reset", Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -736,7 +751,7 @@ func (c *UsageLimitsClient) ResetEntity(ctx context.Context, policyUsageLimitsID
 
 // Create creates a resource and returns its creation receipt.
 func (c *RateLimitsClient) Create(ctx context.Context, req schema.CreateRateLimitsPolicyRequest) (*schema.CreatePolicyResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.CreatePolicyResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayRateLimitsPath, Body: req})
+	resp, err := internal.DoMgmtRequest[schema.CreatePolicyResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayRateLimitsPath, Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -749,7 +764,7 @@ func (c *RateLimitsClient) List(ctx context.Context, opts schema.RateLimitsListO
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.RateLimitsPolicyListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayRateLimitsPath, Query: query})
+	resp, err := internal.DoMgmtRequest[schema.RateLimitsPolicyListResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayRateLimitsPath, Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -762,7 +777,7 @@ func (c *RateLimitsClient) Get(ctx context.Context, rateLimitsPolicyID string, o
 	if err != nil {
 		return nil, err
 	}
-	resp, err := internal.DoMgmtRequest[schema.RateLimitsPolicyResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayRateLimitsPath + "/" + seg(rateLimitsPolicyID), Query: query})
+	resp, err := internal.DoMgmtRequest[schema.RateLimitsPolicyResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.GatewayRateLimitsPath + "/" + seg(rateLimitsPolicyID), Query: withWorkspaceQuery(query, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -771,7 +786,7 @@ func (c *RateLimitsClient) Get(ctx context.Context, rateLimitsPolicyID string, o
 
 // Update updates supplied fields; nested documents may replace stored values.
 func (c *RateLimitsClient) Update(ctx context.Context, rateLimitsPolicyID string, req schema.UpdateRateLimitsPolicyRequest) (*schema.RateLimitsUpdateResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.RateLimitsUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayRateLimitsPath + "/" + seg(rateLimitsPolicyID), Body: req})
+	resp, err := internal.DoMgmtRequest[schema.RateLimitsUpdateResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodPut, Path: aisec.GatewayRateLimitsPath + "/" + seg(rateLimitsPolicyID), Body: req, Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}
@@ -780,7 +795,7 @@ func (c *RateLimitsClient) Update(ctx context.Context, rateLimitsPolicyID string
 
 // Delete deletes the resource.
 func (c *RateLimitsClient) Delete(ctx context.Context, rateLimitsPolicyID string) (*schema.RateLimitsDeleteResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.RateLimitsDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayRateLimitsPath + "/" + seg(rateLimitsPolicyID)})
+	resp, err := internal.DoMgmtRequest[schema.RateLimitsDeleteResponse](ctx, c.cfg, internal.MgmtRequestOptions{Method: http.MethodDelete, Path: aisec.GatewayRateLimitsPath + "/" + seg(rateLimitsPolicyID), Query: withWorkspaceQuery(nil, c.workspaceID)})
 	if err != nil {
 		return nil, err
 	}

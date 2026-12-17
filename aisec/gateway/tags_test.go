@@ -232,12 +232,18 @@ func TestGatewayTags_ListQueryFilterAndValidation(t *testing.T) {
 	// Invalid tags filter fails closed before auth/HTTP
 	badFilter := `{"env":1}`
 	for _, fn := range []func() error{
-		func() error { _, err := c.Integrations.List(ctx, schema.IntegrationsListOptions{Tags: &badFilter}); return err },
+		func() error {
+			_, err := c.Integrations.List(ctx, schema.IntegrationsListOptions{Tags: &badFilter})
+			return err
+		},
 		func() error {
 			_, err := c.MCPIntegrations.List(ctx, schema.MCPIntegrationsListOptions{Tags: &badFilter})
 			return err
 		},
-		func() error { _, err := c.MCPServers.List(ctx, schema.MCPServersListOptions{Tags: &badFilter}); return err },
+		func() error {
+			_, err := c.MCPServers.List(ctx, schema.MCPServersListOptions{Tags: &badFilter})
+			return err
+		},
 	} {
 		var sdkErr *aisec.AISecSDKError
 		if err := fn(); !errors.As(err, &sdkErr) || sdkErr.ErrorType != aisec.UserRequestPayloadError {

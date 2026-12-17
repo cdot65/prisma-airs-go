@@ -17,25 +17,57 @@ type GatewaySecretFieldRule struct {
 }
 
 // GatewaySecretOperationMetadata separates request from response rules.
-type GatewaySecretOperationMetadata struct{ Request, Response []GatewaySecretFieldRule }
+type GatewaySecretOperationMetadata struct {
+	Request  []GatewaySecretFieldRule `json:"request"`
+	Response []GatewaySecretFieldRule `json:"response"`
+}
 
 //go:embed secret-fields.json
 var secretFieldsJSON []byte
+
+//go:embed official-secret-fields.json
+var officialSecretFieldsJSON []byte
+
 var secretFieldsOnce sync.Once
 var secretFields map[string]GatewaySecretOperationMetadata
 var secretFieldsErr error
 
-// GatewaySecretFields returns a caller-owned copy of the pinned TypeScript secret catalog.
+func loadMergedSecretFields() (map[string]GatewaySecretOperationMetadata, error) {
+	var base map[string]GatewaySecretOperationMetadata
+	if err := json.Unmarshal(secretFieldsJSON, &base); err != nil {
+		return nil, err
+	}
+	var official map[string]GatewaySecretOperationMetadata
+	if err := json.Unmarshal(officialSecretFieldsJSON, &official); err != nil {
+		return nil, err
+	}
+	for op, extra := range official {
+		cur := base[op]
+		cur.Request = append(cur.Request, extra.Request...)
+		cur.Response = append(cur.Response, extra.Response...)
+		base[op] = cur
+	}
+	return base, nil
+}
+
+// GatewaySecretFields returns a caller-owned copy of the Gateway secret catalog,
+// combining the pinned TypeScript baseline with official Gateway specification additions.
 func GatewaySecretFields() (map[string]GatewaySecretOperationMetadata, error) {
+	return loadMergedSecretFields()
+}
+
+// GatewayOfficialSecretFields returns a caller-owned copy of the secret-field rules
+// added by the official AI Gateway specification (such as provider OAuth client secrets).
+func GatewayOfficialSecretFields() (map[string]GatewaySecretOperationMetadata, error) {
 	var result map[string]GatewaySecretOperationMetadata
-	err := json.Unmarshal(secretFieldsJSON, &result)
+	err := json.Unmarshal(officialSecretFieldsJSON, &result)
 	return result, err
 }
 
 // RedactAIGatewaySecrets returns a finite JSON clone with only the selected operation's secrets masked.
 // Direction must be request or response. Returned SDK API values are not automatically redacted.
 func RedactAIGatewaySecrets(operation string, input any, direction string) (any, error) {
-	secretFieldsOnce.Do(func() { secretFieldsErr = json.Unmarshal(secretFieldsJSON, &secretFields) })
+	secretFieldsOnce.Do(func() { secretFields, secretFieldsErr = loadMergedSecretFields() })
 	if secretFieldsErr != nil {
 		return nil, secretFieldsErr
 	}
@@ -60,6 +92,7 @@ func RedactAIGatewaySecrets(operation string, input any, direction string) (any,
 	}
 	return value, nil
 }
+
 func applySecretRule(value any, path []string) any {
 	if len(path) == 0 {
 		return GatewayRedacted

@@ -166,7 +166,10 @@ func TestEgressAllowlist_ValidationFailsClosed(t *testing.T) {
 			_, err := c.EgressAllowlist.Update(ctx, "bad", UpdateEgressAllowlistRequest{Domain: aisec.Value("a.com")})
 			return err
 		}()},
-		{"Update empty body", func() error { _, err := c.EgressAllowlist.Update(ctx, entryID, UpdateEgressAllowlistRequest{}); return err }()},
+		{"Update empty body", func() error {
+			_, err := c.EgressAllowlist.Update(ctx, entryID, UpdateEgressAllowlistRequest{})
+			return err
+		}()},
 		{"Update null domain", func() error {
 			_, err := c.EgressAllowlist.Update(ctx, entryID, UpdateEgressAllowlistRequest{Domain: aisec.Null[string]()})
 			return err
@@ -179,7 +182,10 @@ func TestEgressAllowlist_ValidationFailsClosed(t *testing.T) {
 			_, err := c.EgressAllowlist.Update(ctx, entryID, UpdateEgressAllowlistRequest{Domain: aisec.Value(badLong)})
 			return err
 		}()},
-		{"Create empty domain", func() error { _, err := c.EgressAllowlist.Create(ctx, CreateEgressAllowlistRequest{Domain: ""}); return err }()},
+		{"Create empty domain", func() error {
+			_, err := c.EgressAllowlist.Create(ctx, CreateEgressAllowlistRequest{Domain: ""})
+			return err
+		}()},
 		{"Create too-long domain", func() error {
 			_, err := c.EgressAllowlist.Create(ctx, CreateEgressAllowlistRequest{Domain: badLong})
 			return err
@@ -188,12 +194,18 @@ func TestEgressAllowlist_ValidationFailsClosed(t *testing.T) {
 			_, err := c.EgressAllowlist.Create(ctx, CreateEgressAllowlistRequest{Domain: "a.com", Description: aisec.Value(strings.Repeat("x", 501))})
 			return err
 		}()},
-		{"List empty search", func() error { _, err := c.EgressAllowlist.List(ctx, EgressAllowlistListOptions{Search: &badEmpty}); return err }()},
+		{"List empty search", func() error {
+			_, err := c.EgressAllowlist.List(ctx, EgressAllowlistListOptions{Search: &badEmpty})
+			return err
+		}()},
 		{"List negative page", func() error {
 			_, err := c.EgressAllowlist.List(ctx, EgressAllowlistListOptions{CurrentPage: &badNeg})
 			return err
 		}()},
-		{"List zero page_size", func() error { _, err := c.EgressAllowlist.List(ctx, EgressAllowlistListOptions{PageSize: &badZero}); return err }()},
+		{"List zero page_size", func() error {
+			_, err := c.EgressAllowlist.List(ctx, EgressAllowlistListOptions{PageSize: &badZero})
+			return err
+		}()},
 		{"List >100 page_size", func() error {
 			_, err := c.EgressAllowlist.List(ctx, EgressAllowlistListOptions{PageSize: &badLarge})
 			return err
