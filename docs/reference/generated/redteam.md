@@ -277,6 +277,14 @@ const (
 )
 ```
 
+```go
+const (
+	WorkspaceScopeCodeMissingHeader	= "missing_scope_header"
+	WorkspaceScopeCodeMissingAccess	= "missing_scope_access"
+	WorkspaceScopeCodeInvalidHeader	= "invalid_scope_header"
+)
+```
+
 ## Functions
 
 ### NewClient
@@ -285,6 +293,14 @@ NewClient creates a new Red Team API client.
 
 ```go
 func NewClient(opts Opts) (*Client, error)
+```
+
+### WorkspaceScopeErrorFrom
+
+WorkspaceScopeErrorFrom extracts a *WorkspaceScopeError from err if present.
+
+```go
+func WorkspaceScopeErrorFrom(err error) (*WorkspaceScopeError, bool)
 ```
 
 ## AdaptersClient
@@ -559,6 +575,39 @@ UpdateSentimentDetails returns the complete current-schema response while the le
 
 ```go
 func (c *Client) UpdateSentimentDetails(ctx context.Context, req schema.SentimentRequest) (*schema.SentimentResponse, error)
+```
+
+### Client.WithWorkspace
+
+WithWorkspace returns an immutable derived Client sharing the underlying OAuth token cache
+and HTTP client that sends `x-workspace-id: <workspaceID>` on the 88 workspace-scoped
+Red Team operations across data, management, and Network Broker planes.
+
+Global/tenant operations (Adapters.GetConfig, Scans.GetCategories, Client.GetQuota,
+Client.GetLanguages, Targets.GetLanguages, Client.GetScanMetadata/Scans.GetMetadata,
+Eula, Instances, GetRegistryCredentials, GetTargetMetadata, GetTargetTemplates) and OAuth
+token requests never receive x-workspace-id. Invalid identifiers fail closed with
+aisec.UserRequestPayloadError before authentication or network dispatch.
+
+```go
+func (c *Client) WithWorkspace(workspaceID string) *Client
+```
+
+### Client.WithoutWorkspace
+
+WithoutWorkspace returns an immutable derived Client with workspace scoping cleared,
+sharing the underlying OAuth token cache and HTTP client without mutating the receiver.
+
+```go
+func (c *Client) WithoutWorkspace() *Client
+```
+
+### Client.WorkspaceID
+
+WorkspaceID returns the active workspace identifier bound to this client, or empty if unset.
+
+```go
+func (c *Client) WorkspaceID() string
 ```
 
 ## CustomAttackReportsClient
@@ -1663,6 +1712,60 @@ ValidateAuthDetails returns the complete current-schema response while the legac
 func (c *TargetsClient) ValidateAuthDetails(ctx context.Context, req schema.TargetAuthValidationRequest) (*schema.TargetAuthValidationResponse, error)
 ```
 
+## WorkspaceScopeError
+
+WorkspaceScopeError is returned when the Red Team service rejects a request
+due to a missing, invalid, or unauthorized x-workspace-id scope header.
+
+Only allowlisted error codes are retained; raw response bodies and private
+upstream error messages are never exposed in Error() or the wrapped error.
+Use Unwrap() (via errors.As / errors.Is) to match *aisec.AISecSDKError and
+HTTP status sentinels such as aisec.ErrForbidden or aisec.ErrBadRequest.
+
+```go
+type WorkspaceScopeError struct {
+	StatusCode	int
+	Code		string
+	WorkspaceID	string
+	Message		string
+	Err		*aisec.AISecSDKError
+}
+```
+
+### WorkspaceScopeError.Error
+
+Error implements error without echoing raw upstream response bodies.
+
+```go
+func (e *WorkspaceScopeError) Error() string
+```
+
+### WorkspaceScopeError.IsMissingScopeAccess
+
+IsMissingScopeAccess reports whether the caller lacks access to the selected workspace.
+
+```go
+func (e *WorkspaceScopeError) IsMissingScopeAccess() bool
+```
+
+### WorkspaceScopeError.IsMissingScopeHeader
+
+IsMissingScopeHeader reports whether the service rejected the request because
+no x-workspace-id header was supplied and no default workspace was usable.
+
+```go
+func (e *WorkspaceScopeError) IsMissingScopeHeader() bool
+```
+
+### WorkspaceScopeError.Unwrap
+
+Unwrap returns the wrapped *aisec.AISecSDKError so callers can use errors.As
+and errors.Is (e.g. aisec.ErrForbidden, aisec.ErrBadRequest).
+
+```go
+func (e *WorkspaceScopeError) Unwrap() error
+```
+
 ## Types and models
 
 Each link opens the complete type declaration, fields, and methods.
@@ -1818,3 +1921,4 @@ Each link opens the complete type declaration, fields, and methods.
 | `TargetType` | [TargetType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/redteam#TargetType) |
 | `TargetUpdateRequest` | [TargetUpdateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/redteam#TargetUpdateRequest) |
 | `TargetsClient` | [TargetsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/redteam#TargetsClient) |
+| `WorkspaceScopeError` | [WorkspaceScopeError](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/redteam#WorkspaceScopeError) |
