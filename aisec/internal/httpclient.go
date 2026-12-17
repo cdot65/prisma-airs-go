@@ -31,10 +31,20 @@ type Response[T any] struct {
 // DoRequest performs an HTTP request to the scan API with retry logic.
 func DoRequest[T any](ctx context.Context, cfg *aisec.Config, opts RequestOptions) (*Response[T], error) {
 	baseURL := cfg.Endpoint()
+	if policy := cfg.DestinationPolicy(); policy != nil {
+		if err := ValidateEndpointWithPolicy(baseURL, policy); err != nil {
+			return nil, err
+		}
+	}
 
 	u, err := url.Parse(baseURL + opts.Path)
 	if err != nil {
 		return nil, aisec.WrapError(fmt.Sprintf("invalid URL: %s%s", baseURL, opts.Path), aisec.AISecSDKInternalError, err).WithRemoteOutcome(aisec.RemoteOutcomeNotSent)
+	}
+	if policy := cfg.DestinationPolicy(); policy != nil {
+		if err := policy.ValidateURL(u.String()); err != nil {
+			return nil, err
+		}
 	}
 
 	if opts.Params != nil {
@@ -53,10 +63,7 @@ func DoRequest[T any](ctx context.Context, cfg *aisec.Config, opts RequestOption
 		}
 	}
 
-	hc := cfg.HTTPClient()
-	if hc == nil {
-		hc = DefaultHTTPClient()
-	}
+	hc := ApplyDestinationPolicy(cfg.HTTPClient(), cfg.DestinationPolicy())
 
 	maxRetries := 0
 	if IsSafeHTTPMethod(opts.Method) || opts.Replayable {

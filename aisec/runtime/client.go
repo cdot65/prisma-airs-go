@@ -28,6 +28,10 @@ type Opts struct {
 	// HTTPClient overrides the HTTP client used for API and token requests
 	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
 	HTTPClient *http.Client
+	// DestinationPolicy optionally restricts API, OAuth, DLP, Dashboard, and redirect hosts.
+	DestinationPolicy *aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire field omission for drift-accurate decoding.
+	WithoutResponseDefaults bool
 }
 
 // String formats Opts with ClientSecret redacted.
@@ -100,14 +104,16 @@ func NewClient(opts Opts) (*Client, error) {
 	endpoint := internal.ResolveEndpoint(opts.APIEndpoint, aisec.EnvMgmtEndpoint, aisec.DefaultMgmtEndpoint)
 
 	svcCfg, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{
-		ClientID:         opts.ClientID,
-		ClientSecret:     opts.ClientSecret,
-		TsgID:            opts.TsgID,
-		BaseURL:          endpoint,
-		NumRetries:       opts.NumRetries,
-		TokenEndpoint:    opts.TokenEndpoint,
-		PrimaryEnvPrefix: "PANW_MGMT",
-		HTTPClient:       opts.HTTPClient,
+		ClientID:                opts.ClientID,
+		ClientSecret:            opts.ClientSecret,
+		TsgID:                   opts.TsgID,
+		BaseURL:                 endpoint,
+		NumRetries:              opts.NumRetries,
+		TokenEndpoint:           opts.TokenEndpoint,
+		PrimaryEnvPrefix:        "PANW_MGMT",
+		HTTPClient:              opts.HTTPClient,
+		DestinationPolicy:       opts.DestinationPolicy,
+		WithoutResponseDefaults: opts.WithoutResponseDefaults,
 	})
 	if err != nil {
 		return nil, err
@@ -131,7 +137,7 @@ func NewClient(opts Opts) (*Client, error) {
 		dlpEndpoint = internal.ResolveEndpoint("", aisec.EnvDLPAPIEndpoint, "")
 	}
 	dlpCfg.BaseURL = internal.ResolveEndpoint(dlpEndpoint, aisec.EnvDLPEndpoint, aisec.DefaultDLPEndpoint)
-	if err := internal.ValidateEndpoint(dlpCfg.BaseURL); err != nil {
+	if err := internal.ValidateEndpointWithPolicy(dlpCfg.BaseURL, opts.DestinationPolicy); err != nil {
 		return nil, err
 	}
 	canonicalDLP := internal.NewDLPClientFromConfig(&dlpCfg).(*dlp.Client)
@@ -144,7 +150,7 @@ func NewClient(opts Opts) (*Client, error) {
 	}
 	dashboard := *svcCfg
 	dashboard.BaseURL = internal.ResolveEndpoint(opts.DashboardEndpoint, aisec.EnvDashboardEndpoint, svcCfg.BaseURL)
-	if err := internal.ValidateEndpoint(dashboard.BaseURL); err != nil {
+	if err := internal.ValidateEndpointWithPolicy(dashboard.BaseURL, opts.DestinationPolicy); err != nil {
 		return nil, err
 	}
 	dashboard.Headers = svcCfg.Headers.Clone()
@@ -185,6 +191,49 @@ func (c *Client) WithWorkspace(workspaceID string) *Client {
 // WithDefaultWorkspace returns a derived Client targeting aisec.DefaultWorkspaceID ("workspace_default").
 func (c *Client) WithDefaultWorkspace() *Client {
 	return c.WithWorkspace(aisec.DefaultWorkspaceID)
+}
+
+// ResponseDefaultsDisabled reports whether drift-accurate response decoding (omitted fields
+// kept nil/unset without client-side default synthesis) is enabled on this client.
+func (c *Client) ResponseDefaultsDisabled() bool {
+	return c.svcCfg != nil && c.svcCfg.WithoutResponseDefaults
+}
+
+// WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+// enabled while sharing the parent's OAuth token cache, HTTP client, and workspace scope.
+func (c *Client) WithoutResponseDefaults() *Client {
+	svcCopy := *c.svcCfg
+	svcCopy.WithoutResponseDefaults = true
+	scopedCopy := *c.scopedCfg
+	scopedCopy.WithoutResponseDefaults = true
+	derived := *c
+	derived.svcCfg = &svcCopy
+	derived.scopedCfg = &scopedCopy
+	derived.Profiles = &ProfilesClient{svcCfg: &scopedCopy, tsgID: svcCopy.TsgID}
+	derived.Topics = &TopicsClient{svcCfg: &scopedCopy, tsgID: svcCopy.TsgID}
+	derived.ApiKeys = &ApiKeysClient{svcCfg: &scopedCopy, tsgID: svcCopy.TsgID}
+	derived.CustomerApps = &CustomerAppsClient{svcCfg: &scopedCopy, tsgID: svcCopy.TsgID}
+	derived.ScanLogs = &ScanLogsClient{svcCfg: &scopedCopy}
+	derived.ExceptionPatterns = &ExceptionPatternsClient{svcCfg: &scopedCopy}
+	derived.DlpProfiles = &DlpProfilesClient{svcCfg: &svcCopy}
+	derived.DeploymentProfiles = &DeploymentProfilesClient{svcCfg: &svcCopy}
+	derived.OAuth = &OAuthManagementClient{svcCfg: &svcCopy}
+	if c.DLP != nil && c.DLP.canonical != nil {
+		canon := c.DLP.canonical.WithoutResponseDefaults()
+		derived.DLP = &DLPClient{
+			DataFilteringProfiles: &DataFilteringProfilesClient{inner: canon.DataFilteringProfiles},
+			DataPatterns:          &DataPatternsClient{inner: canon.DataPatterns},
+			DataProfiles:          &DataProfilesClient{inner: canon.DataProfiles},
+			Dictionaries:          &DictionariesClient{inner: canon.Dictionaries},
+			canonical:             canon,
+		}
+	}
+	if c.Dashboard != nil && c.Dashboard.cfg != nil {
+		dashCopy := *c.Dashboard.cfg
+		dashCopy.WithoutResponseDefaults = true
+		derived.Dashboard = &DashboardClient{cfg: &dashCopy}
+	}
+	return &derived
 }
 
 func buildListParams(opts ListOpts) map[string]string {

@@ -115,3 +115,20 @@ or retry successful HTTP responses whose bodies cannot be decoded.
 The [error guide](../reference/error-handling.md),
 [Gateway guide](../services/ai-gateway-api.md), and
 [live evidence](../developer/live-verification.md) describe the boundaries.
+
+## Drift-accurate reads (`WithoutResponseDefaults`) and response format tolerance
+
+For Terraform provider refresh and drift detection, opt into
+`Opts.WithoutResponseDefaults: true` or call `client.WithoutResponseDefaults()` on
+any service client (`runtime`, `gateway`, `modelsecurity`, `redteam`, `agentguard`,
+`iam`, `dlp`). This returns an immutable derived client sharing the underlying OAuth
+token cache while preserving exact wire absence (`nil` pointers and unset
+`aisec.Optional[T]` fields rather than synthetic defaults) across generated schema
+and parity response models.
+
+For schema-validated endpoints (`aisec/internal/typedhttp` and `gateway.InferenceClient`),
+request validation remains strict (`uuid`, `date-time`, `email`, and `pattern` checks
+enforced with `Stage: "request"`), whereas response validation relaxes string format
+refinements (`RelaxStringFormats: true`, `Stage: "response"`) so live backend format
+variations (such as non-RFC3339 timestamps) do not break reads while structural types
+and required fields remain strictly verified.

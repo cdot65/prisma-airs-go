@@ -20,6 +20,45 @@ NewClient creates a canonical Enterprise DLP client.
 func NewClient(opts Opts) (*Client, error)
 ```
 
+## Client
+
+Client is the canonical Enterprise DLP API client covering all 12 resource families.
+
+```go
+type Client struct {
+	DataFilteringProfiles	*DataFilteringProfilesClient
+	DataPatterns		*DataPatternsClient
+	DataProfiles		*DataProfilesClient
+	Dictionaries		*DictionariesClient
+	Peripherals		*PeripheralsClient
+	OcrEnablement		*OcrEnablementClient
+	EndpointPolicies	*EndpointPoliciesClient
+	DocumentTypes		*DocumentTypesClient
+	EdmDatasets		*EdmDatasetsClient
+	Reports			*ReportsClient
+	Incidents		*IncidentsClient
+	LegacyIncidents		*LegacyIncidentsClient
+	// contains filtered or unexported fields
+}
+```
+
+### Client.ResponseDefaultsDisabled
+
+ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+
+```go
+func (c *Client) ResponseDefaultsDisabled() bool
+```
+
+### Client.WithoutResponseDefaults
+
+WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+enabled while sharing the underlying OAuth token cache and HTTP client.
+
+```go
+func (c *Client) WithoutResponseDefaults() *Client
+```
+
 ## DataFilteringProfilesClient
 
 DataFilteringProfilesClient manages Enterprise DLP data filtering profiles (`/v2/api/data-filtering-profiles`).
@@ -621,6 +660,10 @@ type Opts struct {
 	// HTTPClient overrides the HTTP client used for API and token requests.
 	// Defaults to the SDK client.
 	HTTPClient	*http.Client
+	// DestinationPolicy optionally restricts API, OAuth, and redirect destinations.
+	DestinationPolicy	*aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire field omission for drift-accurate decoding.
+	WithoutResponseDefaults	bool
 }
 ```
 

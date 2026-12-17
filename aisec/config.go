@@ -9,11 +9,12 @@ import (
 
 // Config holds scan API configuration.
 type Config struct {
-	apiKey     string
-	apiToken   string
-	endpoint   string
-	numRetries int
-	httpClient *http.Client
+	apiKey            string
+	apiToken          string
+	endpoint          string
+	numRetries        int
+	httpClient        *http.Client
+	destinationPolicy *DestinationPolicy
 }
 
 // ConfigOption is a functional option for NewConfig.
@@ -43,6 +44,12 @@ func WithNumRetries(n int) ConfigOption {
 // transports, proxies, tracing). When unset the SDK uses its own default client.
 func WithHTTPClient(client *http.Client) ConfigOption {
 	return func(c *Config) { c.httpClient = client }
+}
+
+// WithDestinationPolicy restricts outbound scan API requests and redirects to hosts
+// admitted by policy. When nil, default HTTPS / loopback HTTP rules apply.
+func WithDestinationPolicy(policy *DestinationPolicy) ConfigOption {
+	return func(c *Config) { c.destinationPolicy = policy }
 }
 
 // NewConfig creates a Config, reading environment variables as fallbacks.
@@ -97,6 +104,9 @@ func (c *Config) NumRetries() int { return c.numRetries }
 
 // HTTPClient returns the configured HTTP client, or nil to use the SDK default.
 func (c *Config) HTTPClient() *http.Client { return c.httpClient }
+
+// DestinationPolicy returns the configured DestinationPolicy, or nil if unset.
+func (c *Config) DestinationPolicy() *DestinationPolicy { return c.destinationPolicy }
 
 func redactSecret(v string) string {
 	if v == "" {

@@ -443,6 +443,15 @@ type Client struct {
 }
 ```
 
+### Client.ResponseDefaultsDisabled
+
+ResponseDefaultsDisabled reports whether drift-accurate response decoding (omitted fields
+kept nil/unset without client-side default synthesis) is enabled on this client.
+
+```go
+func (c *Client) ResponseDefaultsDisabled() bool
+```
+
 ### Client.WithDefaultWorkspace
 
 WithDefaultWorkspace returns a derived Client targeting aisec.DefaultWorkspaceID ("workspace_default").
@@ -460,6 +469,15 @@ Invalid workspace IDs fail closed before OAuth or HTTP dispatch with UserRequest
 
 ```go
 func (c *Client) WithWorkspace(workspaceID string) *Client
+```
+
+### Client.WithoutResponseDefaults
+
+WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+enabled while sharing the parent's OAuth token cache, HTTP client, and workspace scope.
+
+```go
+func (c *Client) WithoutResponseDefaults() *Client
 ```
 
 ### Client.WorkspaceID
@@ -1937,6 +1955,10 @@ type Opts struct {
 	// HTTPClient overrides the HTTP client used for API and token requests
 	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
 	HTTPClient	*http.Client
+	// DestinationPolicy optionally restricts API, OAuth, DLP, Dashboard, and redirect hosts.
+	DestinationPolicy	*aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire field omission for drift-accurate decoding.
+	WithoutResponseDefaults	bool
 }
 ```
 

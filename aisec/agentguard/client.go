@@ -18,6 +18,9 @@ type Client struct {
 	Rules          *RulesClient
 	RuleInstances  *RuleInstancesClient
 	SkillOverrides *SkillOverridesClient
+
+	dataCfg *internal.OAuthServiceConfig
+	mgmtCfg *internal.OAuthServiceConfig
 }
 
 // NewClient creates an AgentGuard client sharing one OAuth token across planes.
@@ -32,11 +35,17 @@ func NewClient(opts Opts) (*Client, error) {
 		if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" || parsed.User != nil || parsed.ForceQuery || parsed.RawQuery != "" || strings.Contains(endpoint.value, "#") {
 			return nil, aisec.NewAISecSDKError("invalid AgentGuard endpoint: "+endpoint.name, aisec.UserRequestPayloadError)
 		}
+		if opts.DestinationPolicy != nil {
+			if err := internal.ValidateEndpointWithPolicy(endpoint.value, opts.DestinationPolicy); err != nil {
+				return nil, err
+			}
+		}
 	}
 	mgmtCfg, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{
 		ClientID: opts.ClientID, ClientSecret: opts.ClientSecret, TsgID: opts.TsgID,
 		BaseURL: mgmtEndpoint, TokenEndpoint: opts.TokenEndpoint, NumRetries: opts.NumRetries,
 		PrimaryEnvPrefix: "PANW_AGENT_GUARD", FallbackEnvPrefix: "PANW_MGMT", HTTPClient: opts.HTTPClient,
+		DestinationPolicy: opts.DestinationPolicy, WithoutResponseDefaults: opts.WithoutResponseDefaults,
 	})
 	if err != nil {
 		return nil, err
@@ -44,12 +53,36 @@ func NewClient(opts Opts) (*Client, error) {
 	// AgentGuard's SCM routing requires the tenant header on both API planes.
 	// Keep it on service configs so OAuth token requests never receive it.
 	mgmtCfg.Headers = http.Header{aisec.HeaderTsgID: {mgmtCfg.TsgID}}
-	dataCfg := &internal.OAuthServiceConfig{BaseURL: dataEndpoint, OAuth: mgmtCfg.OAuth, NumRetries: mgmtCfg.NumRetries, TsgID: mgmtCfg.TsgID, HTTPClient: mgmtCfg.HTTPClient, Headers: mgmtCfg.Headers}
+	dataCfg := &internal.OAuthServiceConfig{
+		BaseURL: dataEndpoint, OAuth: mgmtCfg.OAuth, NumRetries: mgmtCfg.NumRetries,
+		TsgID: mgmtCfg.TsgID, HTTPClient: mgmtCfg.HTTPClient, Headers: mgmtCfg.Headers,
+		DestinationPolicy: mgmtCfg.DestinationPolicy, WithoutResponseDefaults: mgmtCfg.WithoutResponseDefaults,
+	}
+	return newAgentGuardClient(dataCfg, mgmtCfg), nil
+}
+
+func newAgentGuardClient(dataCfg, mgmtCfg *internal.OAuthServiceConfig) *Client {
 	return &Client{
 		Scans: &ScansClient{dataCfg}, Statistics: &StatisticsClient{dataCfg},
 		Instances: &InstancesClient{mgmtCfg}, Rules: &RulesClient{mgmtCfg},
 		RuleInstances: &RuleInstancesClient{mgmtCfg}, SkillOverrides: &SkillOverridesClient{mgmtCfg},
-	}, nil
+		dataCfg: dataCfg, mgmtCfg: mgmtCfg,
+	}
+}
+
+// ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+func (c *Client) ResponseDefaultsDisabled() bool {
+	return c.mgmtCfg != nil && c.mgmtCfg.WithoutResponseDefaults
+}
+
+// WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+// enabled while sharing the underlying OAuth token cache and HTTP client.
+func (c *Client) WithoutResponseDefaults() *Client {
+	dataCopy := *c.dataCfg
+	dataCopy.WithoutResponseDefaults = true
+	mgmtCopy := *c.mgmtCfg
+	mgmtCopy.WithoutResponseDefaults = true
+	return newAgentGuardClient(&dataCopy, &mgmtCopy)
 }
 
 func request[T any](ctx context.Context, cfg *internal.OAuthServiceConfig, method, path string, query url.Values, body any) (*T, error) {

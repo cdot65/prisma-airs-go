@@ -23,6 +23,10 @@ type Opts struct {
 	// HTTPClient overrides the HTTP client used for API and token requests
 	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
 	HTTPClient *http.Client
+	// DestinationPolicy optionally restricts API, OAuth, and redirect destinations.
+	DestinationPolicy *aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire field omission for drift-accurate decoding.
+	WithoutResponseDefaults bool
 }
 
 // String formats Opts with ClientSecret redacted.
@@ -48,6 +52,7 @@ type Client struct {
 	ArtifactOverrides *ArtifactOverridesClient
 
 	mgmtCfg *internal.OAuthServiceConfig
+	dataCfg *internal.OAuthServiceConfig
 }
 
 // NewClient creates a new Model Security API client.
@@ -57,42 +62,71 @@ func NewClient(opts Opts) (*Client, error) {
 	mgmtEndpoint := internal.ResolveEndpoint(opts.MgmtEndpoint, aisec.EnvModelSecMgmtEndpoint, aisec.DefaultModelSecMgmtEndpoint)
 
 	mgmtCfg, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{
-		ClientID:          opts.ClientID,
-		ClientSecret:      opts.ClientSecret,
-		TsgID:             opts.TsgID,
-		BaseURL:           mgmtEndpoint,
-		NumRetries:        opts.NumRetries,
-		TokenEndpoint:     opts.TokenEndpoint,
-		PrimaryEnvPrefix:  "PANW_MODEL_SEC",
-		FallbackEnvPrefix: "PANW_MGMT",
-		HTTPClient:        opts.HTTPClient,
+		ClientID:                opts.ClientID,
+		ClientSecret:            opts.ClientSecret,
+		TsgID:                   opts.TsgID,
+		BaseURL:                 mgmtEndpoint,
+		NumRetries:              opts.NumRetries,
+		TokenEndpoint:           opts.TokenEndpoint,
+		PrimaryEnvPrefix:        "PANW_MODEL_SEC",
+		FallbackEnvPrefix:       "PANW_MGMT",
+		HTTPClient:              opts.HTTPClient,
+		DestinationPolicy:       opts.DestinationPolicy,
+		WithoutResponseDefaults: opts.WithoutResponseDefaults,
 	})
 	if err != nil {
 		return nil, err
 	}
+	if opts.DestinationPolicy != nil {
+		if err := internal.ValidateEndpointWithPolicy(dataEndpoint, opts.DestinationPolicy); err != nil {
+			return nil, err
+		}
+	}
 
 	// Data plane config shares the same OAuth client but different base URL.
 	dataCfg := &internal.OAuthServiceConfig{
-		BaseURL:    dataEndpoint,
-		OAuth:      mgmtCfg.OAuth,
-		NumRetries: mgmtCfg.NumRetries,
-		TsgID:      mgmtCfg.TsgID,
-		HTTPClient: mgmtCfg.HTTPClient,
+		BaseURL:                 dataEndpoint,
+		OAuth:                   mgmtCfg.OAuth,
+		NumRetries:              mgmtCfg.NumRetries,
+		TsgID:                   mgmtCfg.TsgID,
+		HTTPClient:              mgmtCfg.HTTPClient,
+		DestinationPolicy:       mgmtCfg.DestinationPolicy,
+		WithoutResponseDefaults: mgmtCfg.WithoutResponseDefaults,
 	}
 
-	c := &Client{mgmtCfg: mgmtCfg}
-	c.Scans = &ScansClient{dataCfg: dataCfg}
-	c.Models = &ModelsClient{dataCfg: dataCfg}
-	c.ModelVersions = &ModelVersionsClient{dataCfg: dataCfg}
-	c.ArtifactScans = &ArtifactScansClient{dataCfg: dataCfg}
-	c.Artifacts = &ArtifactsClient{dataCfg: dataCfg}
-	c.CustomRules = &CustomRulesClient{mgmtCfg: mgmtCfg}
-	c.SecurityGroups = &SecurityGroupsClient{mgmtCfg: mgmtCfg}
-	c.SecurityRules = &SecurityRulesClient{mgmtCfg: mgmtCfg}
-	c.SupplyChainGroups = &SupplyChainGroupsClient{mgmtCfg: mgmtCfg}
-	c.ArtifactOverrides = &ArtifactOverridesClient{mgmtCfg: mgmtCfg}
+	return newClientFromConfigs(mgmtCfg, dataCfg), nil
+}
 
-	return c, nil
+func newClientFromConfigs(mgmtCfg, dataCfg *internal.OAuthServiceConfig) *Client {
+	return &Client{
+		Scans:             &ScansClient{dataCfg: dataCfg},
+		Models:            &ModelsClient{dataCfg: dataCfg},
+		ModelVersions:     &ModelVersionsClient{dataCfg: dataCfg},
+		ArtifactScans:     &ArtifactScansClient{dataCfg: dataCfg},
+		Artifacts:         &ArtifactsClient{dataCfg: dataCfg},
+		CustomRules:       &CustomRulesClient{mgmtCfg: mgmtCfg},
+		SecurityGroups:    &SecurityGroupsClient{mgmtCfg: mgmtCfg},
+		SecurityRules:     &SecurityRulesClient{mgmtCfg: mgmtCfg},
+		SupplyChainGroups: &SupplyChainGroupsClient{mgmtCfg: mgmtCfg},
+		ArtifactOverrides: &ArtifactOverridesClient{mgmtCfg: mgmtCfg},
+		mgmtCfg:           mgmtCfg,
+		dataCfg:           dataCfg,
+	}
+}
+
+// ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+func (c *Client) ResponseDefaultsDisabled() bool {
+	return c.mgmtCfg != nil && c.mgmtCfg.WithoutResponseDefaults
+}
+
+// WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+// enabled while sharing the underlying OAuth token cache and HTTP client.
+func (c *Client) WithoutResponseDefaults() *Client {
+	mgmtCopy := *c.mgmtCfg
+	mgmtCopy.WithoutResponseDefaults = true
+	dataCopy := *c.dataCfg
+	dataCopy.WithoutResponseDefaults = true
+	return newClientFromConfigs(&mgmtCopy, &dataCopy)
 }
 
 // GetPyPIAuth gets PyPI authentication credentials for Google Artifact Registry.

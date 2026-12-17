@@ -18,8 +18,10 @@ type Opts struct {
 	WorkspaceServiceEndpoint                                                  string
 	// WorkspaceID optionally pins a default workspace UUID injected as the
 	// workspace_id query parameter on all 43 workspace-bound control-plane routes.
-	WorkspaceID string
-	Inference   *InferenceOpts
+	WorkspaceID             string
+	Inference               *InferenceOpts
+	DestinationPolicy       *aisec.DestinationPolicy
+	WithoutResponseDefaults bool
 }
 
 // String formats Opts with ClientSecret and nested Inference APIKey redacted.
@@ -128,7 +130,19 @@ func NewClient(opts Opts) (*Client, error) {
 	if opts.WorkspaceID != "" && !aisec.IsValidUUID(opts.WorkspaceID) {
 		return nil, invalidInput("workspace ID must be a valid UUID")
 	}
-	data, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{ClientID: opts.ClientID, ClientSecret: opts.ClientSecret, TsgID: opts.TsgID, BaseURL: internal.ResolveEndpoint(opts.DataEndpoint, aisec.EnvGatewayDataEndpoint, aisec.DefaultGatewayDataEndpoint), TokenEndpoint: opts.TokenEndpoint, NumRetries: opts.NumRetries, HTTPClient: opts.HTTPClient, PrimaryEnvPrefix: "PANW_AI_GW", FallbackEnvPrefix: "PANW_MGMT"})
+	data, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{
+		ClientID:                opts.ClientID,
+		ClientSecret:            opts.ClientSecret,
+		TsgID:                   opts.TsgID,
+		BaseURL:                 internal.ResolveEndpoint(opts.DataEndpoint, aisec.EnvGatewayDataEndpoint, aisec.DefaultGatewayDataEndpoint),
+		TokenEndpoint:           opts.TokenEndpoint,
+		NumRetries:              opts.NumRetries,
+		HTTPClient:              opts.HTTPClient,
+		PrimaryEnvPrefix:        "PANW_AI_GW",
+		FallbackEnvPrefix:       "PANW_MGMT",
+		DestinationPolicy:       opts.DestinationPolicy,
+		WithoutResponseDefaults: opts.WithoutResponseDefaults,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -137,10 +151,13 @@ func NewClient(opts Opts) (*Client, error) {
 	admin := *data
 	admin.Headers = data.Headers.Clone()
 	admin.BaseURL = internal.ResolveEndpoint(opts.AdminEndpoint, aisec.EnvGatewayAdminEndpoint, aisec.DefaultGatewayAdminEndpoint)
+	if err := internal.ValidateEndpointWithPolicy(admin.BaseURL, opts.DestinationPolicy); err != nil {
+		return nil, err
+	}
 
 	iamCfg := *data
 	iamCfg.BaseURL = internal.ResolveEndpoint(opts.IAMEndpoint, aisec.EnvIAMEndpoint, aisec.DefaultIAMEndpoint)
-	if err := internal.ValidateEndpoint(iamCfg.BaseURL); err != nil {
+	if err := internal.ValidateEndpointWithPolicy(iamCfg.BaseURL, opts.DestinationPolicy); err != nil {
 		return nil, err
 	}
 	iamCfg.Headers = data.Headers.Clone()
@@ -149,13 +166,17 @@ func NewClient(opts Opts) (*Client, error) {
 	wsCfg := *data
 	wsCfg.Headers = nil // Workspace Service authenticates with OAuth bearer only; never send x-tsg-id.
 	wsCfg.BaseURL = internal.ResolveEndpoint(opts.WorkspaceServiceEndpoint, aisec.EnvWorkspaceServiceEndpoint, aisec.DefaultWorkspaceServiceEndpoint)
-	if err := internal.ValidateEndpoint(wsCfg.BaseURL); err != nil {
+	if err := internal.ValidateEndpointWithPolicy(wsCfg.BaseURL, opts.DestinationPolicy); err != nil {
 		return nil, err
 	}
 
 	var inference *InferenceClient
 	if opts.Inference != nil {
-		inference, err = NewInferenceClient(*opts.Inference)
+		infOpts := *opts.Inference
+		if infOpts.DestinationPolicy == nil {
+			infOpts.DestinationPolicy = opts.DestinationPolicy
+		}
+		inference, err = NewInferenceClient(infOpts)
 		if err != nil {
 			return nil, err
 		}
@@ -248,6 +269,33 @@ func (c *Client) WithWorkspace(workspaceUUID string) *Client {
 // sharing the underlying OAuth token cache and HTTP client without mutating the receiver.
 func (c *Client) WithoutWorkspace() *Client {
 	return c.derive("", nil)
+}
+
+// ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+func (c *Client) ResponseDefaultsDisabled() bool {
+	return c.dataCfg != nil && c.dataCfg.WithoutResponseDefaults
+}
+
+// WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+// enabled while sharing the underlying OAuth token cache, HTTP client, and workspace scope.
+func (c *Client) WithoutResponseDefaults() *Client {
+	dataCopy := *c.dataCfg
+	dataCopy.WithoutResponseDefaults = true
+	adminCopy := *c.adminCfg
+	adminCopy.WithoutResponseDefaults = true
+	iamCopy := *c.iamCfg
+	iamCopy.WithoutResponseDefaults = true
+	wsCopy := *c.wsCfg
+	wsCopy.WithoutResponseDefaults = true
+	base := &Client{
+		dataCfg:   &dataCopy,
+		adminCfg:  &adminCopy,
+		iamCfg:    &iamCopy,
+		wsCfg:     &wsCopy,
+		iamClient: internal.NewIAMClientFromConfig(&iamCopy).(*iam.Client),
+		Inference: c.Inference,
+	}
+	return base.derive(c.workspaceID, nil)
 }
 
 func seg(value string) string { return internal.PathSeg(value) }

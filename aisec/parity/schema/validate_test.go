@@ -119,3 +119,51 @@ func TestValidateReturnsValueFreeValidationDiagnosticWithJSONPath(t *testing.T) 
 		}
 	})
 }
+
+func TestValidateOptions_StrictRequestVsRelaxedResponseFormats(t *testing.T) {
+	// Synthesize a schema with uuid, date-time, email, and structural fields to test
+	// strict request validation vs relaxed response format validation deterministically.
+	_ = ValidateJSON("GatewayWorkspaceCreateRequestSchema", []byte(`{"name":"init","scope_name":"ws_1"}`))
+	contractSchemas["TestFormatValidationSchema"] = map[string]any{
+		"type":     "object",
+		"required": []any{"id", "created_at", "contact", "count"},
+		"properties": map[string]any{
+			"id":         map[string]any{"type": "string", "format": "uuid"},
+			"created_at": map[string]any{"type": "string", "format": "date-time"},
+			"contact":    map[string]any{"type": "string", "format": "email"},
+			"count":      map[string]any{"type": "integer"},
+		},
+	}
+	defer delete(contractSchemas, "TestFormatValidationSchema")
+
+	quirkyLivePayload := []byte(`{"id":"not-a-uuid","created_at":"2026-12-17 04:00:00","contact":"not-an-email","count":3}`)
+
+	// Request stage (strict formats) MUST reject non-UUID / non-RFC3339 / non-email.
+	err := ValidateJSONWithOptions("TestFormatValidationSchema", quirkyLivePayload, ValidateOptions{
+		Stage:              "request",
+		RelaxStringFormats: false,
+	})
+	var reqDiag *aisec.ValidationDiagnostic
+	if !errors.As(err, &reqDiag) || reqDiag.Stage != "request" || reqDiag.Reason != "constraint" {
+		t.Fatalf("strict request validation should fail with constraint diagnostic: got %+v (%v)", reqDiag, err)
+	}
+
+	// Response stage (relaxed formats) MUST accept quirky live string formats.
+	if err := ValidateJSONWithOptions("TestFormatValidationSchema", quirkyLivePayload, ValidateOptions{
+		Stage:              "response",
+		RelaxStringFormats: true,
+	}); err != nil {
+		t.Fatalf("relaxed response validation rejected live-compatible string formats: %v", err)
+	}
+
+	// Response stage (relaxed formats) MUST still reject structural / type errors.
+	wrongTypePayload := []byte(`{"id":"not-a-uuid","created_at":"2026-12-17 04:00:00","contact":"not-an-email","count":"three"}`)
+	err = ValidateJSONWithOptions("TestFormatValidationSchema", wrongTypePayload, ValidateOptions{
+		Stage:              "response",
+		RelaxStringFormats: true,
+	})
+	var respDiag *aisec.ValidationDiagnostic
+	if !errors.As(err, &respDiag) || respDiag.Stage != "response" || respDiag.Path != "$.count" || respDiag.Reason != "wrong_type" {
+		t.Fatalf("relaxed response validation failed to reject wrong JSON type: diag=%+v err=%v", respDiag, err)
+	}
+}

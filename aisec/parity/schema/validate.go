@@ -25,34 +25,54 @@ var once sync.Once
 var contractSchemas map[string]any
 var contractError error
 
+// ValidateOptions configures schema validation stage tagging and format strictness.
+type ValidateOptions struct {
+	// Stage tags any resulting *aisec.ValidationDiagnostic ("request" or "response").
+	Stage string
+	// RelaxStringFormats skips strict string format refinements (uuid, date-time,
+	// email, pattern) while keeping structural types, required fields, enums, and bounds.
+	RelaxStringFormats bool
+}
+
 // Validate checks a typed request against its pinned TypeScript JSON-schema shape before authentication.
 // Zod-only refinements and binary inputs require the endpoint's additional validation.
 func Validate(name string, value any) error {
-	return ValidateWithStage(name, value, "")
+	return ValidateWithOptions(name, value, ValidateOptions{})
 }
 
 // ValidateWithStage checks a typed value against its pinned JSON-schema shape and tags
 // any resulting *aisec.ValidationDiagnostic with stage ("request" or "response").
 func ValidateWithStage(name string, value any, stage string) error {
+	return ValidateWithOptions(name, value, ValidateOptions{Stage: stage})
+}
+
+// ValidateWithOptions checks a typed value against its pinned JSON-schema shape using opts.
+func ValidateWithOptions(name string, value any, opts ValidateOptions) error {
 	data, err := json.Marshal(value)
 	if err != nil {
 		return &aisec.ValidationDiagnostic{
-			Stage:  stage,
+			Stage:  opts.Stage,
 			Path:   "$",
 			Reason: "invalid_json",
 		}
 	}
-	return ValidateJSONWithStage(name, data, stage)
+	return ValidateJSONWithOptions(name, data, opts)
 }
 
 // ValidateJSON verifies required fields, declared types and schema constraints without returning confidential values.
 func ValidateJSON(name string, data []byte) error {
-	return ValidateJSONWithStage(name, data, "")
+	return ValidateJSONWithOptions(name, data, ValidateOptions{})
 }
 
 // ValidateJSONWithStage verifies required fields, declared types and schema constraints
 // and returns a strictly value-free *aisec.ValidationDiagnostic tagged with stage.
 func ValidateJSONWithStage(name string, data []byte, stage string) error {
+	return ValidateJSONWithOptions(name, data, ValidateOptions{Stage: stage})
+}
+
+// ValidateJSONWithOptions verifies JSON bytes against the pinned schema using opts,
+// returning a strictly value-free *aisec.ValidationDiagnostic on failure.
+func ValidateJSONWithOptions(name string, data []byte, opts ValidateOptions) error {
 	once.Do(func() {
 		var d struct {
 			Components struct {
@@ -67,7 +87,7 @@ func ValidateJSONWithStage(name string, data []byte, stage string) error {
 	})
 	if contractError != nil {
 		return &aisec.ValidationDiagnostic{
-			Stage:  stage,
+			Stage:  opts.Stage,
 			Path:   "$",
 			Reason: "schema_error",
 		}
@@ -75,7 +95,7 @@ func ValidateJSONWithStage(name string, data []byte, stage string) error {
 	shape, ok := contractSchemas[name]
 	if !ok {
 		return &aisec.ValidationDiagnostic{
-			Stage:  stage,
+			Stage:  opts.Stage,
 			Path:   "$",
 			Reason: "unknown_schema",
 		}
@@ -85,20 +105,20 @@ func ValidateJSONWithStage(name string, data []byte, stage string) error {
 	var value any
 	if err := dec.Decode(&value); err != nil {
 		return &aisec.ValidationDiagnostic{
-			Stage:  stage,
+			Stage:  opts.Stage,
 			Path:   "$",
 			Reason: "invalid_json",
 		}
 	}
 	if dec.Decode(new(any)) != io.EOF {
 		return &aisec.ValidationDiagnostic{
-			Stage:  stage,
+			Stage:  opts.Stage,
 			Path:   "$",
 			Reason: "invalid_json",
 		}
 	}
-	if diag := validate(shape, value, "$", 0); diag != nil {
-		diag.Stage = stage
+	if diag := validate(shape, value, "$", 0, opts); diag != nil {
+		diag.Stage = opts.Stage
 		return diag
 	}
 	return nil
@@ -134,7 +154,7 @@ func joinIndexPath(base string, idx int) string {
 	return base + "[" + strconv.Itoa(idx) + "]"
 }
 
-func validate(raw, value any, path string, depth int) *aisec.ValidationDiagnostic {
+func validate(raw, value any, path string, depth int, opts ValidateOptions) *aisec.ValidationDiagnostic {
 	if depth > 128 {
 		return &aisec.ValidationDiagnostic{
 			Path:         path,
@@ -156,7 +176,7 @@ func validate(raw, value any, path string, depth int) *aisec.ValidationDiagnosti
 				ReceivedKind: jsonKind(value),
 			}
 		}
-		return validate(target, value, path, depth+1)
+		return validate(target, value, path, depth+1, opts)
 	}
 	if value == nil {
 		if s["nullable"] == true || s["type"] == "null" || len(s) == 0 {
@@ -168,7 +188,7 @@ func validate(raw, value any, path string, depth int) *aisec.ValidationDiagnosti
 			matches := 0
 			var firstDiag *aisec.ValidationDiagnostic
 			for _, alt := range alternatives {
-				if d := validate(alt, value, path, depth+1); d == nil {
+				if d := validate(alt, value, path, depth+1, opts); d == nil {
 					matches++
 				} else if firstDiag == nil {
 					firstDiag = d
@@ -218,7 +238,7 @@ func validate(raw, value any, path string, depth int) *aisec.ValidationDiagnosti
 				copyShape[k] = v
 			}
 			copyShape["type"] = typ
-			if validate(copyShape, value, path, depth+1) == nil {
+			if validate(copyShape, value, path, depth+1, opts) == nil {
 				return nil
 			}
 		}
@@ -283,7 +303,7 @@ func validate(raw, value any, path string, depth int) *aisec.ValidationDiagnosti
 				}
 				shape = s["additionalProperties"]
 			}
-			if diag := validate(shape, item, childPath, depth+1); diag != nil {
+			if diag := validate(shape, item, childPath, depth+1, opts); diag != nil {
 				return diag
 			}
 		}
@@ -322,7 +342,7 @@ func validate(raw, value any, path string, depth int) *aisec.ValidationDiagnosti
 			}
 		}
 		for i, item := range items {
-			if diag := validate(s["items"], item, joinIndexPath(path, i), depth+1); diag != nil {
+			if diag := validate(s["items"], item, joinIndexPath(path, i), depth+1, opts); diag != nil {
 				return diag
 			}
 		}
@@ -344,32 +364,34 @@ func validate(raw, value any, path string, depth int) *aisec.ValidationDiagnosti
 				ReceivedKind: "string",
 			}
 		}
-		switch s["format"] {
-		case "uuid":
-			if ok, _ := matchPattern(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`, str); !ok {
-				return &aisec.ValidationDiagnostic{
-					Path:         path,
-					Reason:       "constraint",
-					ExpectedKind: "string",
-					ReceivedKind: "string",
+		if !opts.RelaxStringFormats {
+			switch s["format"] {
+			case "uuid":
+				if ok, _ := matchPattern(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`, str); !ok {
+					return &aisec.ValidationDiagnostic{
+						Path:         path,
+						Reason:       "constraint",
+						ExpectedKind: "string",
+						ReceivedKind: "string",
+					}
 				}
-			}
-		case "date-time":
-			if _, err := time.Parse(time.RFC3339Nano, str); err != nil {
-				return &aisec.ValidationDiagnostic{
-					Path:         path,
-					Reason:       "constraint",
-					ExpectedKind: "string",
-					ReceivedKind: "string",
+			case "date-time":
+				if _, err := time.Parse(time.RFC3339Nano, str); err != nil {
+					return &aisec.ValidationDiagnostic{
+						Path:         path,
+						Reason:       "constraint",
+						ExpectedKind: "string",
+						ReceivedKind: "string",
+					}
 				}
-			}
-		case "email":
-			if addr, err := mail.ParseAddress(str); err != nil || addr.Address != str {
-				return &aisec.ValidationDiagnostic{
-					Path:         path,
-					Reason:       "constraint",
-					ExpectedKind: "string",
-					ReceivedKind: "string",
+			case "email":
+				if addr, err := mail.ParseAddress(str); err != nil || addr.Address != str {
+					return &aisec.ValidationDiagnostic{
+						Path:         path,
+						Reason:       "constraint",
+						ExpectedKind: "string",
+						ReceivedKind: "string",
+					}
 				}
 			}
 		}
@@ -390,22 +412,24 @@ func validate(raw, value any, path string, depth int) *aisec.ValidationDiagnosti
 				ReceivedKind: "string",
 			}
 		}
-		if p, ok := s["pattern"].(string); ok {
-			matched, err := matchPattern(p, str)
-			if err != nil {
-				return &aisec.ValidationDiagnostic{
-					Path:         path,
-					Reason:       "schema_error",
-					ExpectedKind: "string",
-					ReceivedKind: "string",
+		if !opts.RelaxStringFormats {
+			if p, ok := s["pattern"].(string); ok {
+				matched, err := matchPattern(p, str)
+				if err != nil {
+					return &aisec.ValidationDiagnostic{
+						Path:         path,
+						Reason:       "schema_error",
+						ExpectedKind: "string",
+						ReceivedKind: "string",
+					}
 				}
-			}
-			if !matched {
-				return &aisec.ValidationDiagnostic{
-					Path:         path,
-					Reason:       "constraint",
-					ExpectedKind: "string",
-					ReceivedKind: "string",
+				if !matched {
+					return &aisec.ValidationDiagnostic{
+						Path:         path,
+						Reason:       "constraint",
+						ExpectedKind: "string",
+						ReceivedKind: "string",
+					}
 				}
 			}
 		}

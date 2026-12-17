@@ -32,6 +32,10 @@ type Opts struct {
 	// HTTPClient overrides the HTTP client used for API and token requests.
 	// Defaults to the SDK client.
 	HTTPClient *http.Client
+	// DestinationPolicy optionally restricts API, OAuth, and redirect destinations.
+	DestinationPolicy *aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire field omission for drift-accurate decoding.
+	WithoutResponseDefaults bool
 }
 
 // String formats Opts with ClientSecret redacted.
@@ -64,25 +68,40 @@ type Client struct {
 // NewClient creates a canonical Enterprise DLP client.
 func NewClient(opts Opts) (*Client, error) {
 	endpoint := resolveDLPEndpoint(opts.Endpoint)
-	if err := internal.ValidateEndpoint(endpoint); err != nil {
+	if err := internal.ValidateEndpointWithPolicy(endpoint, opts.DestinationPolicy); err != nil {
 		return nil, err
 	}
 
 	cfg, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{
-		ClientID:          opts.ClientID,
-		ClientSecret:      opts.ClientSecret,
-		TsgID:             opts.TsgID,
-		BaseURL:           endpoint,
-		NumRetries:        opts.NumRetries,
-		TokenEndpoint:     opts.TokenEndpoint,
-		PrimaryEnvPrefix:  "PANW_DLP",
-		FallbackEnvPrefix: "PANW_MGMT",
-		HTTPClient:        opts.HTTPClient,
+		ClientID:                opts.ClientID,
+		ClientSecret:            opts.ClientSecret,
+		TsgID:                   opts.TsgID,
+		BaseURL:                 endpoint,
+		NumRetries:              opts.NumRetries,
+		TokenEndpoint:           opts.TokenEndpoint,
+		PrimaryEnvPrefix:        "PANW_DLP",
+		FallbackEnvPrefix:       "PANW_MGMT",
+		HTTPClient:              opts.HTTPClient,
+		DestinationPolicy:       opts.DestinationPolicy,
+		WithoutResponseDefaults: opts.WithoutResponseDefaults,
 	})
 	if err != nil {
 		return nil, err
 	}
 	return newClientFromConfig(cfg), nil
+}
+
+// ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+func (c *Client) ResponseDefaultsDisabled() bool {
+	return c.cfg != nil && c.cfg.WithoutResponseDefaults
+}
+
+// WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+// enabled while sharing the underlying OAuth token cache and HTTP client.
+func (c *Client) WithoutResponseDefaults() *Client {
+	cfgCopy := *c.cfg
+	cfgCopy.WithoutResponseDefaults = true
+	return newClientFromConfig(&cfgCopy)
 }
 
 func resolveDLPEndpoint(explicit string) string {

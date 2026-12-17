@@ -124,3 +124,28 @@ Use `agentguard.NewClient(agentguard.Opts{})` with both service base URLs in
 `DataEndpoint` and `MgmtEndpoint` explicitly. The preview has no URL defaults.
 Credentials use `PANW_AGENT_GUARD_*` with `PANW_MGMT_*` fallback; API endpoint
 overrides are service-specific. See [AgentGuard](../services/agentguard-api.md).
+
+## DestinationPolicy host allowlisting
+
+For defense-in-depth egress enforcement, pass `aisec.WithDestinationPolicy(...)` on
+`aisec.NewConfig` or set `Opts.DestinationPolicy` on any service client (`runtime`,
+`gateway`, `gateway.InferenceOpts`, `gateway.AccessPoliciesOpts`, `modelsecurity`,
+`redteam`, `agentguard`, `iam`, `dlp`).
+
+- `aisec.DefaultPANWDestinationPolicy()` restricts outbound API, OAuth token, and
+  redirect traffic to HTTPS under `*.paloaltonetworks.com` (rejecting lookalike
+  domains such as `evilpaloaltonetworks.com` and non-HTTPS URLs).
+- `aisec.NewOriginPolicy(endpoints...)` permits only exact normalized `scheme://host[:port]`
+  origins (with automatic loopback HTTP opt-in when loopback origins are supplied).
+- Disallowed endpoints fail closed before authentication or network I/O with
+  `aisec.UserRequestPayloadError` and `aisec.RemoteOutcomeNotSent`. Redirects to
+  disallowed targets are blocked before following, and cross-origin redirects to
+  allowed origins strip `Authorization`, `x-pan-token`, `x-portkey-api-key`, and
+  `x-tsg-id`.
+
+```go
+policy := aisec.DefaultPANWDestinationPolicy()
+client, err := runtime.NewClient(runtime.Opts{
+    DestinationPolicy: policy,
+})
+```

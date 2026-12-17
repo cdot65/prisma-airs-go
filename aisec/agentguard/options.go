@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/cdot65/prisma-airs-go/aisec"
 	"github.com/cdot65/prisma-airs-go/aisec/agentguard/schema"
 	"github.com/cdot65/prisma-airs-go/aisec/internal"
 )
@@ -14,14 +15,16 @@ import (
 // Endpoints resolve from options, then PANW_AGENT_GUARD_*_ENDPOINT; both are
 // required. Credentials fall back from PANW_AGENT_GUARD_* to PANW_MGMT_*.
 type Opts struct {
-	ClientID      string
-	ClientSecret  string
-	TsgID         string
-	DataEndpoint  string
-	MgmtEndpoint  string
-	TokenEndpoint string
-	NumRetries    int
-	HTTPClient    *http.Client
+	ClientID                string
+	ClientSecret            string
+	TsgID                   string
+	DataEndpoint            string
+	MgmtEndpoint            string
+	TokenEndpoint           string
+	NumRetries              int
+	HTTPClient              *http.Client
+	DestinationPolicy       *aisec.DestinationPolicy
+	WithoutResponseDefaults bool
 }
 
 // String formats Opts with ClientSecret redacted.

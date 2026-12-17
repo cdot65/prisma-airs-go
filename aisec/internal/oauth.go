@@ -37,19 +37,22 @@ type OAuthClientOpts struct {
 	TokenBufferMs int
 	// HTTPClient is used for token requests. Defaults to DefaultHTTPClient().
 	HTTPClient *http.Client
+	// DestinationPolicy optionally restricts token endpoint destinations and redirects.
+	DestinationPolicy *aisec.DestinationPolicy
 	// OnTokenRefresh runs outside the token lock after a successful refresh.
 	OnTokenRefresh func(TokenInfo)
 }
 
 // OAuthClient manages OAuth2 client_credentials tokens with caching and proactive refresh.
 type OAuthClient struct {
-	clientID       string
-	clientSecret   string
-	tsgID          string
-	tokenEndpoint  string
-	tokenBuffer    time.Duration
-	httpClient     *http.Client
-	onTokenRefresh func(TokenInfo)
+	clientID          string
+	clientSecret      string
+	tsgID             string
+	tokenEndpoint     string
+	tokenBuffer       time.Duration
+	httpClient        *http.Client
+	destinationPolicy *aisec.DestinationPolicy
+	onTokenRefresh    func(TokenInfo)
 
 	mu          sync.Mutex
 	accessToken string
@@ -98,19 +101,17 @@ func NewOAuthClient(opts OAuthClientOpts) *OAuthClient {
 		bufferMs = defaultTokenBufferMs
 	}
 
-	hc := opts.HTTPClient
-	if hc == nil {
-		hc = DefaultHTTPClient()
-	}
+	hc := ApplyDestinationPolicy(opts.HTTPClient, opts.DestinationPolicy)
 
 	return &OAuthClient{
-		httpClient:     hc,
-		onTokenRefresh: opts.OnTokenRefresh,
-		clientID:       opts.ClientID,
-		clientSecret:   opts.ClientSecret,
-		tsgID:          opts.TsgID,
-		tokenEndpoint:  endpoint,
-		tokenBuffer:    time.Duration(bufferMs) * time.Millisecond,
+		httpClient:        hc,
+		destinationPolicy: opts.DestinationPolicy,
+		onTokenRefresh:    opts.OnTokenRefresh,
+		clientID:          opts.ClientID,
+		clientSecret:      opts.ClientSecret,
+		tsgID:             opts.TsgID,
+		tokenEndpoint:     endpoint,
+		tokenBuffer:       time.Duration(bufferMs) * time.Millisecond,
 	}
 }
 
@@ -312,6 +313,12 @@ func (c *OAuthClient) fetchToken(ctx context.Context) (string, error) {
 	form := url.Values{
 		"grant_type": {"client_credentials"},
 		"scope":      {fmt.Sprintf("tsg_id:%s", c.tsgID)},
+	}
+
+	if c.destinationPolicy != nil {
+		if err := c.destinationPolicy.ValidateURL(c.tokenEndpoint); err != nil {
+			return "", err
+		}
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.tokenEndpoint, strings.NewReader(form.Encode()))

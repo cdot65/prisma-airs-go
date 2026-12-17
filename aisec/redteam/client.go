@@ -29,6 +29,10 @@ type Opts struct {
 	// HTTPClient overrides the HTTP client used for API and token requests
 	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
 	HTTPClient *http.Client
+	// DestinationPolicy optionally restricts API, Broker, OAuth, and redirect hosts.
+	DestinationPolicy *aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire field omission for drift-accurate decoding.
+	WithoutResponseDefaults bool
 }
 
 // String formats Opts with ClientSecret redacted.
@@ -75,32 +79,47 @@ func NewClient(opts Opts) (*Client, error) {
 	mgmtEndpoint := internal.ResolveEndpoint(opts.MgmtEndpoint, aisec.EnvRedTeamMgmtEndpoint, aisec.DefaultRedTeamMgmtEndpoint)
 
 	mgmtCfg, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{
-		ClientID:          opts.ClientID,
-		ClientSecret:      opts.ClientSecret,
-		TsgID:             opts.TsgID,
-		BaseURL:           mgmtEndpoint,
-		NumRetries:        opts.NumRetries,
-		TokenEndpoint:     opts.TokenEndpoint,
-		PrimaryEnvPrefix:  "PANW_RED_TEAM",
-		FallbackEnvPrefix: "PANW_MGMT",
-		HTTPClient:        opts.HTTPClient,
+		ClientID:                opts.ClientID,
+		ClientSecret:            opts.ClientSecret,
+		TsgID:                   opts.TsgID,
+		BaseURL:                 mgmtEndpoint,
+		NumRetries:              opts.NumRetries,
+		TokenEndpoint:           opts.TokenEndpoint,
+		PrimaryEnvPrefix:        "PANW_RED_TEAM",
+		FallbackEnvPrefix:       "PANW_MGMT",
+		HTTPClient:              opts.HTTPClient,
+		DestinationPolicy:       opts.DestinationPolicy,
+		WithoutResponseDefaults: opts.WithoutResponseDefaults,
 	})
 	if err != nil {
 		return nil, err
 	}
 	mgmtCfg.ErrorTransform = decodeWorkspaceScopeError
 
+	if opts.DestinationPolicy != nil {
+		if err := internal.ValidateEndpointWithPolicy(dataEndpoint, opts.DestinationPolicy); err != nil {
+			return nil, err
+		}
+	}
+
 	dataCfg := &internal.OAuthServiceConfig{
-		BaseURL:        dataEndpoint,
-		OAuth:          mgmtCfg.OAuth,
-		NumRetries:     mgmtCfg.NumRetries,
-		TsgID:          mgmtCfg.TsgID,
-		HTTPClient:     mgmtCfg.HTTPClient,
-		ErrorTransform: decodeWorkspaceScopeError,
+		BaseURL:                 dataEndpoint,
+		OAuth:                   mgmtCfg.OAuth,
+		NumRetries:              mgmtCfg.NumRetries,
+		TsgID:                   mgmtCfg.TsgID,
+		HTTPClient:              mgmtCfg.HTTPClient,
+		ErrorTransform:          decodeWorkspaceScopeError,
+		DestinationPolicy:       mgmtCfg.DestinationPolicy,
+		WithoutResponseDefaults: mgmtCfg.WithoutResponseDefaults,
 	}
 
 	brokerCfg := *dataCfg
 	brokerCfg.BaseURL = internal.ResolveEndpoint(opts.BrokerEndpoint, aisec.EnvRedTeamBrokerEndpoint, aisec.DefaultRedTeamBrokerEndpoint)
+	if opts.DestinationPolicy != nil {
+		if err := internal.ValidateEndpointWithPolicy(brokerCfg.BaseURL, opts.DestinationPolicy); err != nil {
+			return nil, err
+		}
+	}
 
 	base := &Client{
 		baseDataCfg:   dataCfg,
@@ -177,6 +196,28 @@ func (c *Client) WithWorkspace(workspaceID string) *Client {
 // sharing the underlying OAuth token cache and HTTP client without mutating the receiver.
 func (c *Client) WithoutWorkspace() *Client {
 	return c.derive("", nil)
+}
+
+// ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+func (c *Client) ResponseDefaultsDisabled() bool {
+	return c.baseMgmtCfg != nil && c.baseMgmtCfg.WithoutResponseDefaults
+}
+
+// WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+// enabled while sharing the underlying OAuth token cache, HTTP client, and workspace scope.
+func (c *Client) WithoutResponseDefaults() *Client {
+	dataCopy := *c.baseDataCfg
+	dataCopy.WithoutResponseDefaults = true
+	mgmtCopy := *c.baseMgmtCfg
+	mgmtCopy.WithoutResponseDefaults = true
+	brokerCopy := *c.baseBrokerCfg
+	brokerCopy.WithoutResponseDefaults = true
+	base := &Client{
+		baseDataCfg:   &dataCopy,
+		baseMgmtCfg:   &mgmtCopy,
+		baseBrokerCfg: &brokerCopy,
+	}
+	return base.derive(c.workspaceID, nil)
 }
 
 // --- Convenience methods ---

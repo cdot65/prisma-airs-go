@@ -373,11 +373,12 @@ control-plane endpoint and key; no default Portkey or SCM origin is assumed.
 
 ```go
 type AccessPoliciesOpts struct {
-	Endpoint	string
-	APIKey		string
-	Timeout		time.Duration
-	NumRetries	int
-	HTTPClient	*http.Client
+	Endpoint		string
+	APIKey			string
+	Timeout			time.Duration
+	NumRetries		int
+	HTTPClient		*http.Client
+	DestinationPolicy	*aisec.DestinationPolicy
 }
 ```
 
@@ -728,6 +729,14 @@ type Client struct {
 }
 ```
 
+### Client.ResponseDefaultsDisabled
+
+ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+
+```go
+func (c *Client) ResponseDefaultsDisabled() bool
+```
+
 ### Client.RuntimeInference
 
 RuntimeInference returns the configured inference client or a configuration error.
@@ -750,6 +759,15 @@ authenticating or dispatching any HTTP request.
 
 ```go
 func (c *Client) WithWorkspace(workspaceUUID string) *Client
+```
+
+### Client.WithoutResponseDefaults
+
+WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+enabled while sharing the underlying OAuth token cache, HTTP client, and workspace scope.
+
+```go
+func (c *Client) WithoutResponseDefaults() *Client
 ```
 
 ### Client.WithoutWorkspace
@@ -1752,6 +1770,7 @@ type InferenceOpts struct {
 	NumRetries		int
 	MaxEventBytes		int
 	HTTPClient		*http.Client
+	DestinationPolicy	*aisec.DestinationPolicy
 }
 ```
 
@@ -2199,8 +2218,10 @@ type Opts struct {
 	WorkspaceServiceEndpoint							string
 	// WorkspaceID optionally pins a default workspace UUID injected as the
 	// workspace_id query parameter on all 43 workspace-bound control-plane routes.
-	WorkspaceID	string
-	Inference	*InferenceOpts
+	WorkspaceID		string
+	Inference		*InferenceOpts
+	DestinationPolicy	*aisec.DestinationPolicy
+	WithoutResponseDefaults	bool
 }
 ```
 
