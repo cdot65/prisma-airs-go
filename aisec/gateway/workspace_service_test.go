@@ -610,3 +610,95 @@ func TestWorkspaceServiceProvision_FailureRecoveryMatrix(t *testing.T) {
 }
 
 func intPtr(v int) *int { return &v }
+
+func TestWorkspaceServiceProvision_PreflightAndEdgeCases(t *testing.T) {
+	// Reject insecure non-loopback WorkspaceServiceEndpoint
+	_, err := NewClient(Opts{
+		ClientID:                 "id",
+		ClientSecret:             "secret",
+		TsgID:                    "1880179153",
+		WorkspaceServiceEndpoint: "http://example.com/airs/workspace/v1",
+	})
+	var sdkErr *aisec.AISecSDKError
+	if !errors.As(err, &sdkErr) || sdkErr.ErrorType != aisec.UserRequestPayloadError {
+		t.Fatalf("expected UserRequestPayloadError for insecure endpoint, got %v", err)
+	}
+
+	// Preflight validation happens before any OAuth call
+	offline, err := NewClient(Opts{
+		ClientID:                 "id",
+		ClientSecret:             "secret",
+		TsgID:                    "1880179153",
+		WorkspaceServiceEndpoint: "http://127.0.0.1:1/ws",
+		IAMEndpoint:              "http://127.0.0.1:1/iam",
+		TokenEndpoint:            "http://127.0.0.1:1/token",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	assertPayload := func(label string, err error) {
+		t.Helper()
+		var e *aisec.AISecSDKError
+		if !errors.As(err, &e) || e.ErrorType != aisec.UserRequestPayloadError {
+			t.Errorf("%s: got %v, want UserRequestPayloadError", label, err)
+		}
+	}
+	_, err = offline.WorkspaceService.Provision(ctx, WorkspaceServiceProvisionRequest{Name: ""}, WorkspaceServiceProvisionOptions{})
+	assertPayload("empty name", err)
+	_, err = offline.WorkspaceService.Provision(ctx, WorkspaceServiceProvisionRequest{Name: "ws"}, WorkspaceServiceProvisionOptions{ExistingScope: true})
+	assertPayload("existing scope without name", err)
+	_, err = offline.WorkspaceService.Provision(ctx, WorkspaceServiceProvisionRequest{Name: "ws", ScopeName: "bad:id"}, WorkspaceServiceProvisionOptions{})
+	assertPayload("composite scope name", err)
+	_, err = offline.WorkspaceService.Provision(ctx, WorkspaceServiceProvisionRequest{
+		Name:            "ws",
+		ScopeName:       "ws_ok",
+		RoleAssignments: []WorkspaceScopeRoleAssignment{{Principal: "  ", Role: "superuser"}},
+	}, WorkspaceServiceProvisionOptions{})
+	assertPayload("blank role assignment principal", err)
+	_, err = offline.WorkspaceService.Provision(ctx, WorkspaceServiceProvisionRequest{
+		Name:            "ws",
+		ScopeName:       "ws_ok",
+		RoleAssignments: []WorkspaceScopeRoleAssignment{{Principal: "sa@example.com", Role: "bad\nrole"}},
+	}, WorkspaceServiceProvisionOptions{})
+	assertPayload("control char role", err)
+
+	// Create omits description when unset and rejects non-UUID workspace response
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			_, _ = io.WriteString(w, `{"access_token":"t","expires_in":3600}`)
+			return
+		}
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if _, hasDesc := body["description"]; hasDesc {
+			t.Errorf("unset Description should be omitted on Create, got %#v", body)
+		}
+		_, _ = io.WriteString(w, `{"id":"not-a-uuid","name":"ws","description":null,"scope_name":"ws_ok","is_default":false,"status":"active","tsg_id":"1880179153","created_at":"now","updated_at":null,"created_by":"sa"}`)
+	}))
+	defer server.Close()
+	client, err := NewClient(Opts{
+		ClientID:                 "id",
+		ClientSecret:             "secret",
+		TsgID:                    "1880179153",
+		WorkspaceServiceEndpoint: server.URL,
+		TokenEndpoint:            server.URL + "/token",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.WorkspaceService.Create(ctx, WorkspaceServiceCreateRequest{Name: "ws", ScopeName: "ws_ok"})
+	if !errors.As(err, &sdkErr) || sdkErr.ErrorType != aisec.AISecSDKInternalError {
+		t.Fatalf("expected AISecSDKInternalError for non-UUID id response, got %v", err)
+	}
+
+	// Verify WorkspaceServiceProvisionError.Error() string formatting
+	pe := &WorkspaceServiceProvisionError{
+		Stage:  WorkspaceProvisionStageScopeBind,
+		Result: &WorkspaceServiceProvisionResult{ScopeName: "ws_demo"},
+		Cause:  aisec.NewAISecSDKError("denied", aisec.ClientSideError),
+	}
+	if !strings.Contains(pe.Error(), "scope_bind") || !strings.Contains(pe.Error(), "ws_demo") {
+		t.Fatalf("unexpected Error() string: %q", pe.Error())
+	}
+}
