@@ -162,3 +162,47 @@ if errors.As(err, &sdkErr) {
     // handle SDK-specific error
 }
 ```
+
+## Structured Diagnostics, Problem Details, and Secret Redaction
+
+### Value-Free `ValidationDiagnostic`
+
+Contract and schema validation errors wrap `*aisec.ValidationDiagnostic` so callers
+can inspect `Stage` (`"request"` or `"response"`), `Path` (JSON path such as
+`$.messages[1]`), `Reason` (`"required"`, `"wrong_type"`, `"unexpected_field"`,
+`"constraint"`, `"invalid_json"`), `ExpectedKind`, and `ReceivedKind` via `errors.As`
+without ever embedding raw caller or server payload values:
+
+```go
+var diag *aisec.ValidationDiagnostic
+if errors.As(err, &diag) {
+    log.Printf("contract failure [%s] at %s: %s (expected=%s got=%s)",
+        diag.Stage, diag.Path, diag.Reason, diag.ExpectedKind, diag.ReceivedKind)
+}
+```
+
+### Rich HTTP Metadata and Non-JSON Sanitization
+
+HTTP failures on `*aisec.AISecSDKError` also carry:
+
+- `ProblemDetails` (`*aisec.ProblemDetails`): structured RFC 7807 / SCM JSON error
+  fields (`Type`, `Title`, `Detail`, `Status`, `Instance`, `Code`, `Errors`) when
+  returned by the server.
+- `RequestID` (`string`): correlation ID extracted from `X-Request-Id`,
+  `X-Correlation-Id`, `X-Trace-Id`, or `Request-Id`.
+- `RetryAfter` (`*time.Duration`): server-requested delay parsed from the
+  `Retry-After` header (delta-seconds or HTTP-date) or JSON `retry_after` body.
+
+Non-JSON HTTP error responses (such as HTML proxy error pages or plain-text stack
+traces) are never copied verbatim into `AISecSDKError.Message`; the SDK reports a
+sanitized status and content-type summary instead.
+
+### Redacted Formatting on Credentials and Secret-Bearing Structs
+
+`aisec.Config`, internal OAuth configuration structs, all service `Opts` structs
+(`runtime`, `gateway`, `gateway.InferenceOpts`, `gateway.AccessPoliciesOpts`,
+`modelsecurity`, `redteam`, `agentguard`, `iam`, `dlp`), and secret-bearing response
+types (`runtime.ApiKey`, `runtime.OAuthToken`, `runtime.APIKeyDPInfo`,
+`modelsecurity.PyPIAuthResponse`, `redteam.RegistryCredentials`) implement
+`fmt.Stringer` and `fmt.GoStringer` to replace secrets, keys, and tokens with
+`[REDACTED]` when formatted with `%v`, `%+v`, or `%#v`.

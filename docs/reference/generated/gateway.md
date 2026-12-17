@@ -365,6 +365,38 @@ HTTP 409 conflicts are returned unchanged without fetching or merging.
 func (c *AccessPoliciesClient) Update(ctx context.Context, id string, body UpdateAccessPolicy) (map[string]any, error)
 ```
 
+## AccessPoliciesOpts
+
+AccessPoliciesOpts configures a standalone key-authenticated experimental Portkey
+access-policies client (`x-portkey-api-key`). Callers must supply an explicit
+control-plane endpoint and key; no default Portkey or SCM origin is assumed.
+
+```go
+type AccessPoliciesOpts struct {
+	Endpoint	string
+	APIKey		string
+	Timeout		time.Duration
+	NumRetries	int
+	HTTPClient	*http.Client
+}
+```
+
+### AccessPoliciesOpts.GoString
+
+GoString implements fmt.GoStringer with APIKey redacted.
+
+```go
+func (o AccessPoliciesOpts) GoString() string
+```
+
+### AccessPoliciesOpts.String
+
+String formats AccessPoliciesOpts with APIKey redacted.
+
+```go
+func (o AccessPoliciesOpts) String() string
+```
+
 ## AccessPolicy
 
 AccessPolicy is an experimental Portkey access policy returned by GET /policies/access/{id}.
@@ -1708,6 +1740,37 @@ UpdateFeedback calls PUT /feedback/{id} using the explicitly configured runtime 
 func (c *InferenceClient) UpdateFeedback(ctx context.Context, id string, body parity.GatewayInferenceInputFeedbackUpdateRequest, opts InferenceRequestOptions) (*parity.GatewayInferenceFeedbackResponse, error)
 ```
 
+## InferenceOpts
+
+InferenceOpts configures a caller-selected runtime endpoint and key, separate from SCM OAuth.
+Retries default to zero because replay can repeat billable generation.
+
+```go
+type InferenceOpts struct {
+	Endpoint, APIKey	string
+	Timeout			time.Duration
+	NumRetries		int
+	MaxEventBytes		int
+	HTTPClient		*http.Client
+}
+```
+
+### InferenceOpts.GoString
+
+GoString implements fmt.GoStringer with APIKey redacted.
+
+```go
+func (o InferenceOpts) GoString() string
+```
+
+### InferenceOpts.String
+
+String formats InferenceOpts with APIKey redacted.
+
+```go
+func (o InferenceOpts) String() string
+```
+
 ## IntegrationsClient
 
 IntegrationsClient manages Integrations resources.
@@ -2121,6 +2184,40 @@ Get reads provider/model rates and unevaluated expressions without altering curr
 
 ```go
 func (c *ModelPricingClient) Get(ctx context.Context, provider, model string) (*parity.GatewayModelPricingConfig, error)
+```
+
+## Opts
+
+Opts configures Gateway management, Workspace Service, and IAM access with shared SCM OAuth.
+
+```go
+type Opts struct {
+	ClientID, ClientSecret, TsgID, DataEndpoint, AdminEndpoint, TokenEndpoint	string
+	NumRetries									int
+	HTTPClient									*http.Client
+	IAMEndpoint									string
+	WorkspaceServiceEndpoint							string
+	// WorkspaceID optionally pins a default workspace UUID injected as the
+	// workspace_id query parameter on all 43 workspace-bound control-plane routes.
+	WorkspaceID	string
+	Inference	*InferenceOpts
+}
+```
+
+### Opts.GoString
+
+GoString implements fmt.GoStringer with secrets redacted.
+
+```go
+func (o Opts) GoString() string
+```
+
+### Opts.String
+
+String formats Opts with ClientSecret and nested Inference APIKey redacted.
+
+```go
+func (o Opts) String() string
 ```
 
 ## OrgGuardrailsClient

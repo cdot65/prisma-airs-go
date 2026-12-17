@@ -575,6 +575,68 @@ ListVersions calls the current Models API contract.
 func (c *ModelsClient) ListVersions(ctx context.Context, uuid string, opts ModelVersionListOpts) (*schema.ModelVersionList, error)
 ```
 
+## Opts
+
+Opts are options for creating a ModelSecurityClient.
+
+```go
+type Opts struct {
+	ClientID	string
+	ClientSecret	string
+	TsgID		string
+	DataEndpoint	string
+	MgmtEndpoint	string
+	TokenEndpoint	string
+	NumRetries	int
+	// HTTPClient overrides the HTTP client used for API and token requests
+	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
+	HTTPClient	*http.Client
+}
+```
+
+### Opts.GoString
+
+GoString implements fmt.GoStringer with ClientSecret redacted.
+
+```go
+func (o Opts) GoString() string
+```
+
+### Opts.String
+
+String formats Opts with ClientSecret redacted.
+
+```go
+func (o Opts) String() string
+```
+
+## PyPIAuthResponse
+
+PyPIAuthResponse is the PyPI authentication response.
+
+```go
+type PyPIAuthResponse struct {
+	URL		string	`json:"url"`
+	ExpiresAt	string	`json:"expires_at"`
+}
+```
+
+### PyPIAuthResponse.GoString
+
+GoString implements fmt.GoStringer with URL redacted.
+
+```go
+func (r PyPIAuthResponse) GoString() string
+```
+
+### PyPIAuthResponse.String
+
+String formats PyPIAuthResponse with its credential-bearing URL redacted.
+
+```go
+func (r PyPIAuthResponse) String() string
+```
+
 ## ScansClient
 
 ScansClient provides model security scan operations via the data plane.

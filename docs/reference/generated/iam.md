@@ -321,6 +321,39 @@ String returns the wire string representation of the resource type.
 func (t IAMScopeResourceType) String() string
 ```
 
+## Opts
+
+Opts configures the canonical SCM IAM client.
+Credentials resolve from Opts, then PANW_IAM_*, then PANW_MGMT_*.
+
+```go
+type Opts struct {
+	ClientID	string
+	ClientSecret	string
+	TsgID		string
+	Endpoint	string
+	TokenEndpoint	string
+	NumRetries	int
+	HTTPClient	*http.Client
+}
+```
+
+### Opts.GoString
+
+GoString implements fmt.GoStringer with ClientSecret redacted.
+
+```go
+func (o Opts) GoString() string
+```
+
+### Opts.String
+
+String formats Opts with ClientSecret redacted.
+
+```go
+func (o Opts) String() string
+```
+
 ## ScopesClient
 
 ScopesClient manages SCM IAM scopes (/iam/v1/scopes).

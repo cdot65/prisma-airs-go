@@ -1,6 +1,7 @@
 package aisec
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -86,5 +87,30 @@ func TestConfig_WithHTTPClient(t *testing.T) {
 	hc := &http.Client{Timeout: 3 * time.Second}
 	if got := NewConfig(WithHTTPClient(hc)).HTTPClient(); got != hc {
 		t.Errorf("HTTPClient() = %v, want the injected client", got)
+	}
+}
+
+func TestConfig_RedactedFormatting(t *testing.T) {
+	const canary = "CANARY_SECRET_999"
+	cfg := NewConfig(
+		WithAPIKey(canary+"-key"),
+		WithAPIToken(canary+"-token"),
+		WithEndpoint("https://api.example.com"),
+	)
+	for _, formatted := range []string{
+		fmt.Sprintf("%v", cfg),
+		fmt.Sprintf("%+v", cfg),
+		fmt.Sprintf("%#v", cfg),
+		fmt.Sprintf("%v", *cfg),
+		fmt.Sprintf("%#v", *cfg),
+		cfg.String(),
+		cfg.GoString(),
+	} {
+		if strings.Contains(formatted, canary) {
+			t.Errorf("Config formatting leaked secret: %s", formatted)
+		}
+		if !strings.Contains(formatted, "[REDACTED]") {
+			t.Errorf("Config formatting missing [REDACTED]: %s", formatted)
+		}
 	}
 }

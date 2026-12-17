@@ -66,6 +66,27 @@ type tokenFetch struct {
 	err   error
 }
 
+// String formats OAuthClientOpts with ClientSecret redacted.
+func (o OAuthClientOpts) String() string {
+	return fmt.Sprintf("internal.OAuthClientOpts{ClientID:%q, ClientSecret:%q, TsgID:%q, TokenEndpoint:%q, TokenBufferMs:%d}",
+		o.ClientID, RedactSecret(o.ClientSecret), o.TsgID, o.TokenEndpoint, o.TokenBufferMs)
+}
+
+// GoString implements fmt.GoStringer with ClientSecret redacted.
+func (o OAuthClientOpts) GoString() string { return o.String() }
+
+// String formats OAuthClient with ClientSecret and cached accessToken redacted.
+func (c *OAuthClient) String() string {
+	if c == nil {
+		return "<nil>"
+	}
+	return fmt.Sprintf("internal.OAuthClient{ClientID:%q, ClientSecret:%q, TsgID:%q, TokenEndpoint:%q, AccessToken:%q}",
+		c.clientID, RedactSecret(c.clientSecret), c.tsgID, c.tokenEndpoint, "[REDACTED]")
+}
+
+// GoString implements fmt.GoStringer with secrets redacted.
+func (c *OAuthClient) GoString() string { return c.String() }
+
 // NewOAuthClient creates a new OAuth2 client.
 func NewOAuthClient(opts OAuthClientOpts) *OAuthClient {
 	endpoint := opts.TokenEndpoint
@@ -327,7 +348,13 @@ func (c *OAuthClient) fetchToken(ctx context.Context) (string, error) {
 				msg = errStr
 			}
 		}
-		return "", aisec.NewHTTPError(msg, aisec.OAuthError, resp.StatusCode)
+		httpErr := aisec.NewHTTPError(msg, aisec.OAuthError, resp.StatusCode)
+		httpErr.ProblemDetails = ParseProblemDetails(body, resp.StatusCode)
+		httpErr.RequestID = ExtractRequestID(resp.Header)
+		if d, ok := ExtractRetryAfter(resp.Header, body, time.Now()); ok {
+			httpErr.RetryAfter = &d
+		}
+		return "", httpErr
 	}
 
 	var tokenResp oauthTokenResponse

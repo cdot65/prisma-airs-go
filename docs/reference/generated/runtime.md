@@ -135,6 +135,34 @@ NewScanner creates a new Scanner with the given configuration.
 func NewScanner(cfg *aisec.Config) *Scanner
 ```
 
+## APIKeyDPInfo
+
+APIKeyDPInfo holds API key + deployment profile info within a customer app.
+
+```go
+type APIKeyDPInfo struct {
+	ApiKeyName	string	`json:"api_key_name"`
+	DpName		string	`json:"dp_name"`
+	AuthCode	string	`json:"auth_code"`
+}
+```
+
+### APIKeyDPInfo.GoString
+
+GoString implements fmt.GoStringer with AuthCode redacted.
+
+```go
+func (i APIKeyDPInfo) GoString() string
+```
+
+### APIKeyDPInfo.String
+
+String formats APIKeyDPInfo with AuthCode redacted.
+
+```go
+func (i APIKeyDPInfo) String() string
+```
+
 ## AgentProtectionConfig
 
 AgentProtectionConfig holds agent protection configuration.
@@ -237,6 +265,56 @@ func (v AiSecurityProfileConfig) MarshalJSON() ([]byte, error)
 
 ```go
 func (v *AiSecurityProfileConfig) UnmarshalJSON(data []byte) error
+```
+
+## ApiKey
+
+ApiKey represents an API key with all spec-defined fields.
+
+```go
+type ApiKey struct {
+	ApiKeyID		string	`json:"api_key_id,omitempty"`
+	ApiKeyLast8		string	`json:"api_key_last8,omitempty"`
+	ApiKeyName		string	`json:"api_key_name,omitempty"`
+	AuthCode		string	`json:"auth_code,omitempty"`
+	CspID			string	`json:"csp_id,omitempty"`
+	TsgID			string	`json:"tsg_id,omitempty"`
+	Expiration		string	`json:"expiration,omitempty"`
+	Revoked			bool	`json:"revoked"`
+	RevokeReason		string	`json:"revoke_reason,omitempty"`
+	CustApp			string	`json:"cust_app,omitempty"`
+	CustEnv			string	`json:"cust_env,omitempty"`
+	CustAIAgentFramework	string	`json:"cust_ai_agent_framework,omitempty"`
+	CustCloudProvider	string	`json:"cust_cloud_provider,omitempty"`
+	CreatedBy		string	`json:"created_by,omitempty"`
+	UpdatedBy		string	`json:"updated_by,omitempty"`
+	LastModifiedTS		string	`json:"last_modified_ts,omitempty"`
+	RotationTimeInterval	int32	`json:"rotation_time_interval,omitempty"`
+	RotationTimeUnit	string	`json:"rotation_time_unit,omitempty"`
+	DpName			string	`json:"dp_name,omitempty"`
+	Status			string	`json:"status,omitempty"`
+	ApiKey			string	`json:"api_key,omitempty"`
+	LicExpiration		string	`json:"lic_expiration,omitempty"`
+	AvgTextRecords		int32	`json:"avg_text_records,omitempty"`
+	CreationTS		string	`json:"creation_ts,omitempty"`
+	CustomerAppID		string	`json:"customer_appId,omitempty"`
+}
+```
+
+### ApiKey.GoString
+
+GoString implements fmt.GoStringer with secret fields redacted.
+
+```go
+func (k ApiKey) GoString() string
+```
+
+### ApiKey.String
+
+String formats ApiKey with ApiKey and AuthCode redacted.
+
+```go
+func (k ApiKey) String() string
 ```
 
 ## ApiKeysClient
@@ -1805,6 +1883,77 @@ InvalidateTokenForApp invalidates the supplied application token using its clien
 
 ```go
 func (c *OAuthManagementClient) InvalidateTokenForApp(ctx context.Context, token string, body OAuthTokenRequest) (string, error)
+```
+
+## OAuthToken
+
+OAuthToken represents an OAuth token from the management API.
+
+```go
+type OAuthToken struct {
+	AccessToken	string	`json:"access_token,omitempty"`
+	TokenType	string	`json:"token_type,omitempty"`
+	ExpiresIn	string	`json:"expires_in,omitempty"`
+	IssuedAt	string	`json:"issued_at,omitempty"`
+	ClientID	string	`json:"client_id,omitempty"`
+	Status		string	`json:"status,omitempty"`
+}
+```
+
+### OAuthToken.GoString
+
+GoString implements fmt.GoStringer with AccessToken redacted.
+
+```go
+func (t OAuthToken) GoString() string
+```
+
+### OAuthToken.String
+
+String formats OAuthToken with AccessToken redacted.
+
+```go
+func (t OAuthToken) String() string
+```
+
+## Opts
+
+Opts are options for creating a ManagementClient.
+
+```go
+type Opts struct {
+	ClientID		string
+	ClientSecret		string
+	TsgID			string
+	APIEndpoint		string
+	TokenEndpoint		string
+	DashboardEndpoint	string
+	DLPEndpoint		string
+	// WorkspaceID sets the x-workspace-id header on workspace-scoped Runtime management
+	// sub-clients (Profiles, Topics, ApiKeys, CustomerApps, ScanLogs, ExceptionPatterns).
+	// When omitted, requests default to aisec.DefaultWorkspaceID ("workspace_default").
+	WorkspaceID	string
+	NumRetries	int
+	// HTTPClient overrides the HTTP client used for API and token requests
+	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
+	HTTPClient	*http.Client
+}
+```
+
+### Opts.GoString
+
+GoString implements fmt.GoStringer with ClientSecret redacted.
+
+```go
+func (o Opts) GoString() string
+```
+
+### Opts.String
+
+String formats Opts with ClientSecret redacted.
+
+```go
+func (o Opts) String() string
 ```
 
 ## ProfileJSON

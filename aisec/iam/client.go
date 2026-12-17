@@ -1,6 +1,7 @@
 package iam
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/cdot65/prisma-airs-go/aisec"
@@ -24,6 +25,15 @@ type Opts struct {
 	NumRetries    int
 	HTTPClient    *http.Client
 }
+
+// String formats Opts with ClientSecret redacted.
+func (o Opts) String() string {
+	return fmt.Sprintf("iam.Opts{ClientID:%q, ClientSecret:%q, TsgID:%q, Endpoint:%q, TokenEndpoint:%q, NumRetries:%d}",
+		o.ClientID, internal.RedactSecret(o.ClientSecret), o.TsgID, o.Endpoint, o.TokenEndpoint, o.NumRetries)
+}
+
+// GoString implements fmt.GoStringer with ClientSecret redacted.
+func (o Opts) GoString() string { return o.String() }
 
 // Client exposes SCM IAM Scopes and AccessPolicies operations sharing a single OAuth token cache.
 type Client struct {

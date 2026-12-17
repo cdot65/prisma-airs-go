@@ -1,5 +1,11 @@
 package runtime
 
+import (
+	"fmt"
+
+	"github.com/cdot65/prisma-airs-go/aisec/internal"
+)
+
 import "encoding/json"
 
 // ListOpts are common pagination options.
@@ -372,6 +378,15 @@ type ApiKey struct {
 	CustomerAppID        string `json:"customer_appId,omitempty"`
 }
 
+// String formats ApiKey with ApiKey and AuthCode redacted.
+func (k ApiKey) String() string {
+	return fmt.Sprintf("runtime.ApiKey{ApiKeyID:%q, ApiKeyName:%q, ApiKeyLast8:%q, Status:%q, Revoked:%t, ApiKey:%q, AuthCode:%q}",
+		k.ApiKeyID, k.ApiKeyName, k.ApiKeyLast8, k.Status, k.Revoked, internal.RedactSecret(k.ApiKey), internal.RedactSecret(k.AuthCode))
+}
+
+// GoString implements fmt.GoStringer with secret fields redacted.
+func (k ApiKey) GoString() string { return k.String() }
+
 // ApiKeyListResponse is the list response for API keys.
 type ApiKeyListResponse struct {
 	Items      []ApiKey `json:"api_keys"`
@@ -609,6 +624,15 @@ type OAuthToken struct {
 	Status      string `json:"status,omitempty"`
 }
 
+// String formats OAuthToken with AccessToken redacted.
+func (t OAuthToken) String() string {
+	return fmt.Sprintf("runtime.OAuthToken{ClientID:%q, TokenType:%q, ExpiresIn:%q, Status:%q, AccessToken:%q}",
+		t.ClientID, t.TokenType, t.ExpiresIn, t.Status, internal.RedactSecret(t.AccessToken))
+}
+
+// GoString implements fmt.GoStringer with AccessToken redacted.
+func (t OAuthToken) GoString() string { return t.String() }
+
 // DeleteConflictResponse is the 409 conflict response when deleting a profile/topic in use.
 type DeleteConflictResponse struct {
 	Message string            `json:"message,omitempty"`
@@ -621,6 +645,15 @@ type APIKeyDPInfo struct {
 	DpName     string `json:"dp_name"`
 	AuthCode   string `json:"auth_code"`
 }
+
+// String formats APIKeyDPInfo with AuthCode redacted.
+func (i APIKeyDPInfo) String() string {
+	return fmt.Sprintf("runtime.APIKeyDPInfo{ApiKeyName:%q, DpName:%q, AuthCode:%q}",
+		i.ApiKeyName, i.DpName, internal.RedactSecret(i.AuthCode))
+}
+
+// GoString implements fmt.GoStringer with AuthCode redacted.
+func (i APIKeyDPInfo) GoString() string { return i.String() }
 
 // InvalidateTokenResponse is the response from invalidating a token.
 type InvalidateTokenResponse struct {

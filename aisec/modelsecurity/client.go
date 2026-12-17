@@ -25,6 +25,15 @@ type Opts struct {
 	HTTPClient *http.Client
 }
 
+// String formats Opts with ClientSecret redacted.
+func (o Opts) String() string {
+	return fmt.Sprintf("modelsecurity.Opts{ClientID:%q, ClientSecret:%q, TsgID:%q, DataEndpoint:%q, MgmtEndpoint:%q, TokenEndpoint:%q, NumRetries:%d}",
+		o.ClientID, internal.RedactSecret(o.ClientSecret), o.TsgID, o.DataEndpoint, o.MgmtEndpoint, o.TokenEndpoint, o.NumRetries)
+}
+
+// GoString implements fmt.GoStringer with ClientSecret redacted.
+func (o Opts) GoString() string { return o.String() }
+
 // Client is the Model Security API client with dual-endpoint routing.
 type Client struct {
 	Scans             *ScansClient

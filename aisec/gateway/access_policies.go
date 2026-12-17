@@ -620,6 +620,15 @@ type AccessPoliciesOpts struct {
 	HTTPClient *http.Client
 }
 
+// String formats AccessPoliciesOpts with APIKey redacted.
+func (o AccessPoliciesOpts) String() string {
+	return fmt.Sprintf("gateway.AccessPoliciesOpts{Endpoint:%q, APIKey:%q, Timeout:%s, NumRetries:%d}",
+		o.Endpoint, internal.RedactSecret(o.APIKey), o.Timeout, o.NumRetries)
+}
+
+// GoString implements fmt.GoStringer with APIKey redacted.
+func (o AccessPoliciesOpts) GoString() string { return o.String() }
+
 type accessPoliciesKeyTransport struct {
 	baseURL    string
 	apiKey     string

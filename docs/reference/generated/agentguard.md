@@ -62,6 +62,41 @@ Update calls PUT /v1/instances/{tenant_id}.
 func (c *InstancesClient) Update(ctx context.Context, tenantID string, req schema.InstanceCreateModel) (*schema.InstanceResponseModel, error)
 ```
 
+## Opts
+
+Opts configures SCM OAuth and the two AgentGuard service endpoints.
+Endpoints resolve from options, then PANW_AGENT_GUARD_*_ENDPOINT; both are
+required. Credentials fall back from PANW_AGENT_GUARD_* to PANW_MGMT_*.
+
+```go
+type Opts struct {
+	ClientID	string
+	ClientSecret	string
+	TsgID		string
+	DataEndpoint	string
+	MgmtEndpoint	string
+	TokenEndpoint	string
+	NumRetries	int
+	HTTPClient	*http.Client
+}
+```
+
+### Opts.GoString
+
+GoString implements fmt.GoStringer with ClientSecret redacted.
+
+```go
+func (o Opts) GoString() string
+```
+
+### Opts.String
+
+String formats Opts with ClientSecret redacted.
+
+```go
+func (o Opts) String() string
+```
+
 ## RuleInstancesClient
 
 RuleInstancesClient lists and atomically updates rule configuration.
@@ -291,25 +326,6 @@ default limits: scans/rules 10, overrides 50, findings/attack chains 500.
 type ListOpts struct {
 	Limit	int
 	Skip	int
-}
-```
-
-### Opts
-
-Opts configures SCM OAuth and the two AgentGuard service endpoints.
-Endpoints resolve from options, then PANW_AGENT_GUARD_*_ENDPOINT; both are
-required. Credentials fall back from PANW_AGENT_GUARD_* to PANW_MGMT_*.
-
-```go
-type Opts struct {
-	ClientID	string
-	ClientSecret	string
-	TsgID		string
-	DataEndpoint	string
-	MgmtEndpoint	string
-	TokenEndpoint	string
-	NumRetries	int
-	HTTPClient	*http.Client
 }
 ```
 

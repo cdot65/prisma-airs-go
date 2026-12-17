@@ -30,6 +30,15 @@ type Opts struct {
 	HTTPClient *http.Client
 }
 
+// String formats Opts with ClientSecret redacted.
+func (o Opts) String() string {
+	return fmt.Sprintf("runtime.Opts{ClientID:%q, ClientSecret:%q, TsgID:%q, APIEndpoint:%q, TokenEndpoint:%q, DashboardEndpoint:%q, DLPEndpoint:%q, WorkspaceID:%q, NumRetries:%d}",
+		o.ClientID, internal.RedactSecret(o.ClientSecret), o.TsgID, o.APIEndpoint, o.TokenEndpoint, o.DashboardEndpoint, o.DLPEndpoint, o.WorkspaceID, o.NumRetries)
+}
+
+// GoString implements fmt.GoStringer with ClientSecret redacted.
+func (o Opts) GoString() string { return o.String() }
+
 // Client is the Management API client.
 type Client struct {
 	Profiles           *ProfilesClient

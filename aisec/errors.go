@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 )
 
 // ErrorType classifies SDK errors by origin.
@@ -94,6 +96,71 @@ func classifyHTTPOutcome(errorType ErrorType, statusCode int) RemoteOutcome {
 	return RemoteOutcomeUnknown
 }
 
+// ValidationDiagnostic describes a schema or payload contract failure without
+// embedding raw caller-supplied or server-returned values.
+type ValidationDiagnostic struct {
+	Stage        string
+	Path         string
+	Reason       string
+	ExpectedKind string
+	ReceivedKind string
+}
+
+// Error implements the error interface using strictly value-free metadata.
+func (d *ValidationDiagnostic) Error() string {
+	if d == nil {
+		return "validation failed"
+	}
+	var b strings.Builder
+	b.WriteString("validation failed")
+	if d.Stage != "" {
+		b.WriteString(" [")
+		b.WriteString(d.Stage)
+		b.WriteString("]")
+	}
+	if d.Path != "" {
+		b.WriteString(" at ")
+		b.WriteString(d.Path)
+	}
+	if d.Reason != "" {
+		b.WriteString(": ")
+		b.WriteString(d.Reason)
+	}
+	if d.ExpectedKind != "" || d.ReceivedKind != "" {
+		b.WriteString(" (")
+		if d.ExpectedKind != "" {
+			b.WriteString("expected ")
+			b.WriteString(d.ExpectedKind)
+		}
+		if d.ReceivedKind != "" {
+			if d.ExpectedKind != "" {
+				b.WriteString(", ")
+			}
+			b.WriteString("got ")
+			b.WriteString(d.ReceivedKind)
+		}
+		b.WriteString(")")
+	}
+	return b.String()
+}
+
+// ProblemFieldError describes a structured field-level issue inside ProblemDetails.
+type ProblemFieldError struct {
+	Property string `json:"property,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+
+// ProblemDetails captures structured RFC 7807 / SCM JSON error envelope metadata.
+type ProblemDetails struct {
+	Type     string              `json:"type,omitempty"`
+	Title    string              `json:"title,omitempty"`
+	Detail   string              `json:"detail,omitempty"`
+	Status   int                 `json:"status,omitempty"`
+	Instance string              `json:"instance,omitempty"`
+	Code     string              `json:"code,omitempty"`
+	Errors   []ProblemFieldError `json:"errors,omitempty"`
+}
+
 // AISecSDKError is the base error type for all SDK errors.
 type AISecSDKError struct {
 	ErrorType ErrorType
@@ -109,7 +176,16 @@ type AISecSDKError struct {
 	// RemoteOutcome classifies whether the remote operation was not sent,
 	// explicitly rejected before side effects, or left in an unknown state.
 	RemoteOutcome RemoteOutcome
-	hasType       bool // distinguishes zero-value ErrorType from explicitly set
+	// ProblemDetails holds structured RFC 7807 / SCM error envelope fields when
+	// the server returned a matching JSON error response.
+	ProblemDetails *ProblemDetails
+	// RequestID holds the correlation identifier extracted from standard response
+	// headers (x-request-id, x-correlation-id, x-trace-id, or request-id).
+	RequestID string
+	// RetryAfter holds the server-supplied retry delay parsed from the Retry-After
+	// header or structured JSON error body, when present.
+	RetryAfter *time.Duration
+	hasType    bool // distinguishes zero-value ErrorType from explicitly set
 }
 
 // WithRemoteOutcome sets RemoteOutcome on the error and returns it for chaining.

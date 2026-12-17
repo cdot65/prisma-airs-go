@@ -34,6 +34,15 @@ type Opts struct {
 	HTTPClient *http.Client
 }
 
+// String formats Opts with ClientSecret redacted.
+func (o Opts) String() string {
+	return fmt.Sprintf("dlp.Opts{ClientID:%q, ClientSecret:%q, TsgID:%q, Endpoint:%q, TokenEndpoint:%q, NumRetries:%d}",
+		o.ClientID, internal.RedactSecret(o.ClientSecret), o.TsgID, o.Endpoint, o.TokenEndpoint, o.NumRetries)
+}
+
+// GoString implements fmt.GoStringer with ClientSecret redacted.
+func (o Opts) GoString() string { return o.String() }
+
 // Client is the canonical Enterprise DLP API client covering all 12 resource families.
 type Client struct {
 	DataFilteringProfiles *DataFilteringProfilesClient

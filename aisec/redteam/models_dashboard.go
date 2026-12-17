@@ -1,5 +1,11 @@
 package redteam
 
+import (
+	"fmt"
+
+	"github.com/cdot65/prisma-airs-go/aisec/internal"
+)
+
 // --- Dashboard / Statistics types ---
 
 // CountByName is a name+count pair for statistics.
@@ -82,6 +88,15 @@ type RegistryCredentials struct {
 	Token  string `json:"token"`
 	Expiry string `json:"expiry"`
 }
+
+// String formats RegistryCredentials with Token redacted.
+func (r RegistryCredentials) String() string {
+	return fmt.Sprintf("redteam.RegistryCredentials{Token:%q, Expiry:%q}",
+		internal.RedactSecret(r.Token), r.Expiry)
+}
+
+// GoString implements fmt.GoStringer with Token redacted.
+func (r RegistryCredentials) GoString() string { return r.String() }
 
 // DashboardOverviewResponse is the dashboard overview.
 type DashboardOverviewResponse struct {

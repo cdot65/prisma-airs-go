@@ -42,6 +42,51 @@ type ResolveOAuthConfigOpts struct {
 	HTTPClient        *http.Client
 }
 
+// RedactSecret replaces any non-empty secret string with "[REDACTED]".
+func RedactSecret(v string) string {
+	if v == "" {
+		return ""
+	}
+	return "[REDACTED]"
+}
+
+func redactHeaders(h http.Header) map[string][]string {
+	if len(h) == 0 {
+		return nil
+	}
+	out := make(map[string][]string, len(h))
+	for k, vals := range h {
+		lower := strings.ToLower(k)
+		if lower == "authorization" || lower == "x-pan-token" || lower == "x-portkey-api-key" ||
+			strings.Contains(lower, "secret") || strings.Contains(lower, "token") || strings.Contains(lower, "key") {
+			out[k] = []string{"[REDACTED]"}
+			continue
+		}
+		cp := make([]string, len(vals))
+		copy(cp, vals)
+		out[k] = cp
+	}
+	return out
+}
+
+// String formats OAuthServiceConfig with OAuth secrets and sensitive headers redacted.
+func (c OAuthServiceConfig) String() string {
+	return fmt.Sprintf("internal.OAuthServiceConfig{BaseURL:%q, TsgID:%q, NumRetries:%d, OAuth:%s, Headers:%v}",
+		c.BaseURL, c.TsgID, c.NumRetries, c.OAuth.String(), redactHeaders(c.Headers))
+}
+
+// GoString implements fmt.GoStringer with secrets redacted.
+func (c OAuthServiceConfig) GoString() string { return c.String() }
+
+// String formats ResolveOAuthConfigOpts with ClientSecret redacted.
+func (o ResolveOAuthConfigOpts) String() string {
+	return fmt.Sprintf("internal.ResolveOAuthConfigOpts{ClientID:%q, ClientSecret:%q, TsgID:%q, BaseURL:%q, TokenEndpoint:%q, NumRetries:%d}",
+		o.ClientID, RedactSecret(o.ClientSecret), o.TsgID, o.BaseURL, o.TokenEndpoint, o.NumRetries)
+}
+
+// GoString implements fmt.GoStringer with ClientSecret redacted.
+func (o ResolveOAuthConfigOpts) GoString() string { return o.String() }
+
 // ResolveOAuthConfig resolves OAuth2 credentials from options -> primary env vars -> fallback env vars.
 func ResolveOAuthConfig(opts ResolveOAuthConfigOpts) (*OAuthServiceConfig, error) {
 	clientID := firstNonEmpty(opts.ClientID,
