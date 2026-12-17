@@ -7,7 +7,7 @@
 ## Install
 
 ```bash
-go get github.com/cdot65/prisma-airs-go@v0.9.0
+go get github.com/cdot65/prisma-airs-go@v0.10.0
 ```
 
 ## Import
