@@ -171,6 +171,12 @@ partial nested patch. See [provider patterns](../guides/provider-patterns.md).
 | Manage consumption policy | `UsageLimits`, `RateLimits` | Counter reset is an explicit owned operation |
 | Manage external secret references | `SecretReferences` | Reference metadata rather than arbitrary secret retrieval |
 | Manage deployments | `Deployments` | Delete archives the record; it can remain listed |
+| Manage allowed egress domains | `EgressAllowlist` | Admin-plane organisation allowlist; never workspace-scoped |
+
+To scope item reads, updates, and deletes automatically across all 43 workspace-bound
+control-plane routes (`Configs`, `Guardrails`, `MCPServers`, `Providers`, `RateLimits`,
+`UsageLimits`), derive a workspace-scoped client with `client.WithWorkspace(workspaceID)`
+(and clear it with `client.WithoutWorkspace()`).
 
 The [Gateway service guide](../services/ai-gateway-api.md) covers routing,
 compatibility, and all twelve families. The

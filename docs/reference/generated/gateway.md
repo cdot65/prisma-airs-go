@@ -64,9 +64,19 @@ CustomHostConfiguration builds integration settings for a self-hosted HTTP(S) en
 func CustomHostConfiguration(opts CustomHostConfigurationOptions) (map[string]any, error)
 ```
 
+### GatewayOfficialSecretFields
+
+GatewayOfficialSecretFields returns a caller-owned copy of the secret-field rules
+added by the official AI Gateway specification (such as provider OAuth client secrets).
+
+```go
+func GatewayOfficialSecretFields() (map[string]GatewaySecretOperationMetadata, error)
+```
+
 ### GatewaySecretFields
 
-GatewaySecretFields returns a caller-owned copy of the pinned TypeScript secret catalog.
+GatewaySecretFields returns a caller-owned copy of the Gateway secret catalog,
+combining the pinned TypeScript baseline with official Gateway specification additions.
 
 ```go
 func GatewaySecretFields() (map[string]GatewaySecretOperationMetadata, error)
@@ -78,6 +88,16 @@ GenerateWorkspaceScopeName creates ws_<normalized-name>_<six random alphanumeric
 
 ```go
 func GenerateWorkspaceScopeName(workspaceName string) (string, error)
+```
+
+### MCPTagsFilter
+
+MCPTagsFilter encodes a map of key-value tags as the deterministic, key-sorted
+JSON object string accepted by the Gateway `tags` query filter on Integrations,
+MCPIntegrations, and MCPServers list operations.
+
+```go
+func MCPTagsFilter(tags map[string]string) (string, error)
 ```
 
 ### NewChatRequest
@@ -263,6 +283,7 @@ type Client struct {
 	RateLimits		*RateLimitsClient
 	SecretReferences	*SecretReferencesClient
 	Deployments		*DeploymentsClient
+	EgressAllowlist		*EgressAllowlistClient
 	Workspaces		*WorkspacesClient
 	WorkspaceService	*WorkspaceServiceClient
 	IAMScopes		*IAMScopesClient
@@ -283,6 +304,38 @@ Inference requires its own key and endpoint; SCM credentials are never reused.
 
 ```go
 func (c *Client) RuntimeInference() (*InferenceClient, error)
+```
+
+### Client.WithWorkspace
+
+WithWorkspace returns an immutable derived Client sharing the underlying OAuth token cache
+and HTTP client that injects `workspace_id=<workspaceUUID>` into the query string of all
+43 workspace-bound control-plane operations (Configs, Guardrails, MCPServers, Providers,
+RateLimits, and UsageLimits) unless the caller already supplied an explicit workspace_id.
+
+Org- and admin-plane operations are never injected with workspace_id. If workspaceUUID is
+not a valid UUID, the derived client fails closed with aisec.UserRequestPayloadError before
+authenticating or dispatching any HTTP request.
+
+```go
+func (c *Client) WithWorkspace(workspaceUUID string) *Client
+```
+
+### Client.WithoutWorkspace
+
+WithoutWorkspace returns an immutable derived Client with workspace scoping cleared,
+sharing the underlying OAuth token cache and HTTP client without mutating the receiver.
+
+```go
+func (c *Client) WithoutWorkspace() *Client
+```
+
+### Client.WorkspaceID
+
+WorkspaceID returns the active workspace UUID bound to this client, or empty if unscoped.
+
+```go
+func (c *Client) WorkspaceID() string
 ```
 
 ## ConfigsClient
@@ -343,6 +396,64 @@ Update updates supplied fields; nested documents may replace stored values.
 func (c *ConfigsClient) Update(ctx context.Context, slug string, req schema.ConfigsUpdateRequest) (*schema.ConfigsUpdateResponse, error)
 ```
 
+## CreateEgressAllowlistEntryResponse
+
+CreateEgressAllowlistEntryResponse is returned by POST /egress-allowlist.
+
+```go
+type CreateEgressAllowlistEntryResponse struct {
+	ID			string				`json:"id,omitempty"`
+	Domain			string				`json:"domain,omitempty"`
+	Object			string				`json:"object,omitempty"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### CreateEgressAllowlistEntryResponse.MarshalJSON
+
+MarshalJSON encodes CreateEgressAllowlistEntryResponse alongside unknown AdditionalFields.
+
+```go
+func (x CreateEgressAllowlistEntryResponse) MarshalJSON() ([]byte, error)
+```
+
+### CreateEgressAllowlistEntryResponse.UnmarshalJSON
+
+UnmarshalJSON decodes CreateEgressAllowlistEntryResponse while retaining unknown keys.
+
+```go
+func (x *CreateEgressAllowlistEntryResponse) UnmarshalJSON(data []byte) error
+```
+
+## CreateEgressAllowlistRequest
+
+CreateEgressAllowlistRequest adds a domain to the organisation egress allowlist.
+
+```go
+type CreateEgressAllowlistRequest struct {
+	Domain			string				`json:"domain"`
+	Description		aisec.Optional[string]		`json:"description,omitempty"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### CreateEgressAllowlistRequest.MarshalJSON
+
+MarshalJSON encodes CreateEgressAllowlistRequest, omitting unset Description while
+preserving explicit null or string values and AdditionalFields.
+
+```go
+func (x CreateEgressAllowlistRequest) MarshalJSON() ([]byte, error)
+```
+
+### CreateEgressAllowlistRequest.UnmarshalJSON
+
+UnmarshalJSON decodes CreateEgressAllowlistRequest while retaining unknown keys.
+
+```go
+func (x *CreateEgressAllowlistRequest) UnmarshalJSON(data []byte) error
+```
+
 ## DeploymentsClient
 
 DeploymentsClient manages Deployments resources.
@@ -399,6 +510,92 @@ Update updates supplied fields; nested documents may replace stored values.
 
 ```go
 func (c *DeploymentsClient) Update(ctx context.Context, deploymentID string, req schema.UpdateDeploymentRequest) (*schema.DeploymentsUpdateResponse, error)
+```
+
+## EgressAllowlistClient
+
+EgressAllowlistClient manages the organisation-wide egress domain allowlist
+(/egress-allowlist) on the AI Gateway admin plane. It is never workspace-scoped.
+
+```go
+type EgressAllowlistClient struct {
+	// contains filtered or unexported fields
+}
+```
+
+### EgressAllowlistClient.Create
+
+Create adds a domain to the egress allowlist (POST /egress-allowlist).
+
+```go
+func (c *EgressAllowlistClient) Create(ctx context.Context, req CreateEgressAllowlistRequest) (*CreateEgressAllowlistEntryResponse, error)
+```
+
+### EgressAllowlistClient.Delete
+
+Delete removes an egress allowlist entry by UUID (DELETE /egress-allowlist/{id}).
+
+```go
+func (c *EgressAllowlistClient) Delete(ctx context.Context, id string) (map[string]any, error)
+```
+
+### EgressAllowlistClient.Get
+
+Get fetches a single egress allowlist entry by UUID (GET /egress-allowlist/{id}).
+
+```go
+func (c *EgressAllowlistClient) Get(ctx context.Context, id string) (*EgressAllowlistEntry, error)
+```
+
+### EgressAllowlistClient.List
+
+List lists organisation egress allowlist entries (GET /egress-allowlist).
+
+```go
+func (c *EgressAllowlistClient) List(ctx context.Context, opts EgressAllowlistListOptions) (*ListEgressAllowlistResponse, error)
+```
+
+### EgressAllowlistClient.Update
+
+Update updates an egress allowlist entry's domain or description (PUT /egress-allowlist/{id}).
+
+```go
+func (c *EgressAllowlistClient) Update(ctx context.Context, id string, req UpdateEgressAllowlistRequest) (map[string]any, error)
+```
+
+## EgressAllowlistEntry
+
+EgressAllowlistEntry represents an organisation-wide allowed egress domain.
+
+```go
+type EgressAllowlistEntry struct {
+	ID			string				`json:"id,omitempty"`
+	OrganisationID		string				`json:"organisation_id,omitempty"`
+	Domain			string				`json:"domain,omitempty"`
+	Description		*string				`json:"description,omitempty"`
+	Status			string				`json:"status,omitempty"`
+	CreatedBy		string				`json:"created_by,omitempty"`
+	CreatedAt		string				`json:"created_at,omitempty"`
+	LastUpdatedAt		string				`json:"last_updated_at,omitempty"`
+	Object			string				`json:"object,omitempty"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### EgressAllowlistEntry.MarshalJSON
+
+MarshalJSON encodes EgressAllowlistEntry alongside unknown AdditionalFields.
+
+```go
+func (x EgressAllowlistEntry) MarshalJSON() ([]byte, error)
+```
+
+### EgressAllowlistEntry.UnmarshalJSON
+
+UnmarshalJSON decodes EgressAllowlistEntry while retaining unknown keys in AdditionalFields.
+
+```go
+func (x *EgressAllowlistEntry) UnmarshalJSON(data []byte) error
 ```
 
 ## GuardrailsClient
@@ -1162,6 +1359,35 @@ Update updates supplied fields; nested documents may replace stored values.
 
 ```go
 func (c *IntegrationsClient) Update(ctx context.Context, slug string, req schema.UpdateIntegrationRequest) (*schema.IntegrationsUpdateResponse, error)
+```
+
+## ListEgressAllowlistResponse
+
+ListEgressAllowlistResponse is returned by GET /egress-allowlist.
+
+```go
+type ListEgressAllowlistResponse struct {
+	Object			string				`json:"object,omitempty"`
+	Total			int64				`json:"total,omitempty"`
+	Data			[]EgressAllowlistEntry		`json:"data,omitempty"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### ListEgressAllowlistResponse.MarshalJSON
+
+MarshalJSON encodes ListEgressAllowlistResponse alongside unknown AdditionalFields.
+
+```go
+func (x ListEgressAllowlistResponse) MarshalJSON() ([]byte, error)
+```
+
+### ListEgressAllowlistResponse.UnmarshalJSON
+
+UnmarshalJSON decodes ListEgressAllowlistResponse while retaining unknown keys in AdditionalFields.
+
+```go
+func (x *ListEgressAllowlistResponse) UnmarshalJSON(data []byte) error
 ```
 
 ## LogExportsClient
@@ -2017,6 +2243,37 @@ Users queries /logs/charts/users with validated SCM query names and time offsets
 func (c *TelemetryClient) Users(ctx context.Context, opts TelemetryWindow) (*parity.CountChartResponse, error)
 ```
 
+## UpdateEgressAllowlistRequest
+
+UpdateEgressAllowlistRequest modifies an egress allowlist entry's domain or description.
+At least one of Domain or Description must be supplied; pass `aisec.Null[string]()` for
+Description to clear it.
+
+```go
+type UpdateEgressAllowlistRequest struct {
+	Domain			aisec.Optional[string]		`json:"domain,omitempty"`
+	Description		aisec.Optional[string]		`json:"description,omitempty"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### UpdateEgressAllowlistRequest.MarshalJSON
+
+MarshalJSON encodes UpdateEgressAllowlistRequest, omitting unset fields while
+preserving explicit null values (such as clearing Description) and AdditionalFields.
+
+```go
+func (x UpdateEgressAllowlistRequest) MarshalJSON() ([]byte, error)
+```
+
+### UpdateEgressAllowlistRequest.UnmarshalJSON
+
+UnmarshalJSON decodes UpdateEgressAllowlistRequest while retaining unknown keys.
+
+```go
+func (x *UpdateEgressAllowlistRequest) UnmarshalJSON(data []byte) error
+```
+
 ## UsageLimitsClient
 
 UsageLimitsClient manages UsageLimits resources.
@@ -2441,9 +2698,14 @@ Each link opens the complete type declaration, fields, and methods.
 | `ChatTextMessage` | [ChatTextMessage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#ChatTextMessage) |
 | `Client` | [Client](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#Client) |
 | `ConfigsClient` | [ConfigsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#ConfigsClient) |
+| `CreateEgressAllowlistEntryResponse` | [CreateEgressAllowlistEntryResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#CreateEgressAllowlistEntryResponse) |
+| `CreateEgressAllowlistRequest` | [CreateEgressAllowlistRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#CreateEgressAllowlistRequest) |
 | `CustomHostConfigurationOptions` | [CustomHostConfigurationOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#CustomHostConfigurationOptions) |
 | `DeploymentsClient` | [DeploymentsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#DeploymentsClient) |
 | `DottedValueEntry` | [DottedValueEntry](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#DottedValueEntry) |
+| `EgressAllowlistClient` | [EgressAllowlistClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#EgressAllowlistClient) |
+| `EgressAllowlistEntry` | [EgressAllowlistEntry](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#EgressAllowlistEntry) |
+| `EgressAllowlistListOptions` | [EgressAllowlistListOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#EgressAllowlistListOptions) |
 | `GatewaySecretFieldRule` | [GatewaySecretFieldRule](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#GatewaySecretFieldRule) |
 | `GatewaySecretOperationMetadata` | [GatewaySecretOperationMetadata](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#GatewaySecretOperationMetadata) |
 | `GroupOptions` | [GroupOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#GroupOptions) |
@@ -2459,6 +2721,7 @@ Each link opens the complete type declaration, fields, and methods.
 | `InferenceOpts` | [InferenceOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#InferenceOpts) |
 | `InferenceRequestOptions` | [InferenceRequestOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#InferenceRequestOptions) |
 | `IntegrationsClient` | [IntegrationsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#IntegrationsClient) |
+| `ListEgressAllowlistResponse` | [ListEgressAllowlistResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#ListEgressAllowlistResponse) |
 | `LogExportsClient` | [LogExportsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#LogExportsClient) |
 | `LogsOptions` | [LogsOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#LogsOptions) |
 | `MCPIntegrationsClient` | [MCPIntegrationsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#MCPIntegrationsClient) |
@@ -2481,6 +2744,7 @@ Each link opens the complete type declaration, fields, and methods.
 | `Stream` | [Stream](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#Stream) |
 | `TelemetryClient` | [TelemetryClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#TelemetryClient) |
 | `TelemetryWindow` | [TelemetryWindow](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#TelemetryWindow) |
+| `UpdateEgressAllowlistRequest` | [UpdateEgressAllowlistRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#UpdateEgressAllowlistRequest) |
 | `UsageLimitsClient` | [UsageLimitsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#UsageLimitsClient) |
 | `WebSocket` | [WebSocket](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WebSocket) |
 | `WebSocketDialOptions` | [WebSocketDialOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/gateway#WebSocketDialOptions) |
