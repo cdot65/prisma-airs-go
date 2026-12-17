@@ -39,20 +39,38 @@ func TestWorkspaceProvisionWireOrderAndBinding(t *testing.T) {
 			if b["name"] != "Test" || b["scope_name"] != "ws_test_abcdef" {
 				t.Errorf("workspace create body: %#v", b)
 			}
-			_, _ = w.Write([]byte(`{"id":"uuid","name":"Test","slug":"ws-test-abc123","scope_name":"ws_test_abcdef","description":null,"created_at":"now","last_updated_at":"now","object":"workspace"}`))
+			_, _ = w.Write([]byte(`{"id":"550e8400-e29b-41d4-a716-446655440000","name":"Test","slug":"ws-test-abc123","scope_name":"ws_test_abcdef","description":null,"created_at":"now","last_updated_at":"now","object":"workspace"}`))
 		case "GET /iam/scopes/ws_test_abcdef":
 			_, _ = w.Write([]byte(`{"name":"ws_test_abcdef","description":"keep","resources":[{"resource_type":"workspace","resource_id":"ws-existing","metadata":["keep"]}],"tsg_id":"tenant","id":"ws_test_abcdef:tenant"}`))
 		case "PUT /iam/scopes/ws_test_abcdef":
-			var b struct {
-				Name        string             `json:"name"`
-				Description string             `json:"description"`
-				Resources   []IAMScopeResource `json:"resources"`
+			var rawBody struct {
+				Name        string            `json:"name"`
+				Description string            `json:"description"`
+				Resources   []json.RawMessage `json:"resources"`
 			}
-			_ = json.NewDecoder(r.Body).Decode(&b)
-			if b.Name != "ws_test_abcdef" || b.Description != "keep" || len(b.Resources) != 2 || b.Resources[0].ResourceID != "ws-existing" || b.Resources[1].ResourceID != "ws-test-abc123" || b.Resources[1].Metadata == nil {
-				t.Errorf("binding must preserve existing resources and use slug: %#v", b)
+			_ = json.NewDecoder(r.Body).Decode(&rawBody)
+			if rawBody.Name != "ws_test_abcdef" || rawBody.Description != "keep" || len(rawBody.Resources) != 2 {
+				t.Errorf("binding must preserve existing resources and description: %#v", rawBody)
 			}
-			_ = json.NewEncoder(w).Encode(IAMScope{Name: b.Name, Description: b.Description, Resources: b.Resources, TSGID: "tenant", ID: b.Name + ":tenant"})
+			var existing, bound map[string]any
+			_ = json.Unmarshal(rawBody.Resources[0], &existing)
+			_ = json.Unmarshal(rawBody.Resources[1], &bound)
+			if existing["resource_id"] != "ws-existing" {
+				t.Errorf("existing binding lost: %#v", existing)
+			}
+			if bound["resource_type"] != "airs_workspace" || bound["resource_id"] != "550e8400-e29b-41d4-a716-446655440000" {
+				t.Errorf("binding must use airs_workspace and workspace UUID: %#v", bound)
+			}
+			if _, hasMeta := bound["metadata"]; hasMeta {
+				t.Errorf("new airs_workspace binding must omit metadata when unset: %#v", bound)
+			}
+			var resources []IAMScopeResource
+			for _, item := range rawBody.Resources {
+				var res IAMScopeResource
+				_ = json.Unmarshal(item, &res)
+				resources = append(resources, res)
+			}
+			_ = json.NewEncoder(w).Encode(IAMScope{Name: rawBody.Name, Description: rawBody.Description, Resources: resources, TSGID: "tenant", ID: rawBody.Name + ":tenant"})
 		default:
 			t.Errorf("unexpected request: %s", calls[len(calls)-1])
 			w.WriteHeader(404)
@@ -101,7 +119,7 @@ func TestWorkspaceProvisionFailureRetainsOwnedIdentities(t *testing.T) {
 						_, _ = w.Write([]byte(`{"message":"uncertain"}`))
 						return
 					}
-					_, _ = w.Write([]byte(`{"id":"uuid","slug":"ws-owned","name":"Test","scope_name":"ws_test","description":null,"created_at":"now","last_updated_at":"now","object":"workspace"}`))
+					_, _ = w.Write([]byte(`{"id":"550e8400-e29b-41d4-a716-446655440000","slug":"ws-owned","name":"Test","scope_name":"ws_test","description":null,"created_at":"now","last_updated_at":"now","object":"workspace"}`))
 					return
 				}
 				if r.Method == http.MethodPut {

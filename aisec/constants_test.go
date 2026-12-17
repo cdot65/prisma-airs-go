@@ -207,3 +207,20 @@ func TestConstants_AgentGuard(t *testing.T) {
 		}
 	}
 }
+
+func TestConstants_IAM(t *testing.T) {
+	for _, tc := range []struct{ name, got, want string }{
+		{"DefaultIAMEndpoint", DefaultIAMEndpoint, "https://api.apps.paloaltonetworks.com/iam/v1"},
+		{"EnvIAMEndpoint", EnvIAMEndpoint, "PANW_IAM_ENDPOINT"},
+		{"EnvIAMClientID", EnvIAMClientID, "PANW_IAM_CLIENT_ID"},
+		{"EnvIAMClientSecret", EnvIAMClientSecret, "PANW_IAM_CLIENT_SECRET"},
+		{"EnvIAMTsgID", EnvIAMTsgID, "PANW_IAM_TSG_ID"},
+		{"EnvIAMTokenEndpoint", EnvIAMTokenEndpoint, "PANW_IAM_TOKEN_ENDPOINT"},
+		{"IAMScopesPath", IAMScopesPath, "/scopes"},
+		{"IAMAccessPoliciesPath", IAMAccessPoliciesPath, "/access_policies"},
+	} {
+		if tc.got != tc.want {
+			t.Errorf("%s=%q; want %q", tc.name, tc.got, tc.want)
+		}
+	}
+}
