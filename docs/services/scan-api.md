@@ -45,7 +45,7 @@ result, err := scanner.SyncScan(ctx, runtime.AiProfile{
 
 ### Async Scan
 
-Submits up to 5 scan objects for asynchronous processing.
+Submits up to 20 scan objects (`aisec.MaxNumberOfBatchScanObjects`) for asynchronous processing.
 
 ```go
 objects := []runtime.AsyncScanObject{
