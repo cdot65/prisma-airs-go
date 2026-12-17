@@ -26,20 +26,26 @@ type OAuthServiceConfig struct {
 	// ErrorTransform optionally wraps or replaces a non-2xx HTTP error using the bounded
 	// response body (e.g., decoding service-specific structured refusal envelopes).
 	ErrorTransform func(status int, body []byte, baseErr *aisec.AISecSDKError) error
+	// DestinationPolicy optionally restricts API and redirect destinations.
+	DestinationPolicy *aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire omission instead of synthesizing client-side defaults.
+	WithoutResponseDefaults bool
 }
 
 // ResolveOAuthConfigOpts are options for resolving OAuth config.
 type ResolveOAuthConfigOpts struct {
-	ClientID          string
-	ClientSecret      string
-	TsgID             string
-	BaseURL           string
-	NumRetries        int
-	TokenEndpoint     string
-	TokenBufferMs     int
-	PrimaryEnvPrefix  string // e.g. "PANW_RED_TEAM"
-	FallbackEnvPrefix string // e.g. "PANW_MGMT"
-	HTTPClient        *http.Client
+	ClientID                string
+	ClientSecret            string
+	TsgID                   string
+	BaseURL                 string
+	NumRetries              int
+	TokenEndpoint           string
+	TokenBufferMs           int
+	PrimaryEnvPrefix        string // e.g. "PANW_RED_TEAM"
+	FallbackEnvPrefix       string // e.g. "PANW_MGMT"
+	HTTPClient              *http.Client
+	DestinationPolicy       *aisec.DestinationPolicy
+	WithoutResponseDefaults bool
 }
 
 // RedactSecret replaces any non-empty secret string with "[REDACTED]".
@@ -145,21 +151,37 @@ func ResolveOAuthConfig(opts ResolveOAuthConfigOpts) (*OAuthServiceConfig, error
 		)
 	}
 
+	if opts.DestinationPolicy != nil {
+		if err := ValidateEndpointWithPolicy(opts.BaseURL, opts.DestinationPolicy); err != nil {
+			return nil, err
+		}
+		effectiveTokenEndpoint := tokenEndpoint
+		if effectiveTokenEndpoint == "" {
+			effectiveTokenEndpoint = aisec.DefaultTokenEndpoint
+		}
+		if err := ValidateEndpointWithPolicy(effectiveTokenEndpoint, opts.DestinationPolicy); err != nil {
+			return nil, err
+		}
+	}
+
 	oauthClient := NewOAuthClient(OAuthClientOpts{
-		ClientID:      clientID,
-		ClientSecret:  clientSecret,
-		TsgID:         tsgID,
-		TokenEndpoint: tokenEndpoint,
-		TokenBufferMs: opts.TokenBufferMs,
-		HTTPClient:    opts.HTTPClient,
+		ClientID:          clientID,
+		ClientSecret:      clientSecret,
+		TsgID:             tsgID,
+		TokenEndpoint:     tokenEndpoint,
+		TokenBufferMs:     opts.TokenBufferMs,
+		HTTPClient:        opts.HTTPClient,
+		DestinationPolicy: opts.DestinationPolicy,
 	})
 
 	return &OAuthServiceConfig{
-		BaseURL:    strings.TrimRight(opts.BaseURL, "/"),
-		OAuth:      oauthClient,
-		HTTPClient: opts.HTTPClient,
-		NumRetries: numRetries,
-		TsgID:      tsgID,
+		BaseURL:                 strings.TrimRight(opts.BaseURL, "/"),
+		OAuth:                   oauthClient,
+		HTTPClient:              opts.HTTPClient,
+		NumRetries:              numRetries,
+		TsgID:                   tsgID,
+		DestinationPolicy:       opts.DestinationPolicy,
+		WithoutResponseDefaults: opts.WithoutResponseDefaults,
 	}, nil
 }
 

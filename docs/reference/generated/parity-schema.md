@@ -4005,6 +4005,15 @@ ValidateJSON verifies required fields, declared types and schema constraints wit
 func ValidateJSON(name string, data []byte) error
 ```
 
+### ValidateJSONWithOptions
+
+ValidateJSONWithOptions verifies JSON bytes against the pinned schema using opts,
+returning a strictly value-free *aisec.ValidationDiagnostic on failure.
+
+```go
+func ValidateJSONWithOptions(name string, data []byte, opts ValidateOptions) error
+```
+
 ### ValidateJSONWithStage
 
 ValidateJSONWithStage verifies required fields, declared types and schema constraints
@@ -4012,6 +4021,14 @@ and returns a strictly value-free *aisec.ValidationDiagnostic tagged with stage.
 
 ```go
 func ValidateJSONWithStage(name string, data []byte, stage string) error
+```
+
+### ValidateWithOptions
+
+ValidateWithOptions checks a typed value against its pinned JSON-schema shape using opts.
+
+```go
+func ValidateWithOptions(name string, value any, opts ValidateOptions) error
 ```
 
 ### ValidateWithStage
@@ -5210,4 +5227,5 @@ Each link opens the complete type declaration, fields, and methods.
 | `UserTrendsResponseData` | [UserTrendsResponseData](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/parity/schema#UserTrendsResponseData) |
 | `UserTrendsResponseDataSummary` | [UserTrendsResponseDataSummary](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/parity/schema#UserTrendsResponseDataSummary) |
 | `UserTrendsResponseDataTrendItem` | [UserTrendsResponseDataTrendItem](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/parity/schema#UserTrendsResponseDataTrendItem) |
+| `ValidateOptions` | [ValidateOptions](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/parity/schema#ValidateOptions) |
 | `ViolationSeverityCounts` | [ViolationSeverityCounts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/parity/schema#ViolationSeverityCounts) |

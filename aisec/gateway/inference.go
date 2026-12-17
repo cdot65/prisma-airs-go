@@ -20,11 +20,12 @@ import (
 // InferenceOpts configures a caller-selected runtime endpoint and key, separate from SCM OAuth.
 // Retries default to zero because replay can repeat billable generation.
 type InferenceOpts struct {
-	Endpoint, APIKey string
-	Timeout          time.Duration
-	NumRetries       int
-	MaxEventBytes    int
-	HTTPClient       *http.Client
+	Endpoint, APIKey  string
+	Timeout           time.Duration
+	NumRetries        int
+	MaxEventBytes     int
+	HTTPClient        *http.Client
+	DestinationPolicy *aisec.DestinationPolicy
 }
 
 // String formats InferenceOpts with APIKey redacted.
@@ -65,7 +66,7 @@ func NewInferenceClient(opts InferenceOpts) (*InferenceClient, error) {
 	if endpoint == "" || key == "" {
 		return nil, aisec.NewAISecSDKError("runtime inference requires its own endpoint and API key", aisec.MissingVariableError)
 	}
-	if err := validatePublicEndpoint(endpoint); err != nil {
+	if err := internal.ValidateEndpointWithPolicy(endpoint, opts.DestinationPolicy); err != nil {
 		return nil, err
 	}
 	if strings.TrimSpace(key) == "" || strings.ContainsAny(key, "\r\n") {
@@ -201,7 +202,10 @@ func inferenceJSON[T any](ctx context.Context, c *InferenceClient, method, path 
 		return nil, nil
 	}
 	if responseSchema != "" {
-		if err := parity.ValidateJSONWithStage(responseSchema, data, "response"); err != nil {
+		if err := parity.ValidateJSONWithOptions(responseSchema, data, parity.ValidateOptions{
+			Stage:              "response",
+			RelaxStringFormats: true,
+		}); err != nil {
 			return nil, aisec.WrapError("invalid inference response", aisec.AISecSDKInternalError, err)
 		}
 	}

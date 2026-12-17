@@ -384,6 +384,23 @@ GetPyPIAuth gets PyPI authentication credentials for Google Artifact Registry.
 func (c *Client) GetPyPIAuth(ctx context.Context) (*PyPIAuthResponse, error)
 ```
 
+### Client.ResponseDefaultsDisabled
+
+ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+
+```go
+func (c *Client) ResponseDefaultsDisabled() bool
+```
+
+### Client.WithoutResponseDefaults
+
+WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+enabled while sharing the underlying OAuth token cache and HTTP client.
+
+```go
+func (c *Client) WithoutResponseDefaults() *Client
+```
+
 ## CustomRulesClient
 
 CustomRulesClient manages custom conditions and security-group assignments.
@@ -591,6 +608,10 @@ type Opts struct {
 	// HTTPClient overrides the HTTP client used for API and token requests
 	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
 	HTTPClient	*http.Client
+	// DestinationPolicy optionally restricts API, OAuth, and redirect destinations.
+	DestinationPolicy	*aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire field omission for drift-accurate decoding.
+	WithoutResponseDefaults	bool
 }
 ```
 

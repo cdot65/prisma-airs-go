@@ -22,7 +22,10 @@ func Do[T any](ctx context.Context, cfg *internal.OAuthServiceConfig, opts Optio
 	var body []byte
 	if opts.Body != nil {
 		if opts.RequestSchema != "" {
-			if err := schema.ValidateWithStage(opts.RequestSchema, opts.Body, "request"); err != nil {
+			if err := schema.ValidateWithOptions(opts.RequestSchema, opts.Body, schema.ValidateOptions{
+				Stage:              "request",
+				RelaxStringFormats: false,
+			}); err != nil {
 				return nil, aisec.WrapError("invalid request", aisec.UserRequestPayloadError, err)
 			}
 		}
@@ -50,7 +53,10 @@ func Do[T any](ctx context.Context, cfg *internal.OAuthServiceConfig, opts Optio
 		return nil, err
 	}
 	if opts.ResponseSchema != "" && len(raw.Body) > 0 {
-		if err := schema.ValidateJSONWithStage(opts.ResponseSchema, raw.Body, "response"); err != nil {
+		if err := schema.ValidateJSONWithOptions(opts.ResponseSchema, raw.Body, schema.ValidateOptions{
+			Stage:              "response",
+			RelaxStringFormats: true,
+		}); err != nil {
 			return nil, aisec.WrapError("response does not match the pinned contract", aisec.AISecSDKInternalError, err)
 		}
 	}

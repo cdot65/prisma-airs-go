@@ -561,6 +561,14 @@ GetTargetTemplates gets target templates from the mgmt plane.
 func (c *Client) GetTargetTemplates(ctx context.Context) (map[string]any, error)
 ```
 
+### Client.ResponseDefaultsDisabled
+
+ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+
+```go
+func (c *Client) ResponseDefaultsDisabled() bool
+```
+
 ### Client.UpdateSentiment
 
 UpdateSentiment updates the sentiment for a job.
@@ -591,6 +599,15 @@ aisec.UserRequestPayloadError before authentication or network dispatch.
 
 ```go
 func (c *Client) WithWorkspace(workspaceID string) *Client
+```
+
+### Client.WithoutResponseDefaults
+
+WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+enabled while sharing the underlying OAuth token cache, HTTP client, and workspace scope.
+
+```go
+func (c *Client) WithoutResponseDefaults() *Client
 ```
 
 ### Client.WithoutWorkspace
@@ -1183,6 +1200,10 @@ type Opts struct {
 	// HTTPClient overrides the HTTP client used for API and token requests
 	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
 	HTTPClient	*http.Client
+	// DestinationPolicy optionally restricts API, Broker, OAuth, and redirect hosts.
+	DestinationPolicy	*aisec.DestinationPolicy
+	// WithoutResponseDefaults preserves wire field omission for drift-accurate decoding.
+	WithoutResponseDefaults	bool
 }
 ```
 

@@ -17,13 +17,15 @@ func init() {
 // Opts configures the canonical SCM IAM client.
 // Credentials resolve from Opts, then PANW_IAM_*, then PANW_MGMT_*.
 type Opts struct {
-	ClientID      string
-	ClientSecret  string
-	TsgID         string
-	Endpoint      string
-	TokenEndpoint string
-	NumRetries    int
-	HTTPClient    *http.Client
+	ClientID                string
+	ClientSecret            string
+	TsgID                   string
+	Endpoint                string
+	TokenEndpoint           string
+	NumRetries              int
+	HTTPClient              *http.Client
+	DestinationPolicy       *aisec.DestinationPolicy
+	WithoutResponseDefaults bool
 }
 
 // String formats Opts with ClientSecret redacted.
@@ -53,19 +55,21 @@ func newClientFromConfig(cfg *internal.OAuthServiceConfig) *Client {
 // NewClient constructs a canonical SCM IAM client targeting /iam/v1 with the x-tsg-id header.
 func NewClient(opts Opts) (*Client, error) {
 	endpoint := internal.ResolveEndpoint(opts.Endpoint, aisec.EnvIAMEndpoint, aisec.DefaultIAMEndpoint)
-	if err := internal.ValidateEndpoint(endpoint); err != nil {
+	if err := internal.ValidateEndpointWithPolicy(endpoint, opts.DestinationPolicy); err != nil {
 		return nil, err
 	}
 	cfg, err := internal.ResolveOAuthConfig(internal.ResolveOAuthConfigOpts{
-		ClientID:          opts.ClientID,
-		ClientSecret:      opts.ClientSecret,
-		TsgID:             opts.TsgID,
-		BaseURL:           endpoint,
-		TokenEndpoint:     opts.TokenEndpoint,
-		NumRetries:        opts.NumRetries,
-		HTTPClient:        opts.HTTPClient,
-		PrimaryEnvPrefix:  "PANW_IAM",
-		FallbackEnvPrefix: "PANW_MGMT",
+		ClientID:                opts.ClientID,
+		ClientSecret:            opts.ClientSecret,
+		TsgID:                   opts.TsgID,
+		BaseURL:                 endpoint,
+		TokenEndpoint:           opts.TokenEndpoint,
+		NumRetries:              opts.NumRetries,
+		HTTPClient:              opts.HTTPClient,
+		PrimaryEnvPrefix:        "PANW_IAM",
+		FallbackEnvPrefix:       "PANW_MGMT",
+		DestinationPolicy:       opts.DestinationPolicy,
+		WithoutResponseDefaults: opts.WithoutResponseDefaults,
 	})
 	if err != nil {
 		return nil, err
@@ -73,4 +77,17 @@ func NewClient(opts Opts) (*Client, error) {
 	cfg.Headers = http.Header{}
 	cfg.Headers.Set(aisec.HeaderTsgID, cfg.TsgID)
 	return newClientFromConfig(cfg), nil
+}
+
+// ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+func (c *Client) ResponseDefaultsDisabled() bool {
+	return c.cfg != nil && c.cfg.WithoutResponseDefaults
+}
+
+// WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+// enabled while sharing the underlying OAuth token cache and HTTP client.
+func (c *Client) WithoutResponseDefaults() *Client {
+	cfgCopy := *c.cfg
+	cfgCopy.WithoutResponseDefaults = true
+	return newClientFromConfig(&cfgCopy)
 }

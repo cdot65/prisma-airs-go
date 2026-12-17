@@ -613,11 +613,12 @@ func (r *AccessPolicyPage) UnmarshalJSON(data []byte) error {
 // access-policies client (`x-portkey-api-key`). Callers must supply an explicit
 // control-plane endpoint and key; no default Portkey or SCM origin is assumed.
 type AccessPoliciesOpts struct {
-	Endpoint   string
-	APIKey     string
-	Timeout    time.Duration
-	NumRetries int
-	HTTPClient *http.Client
+	Endpoint          string
+	APIKey            string
+	Timeout           time.Duration
+	NumRetries        int
+	HTTPClient        *http.Client
+	DestinationPolicy *aisec.DestinationPolicy
 }
 
 // String formats AccessPoliciesOpts with APIKey redacted.
@@ -660,7 +661,7 @@ func NewAccessPoliciesClient(opts AccessPoliciesOpts) (*AccessPoliciesClient, er
 	if strings.TrimSpace(opts.Endpoint) == "" || strings.TrimSpace(opts.APIKey) == "" {
 		return nil, aisec.NewAISecSDKError("experimental access policies client requires an explicit endpoint and API key", aisec.MissingVariableError)
 	}
-	if err := validatePublicEndpoint(opts.Endpoint); err != nil {
+	if err := internal.ValidateEndpointWithPolicy(opts.Endpoint, opts.DestinationPolicy); err != nil {
 		return nil, err
 	}
 	if strings.ContainsAny(opts.APIKey, "\r\n") {

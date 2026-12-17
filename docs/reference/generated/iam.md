@@ -213,6 +213,35 @@ UnmarshalJSON decodes AccessPolicyListResponse and retains unknown keys in Addit
 func (x *AccessPolicyListResponse) UnmarshalJSON(data []byte) error
 ```
 
+## Client
+
+Client exposes SCM IAM Scopes and AccessPolicies operations sharing a single OAuth token cache.
+
+```go
+type Client struct {
+	Scopes		*ScopesClient
+	AccessPolicies	*AccessPoliciesClient
+	// contains filtered or unexported fields
+}
+```
+
+### Client.ResponseDefaultsDisabled
+
+ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+
+```go
+func (c *Client) ResponseDefaultsDisabled() bool
+```
+
+### Client.WithoutResponseDefaults
+
+WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+enabled while sharing the underlying OAuth token cache and HTTP client.
+
+```go
+func (c *Client) WithoutResponseDefaults() *Client
+```
+
 ## IAMScope
 
 IAMScope is keyed by Name; ID (name:tsg) is display-only.
@@ -328,13 +357,15 @@ Credentials resolve from Opts, then PANW_IAM_*, then PANW_MGMT_*.
 
 ```go
 type Opts struct {
-	ClientID	string
-	ClientSecret	string
-	TsgID		string
-	Endpoint	string
-	TokenEndpoint	string
-	NumRetries	int
-	HTTPClient	*http.Client
+	ClientID		string
+	ClientSecret		string
+	TsgID			string
+	Endpoint		string
+	TokenEndpoint		string
+	NumRetries		int
+	HTTPClient		*http.Client
+	DestinationPolicy	*aisec.DestinationPolicy
+	WithoutResponseDefaults	bool
 }
 ```
 

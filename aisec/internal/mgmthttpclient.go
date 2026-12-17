@@ -50,10 +50,7 @@ type RawResponse struct {
 }
 
 func (c *OAuthServiceConfig) client() *http.Client {
-	if c.HTTPClient != nil {
-		return c.HTTPClient
-	}
-	return DefaultHTTPClient()
+	return ApplyDestinationPolicy(c.HTTPClient, c.DestinationPolicy)
 }
 
 func buildURL(baseURL, path string, params map[string]string) (*url.URL, error) {
@@ -79,9 +76,19 @@ func DoMgmtRaw(ctx context.Context, svcCfg *OAuthServiceConfig, opts RawMgmtRequ
 	if svcCfg.PreSendErr != nil {
 		return nil, svcCfg.PreSendErr
 	}
+	if svcCfg.DestinationPolicy != nil {
+		if err := ValidateEndpointWithPolicy(svcCfg.BaseURL, svcCfg.DestinationPolicy); err != nil {
+			return nil, err
+		}
+	}
 	u, err := buildURL(svcCfg.BaseURL, opts.Path, opts.Params)
 	if err != nil {
 		return nil, err
+	}
+	if svcCfg.DestinationPolicy != nil {
+		if err := svcCfg.DestinationPolicy.ValidateURL(u.String()); err != nil {
+			return nil, err
+		}
 	}
 	if opts.Query != nil {
 		q := u.Query()

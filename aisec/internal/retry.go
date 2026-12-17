@@ -3,6 +3,7 @@ package internal
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"math/rand"
@@ -398,9 +399,11 @@ func ExecuteWithRetry(opts RetryOptions) (*http.Response, error) {
 		dispatched = true
 		resp, err := opts.Execute(attempt)
 		if err != nil {
-			// If it's already an SDK error, propagate immediately
-			if _, ok := err.(*aisec.AISecSDKError); ok {
-				return nil, err
+			// If it's (or wraps, e.g. via *url.Error from CheckRedirect) an SDK error,
+			// propagate immediately without retrying.
+			var sdkErr *aisec.AISecSDKError
+			if errors.As(err, &sdkErr) {
+				return nil, sdkErr
 			}
 			// A cancelled or expired context will not recover; do not retry it.
 			if opts.Ctx != nil && opts.Ctx.Err() != nil {

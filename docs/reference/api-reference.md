@@ -9,7 +9,7 @@ full versioned field declarations and codec methods.
 
 | Package | Entry point | Reference |
 | --- | --- | --- |
-| `aisec` | `NewConfig`, options, errors, nullable values, `Paginate`, `CollectAll` | [Core SDK](generated/aisec.md) |
+| `aisec` | `NewConfig`, `DestinationPolicy`, options, errors, nullable values, `Paginate`, `CollectAll` | [Core SDK](generated/aisec.md) |
 | `aisec/runtime` | `NewScanner`, `NewClient` | [Runtime Security](generated/runtime.md) |
 | `aisec/modelsecurity` | `NewClient` | [Model Security](generated/modelsecurity.md) |
 | `aisec/redteam` | `NewClient` | [Red Team](generated/redteam.md) |

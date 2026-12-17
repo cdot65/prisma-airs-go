@@ -20,6 +20,39 @@ NewClient creates an AgentGuard client sharing one OAuth token across planes.
 func NewClient(opts Opts) (*Client, error)
 ```
 
+## Client
+
+Client exposes all operations in the AgentGuard public preview contracts.
+
+```go
+type Client struct {
+	Scans		*ScansClient
+	Statistics	*StatisticsClient
+	Instances	*InstancesClient
+	Rules		*RulesClient
+	RuleInstances	*RuleInstancesClient
+	SkillOverrides	*SkillOverridesClient
+	// contains filtered or unexported fields
+}
+```
+
+### Client.ResponseDefaultsDisabled
+
+ResponseDefaultsDisabled reports whether drift-accurate response decoding is enabled.
+
+```go
+func (c *Client) ResponseDefaultsDisabled() bool
+```
+
+### Client.WithoutResponseDefaults
+
+WithoutResponseDefaults returns an immutable derived Client with WithoutResponseDefaults
+enabled while sharing the underlying OAuth token cache and HTTP client.
+
+```go
+func (c *Client) WithoutResponseDefaults() *Client
+```
+
 ## InstancesClient
 
 InstancesClient manages tenant instances via the management plane.
@@ -70,14 +103,16 @@ required. Credentials fall back from PANW_AGENT_GUARD_* to PANW_MGMT_*.
 
 ```go
 type Opts struct {
-	ClientID	string
-	ClientSecret	string
-	TsgID		string
-	DataEndpoint	string
-	MgmtEndpoint	string
-	TokenEndpoint	string
-	NumRetries	int
-	HTTPClient	*http.Client
+	ClientID		string
+	ClientSecret		string
+	TsgID			string
+	DataEndpoint		string
+	MgmtEndpoint		string
+	TokenEndpoint		string
+	NumRetries		int
+	HTTPClient		*http.Client
+	DestinationPolicy	*aisec.DestinationPolicy
+	WithoutResponseDefaults	bool
 }
 ```
 
@@ -298,21 +333,6 @@ decompression follows the configured http.Client's transport behavior.
 type CSVExport struct {
 	Body	[]byte
 	Header	http.Header
-}
-```
-
-### Client
-
-Client exposes all operations in the AgentGuard public preview contracts.
-
-```go
-type Client struct {
-	Scans		*ScansClient
-	Statistics	*StatisticsClient
-	Instances	*InstancesClient
-	Rules		*RulesClient
-	RuleInstances	*RuleInstancesClient
-	SkillOverrides	*SkillOverridesClient
 }
 ```
 

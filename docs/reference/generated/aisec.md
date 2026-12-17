@@ -506,6 +506,15 @@ The page fetcher chooses page size; CollectOptions.Limit is not used by this cur
 func CollectAll[T any, C comparable](ctx context.Context, fetch func(context.Context, C) (CursorPage[T, C], error), initial C, opts CollectOptions) ([]T, error)
 ```
 
+### DefaultPANWDestinationPolicy
+
+DefaultPANWDestinationPolicy returns a DestinationPolicy permitting HTTPS requests
+only to Palo Alto Networks domains (*.paloaltonetworks.com).
+
+```go
+func DefaultPANWDestinationPolicy() *DestinationPolicy
+```
+
 ### GeneratePayloadHash
 
 GeneratePayloadHash computes an HMAC-SHA256 hex digest for API key auth.
@@ -556,6 +565,17 @@ status code and RemoteOutcome so callers can branch safely on rejections vs ambi
 func NewHTTPError(message string, errorType ErrorType, statusCode int) *AISecSDKError
 ```
 
+### NewOriginPolicy
+
+NewOriginPolicy constructs an OriginPolicy permitting only the exact origins of the
+supplied endpoint URLs. Non-loopback HTTP endpoints, credentials in URLs, and invalid
+URLs are rejected. If any supplied endpoint uses loopback HTTP, AllowLoopbackHTTP is
+enabled automatically for those exact loopback origins.
+
+```go
+func NewOriginPolicy(endpoints ...string) (*OriginPolicy, error)
+```
+
 ### Null
 
 Null sets a field to JSON null, such as clearing a nullable configuration.
@@ -603,6 +623,15 @@ WithAPIToken sets the bearer token for auth.
 
 ```go
 func WithAPIToken(token string) ConfigOption
+```
+
+### WithDestinationPolicy
+
+WithDestinationPolicy restricts outbound scan API requests and redirects to hosts
+admitted by policy. When nil, default HTTPS / loopback HTTP rules apply.
+
+```go
+func WithDestinationPolicy(policy *DestinationPolicy) ConfigOption
 ```
 
 ### WithEndpoint
@@ -729,6 +758,14 @@ APIToken returns the configured bearer token.
 func (c *Config) APIToken() string
 ```
 
+### Config.DestinationPolicy
+
+DestinationPolicy returns the configured DestinationPolicy, or nil if unset.
+
+```go
+func (c *Config) DestinationPolicy() *DestinationPolicy
+```
+
 ### Config.Endpoint
 
 Endpoint returns the configured API endpoint.
@@ -767,6 +804,51 @@ String formats Config with APIKey and APIToken redacted.
 
 ```go
 func (c Config) String() string
+```
+
+## DestinationPolicy
+
+DestinationPolicy restricts which destination URLs (API endpoints, OAuth token
+endpoints, Gateway inference endpoints, and HTTP redirects) an SDK client may contact.
+
+A nil *DestinationPolicy preserves default endpoint validation (HTTPS or loopback
+HTTP without host allowlisting). When non-nil, destinations must satisfy both the
+scheme rules and any configured AllowHosts, AllowHostSuffixes, or AllowOrigins rules
+before authentication or network I/O occurs.
+
+```go
+type DestinationPolicy struct {
+	// AllowHosts permits exact hostnames (case-insensitive, port-independent).
+	AllowHosts	[]string
+	// AllowHostSuffixes permits dot-bounded domain suffixes (case-insensitive, e.g.
+	// ".paloaltonetworks.com" or "paloaltonetworks.com"). Lookalike suffixes such as
+	// "evilpaloaltonetworks.com" are rejected.
+	AllowHostSuffixes	[]string
+	// AllowOrigins permits exact scheme://host[:port] origins (case-insensitive scheme
+	// and hostname, default HTTPS :443 / HTTP :80 normalized).
+	AllowOrigins	[]string
+	// AllowLoopbackHTTP permits plain HTTP on literal loopback hosts (localhost,
+	// 127.0.0.1, ::1, or any loopback IP).
+	AllowLoopbackHTTP	bool
+}
+```
+
+### DestinationPolicy.ValidateEndpoint
+
+ValidateEndpoint validates a configured base endpoint URL (rejecting credentials,
+query parameters, and fragments) against the policy.
+
+```go
+func (p *DestinationPolicy) ValidateEndpoint(rawEndpoint string) error
+```
+
+### DestinationPolicy.ValidateURL
+
+ValidateURL validates a full request or redirect target URL (allowing query parameters
+while rejecting credentials and fragments) against the policy.
+
+```go
+func (p *DestinationPolicy) ValidateURL(rawURL string) error
 ```
 
 ## ErrorType
@@ -890,9 +972,11 @@ Each link opens the complete type declaration, fields, and methods.
 | `Config` | [Config](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#Config) |
 | `ConfigOption` | [ConfigOption](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ConfigOption) |
 | `CursorPage` | [CursorPage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#CursorPage) |
+| `DestinationPolicy` | [DestinationPolicy](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#DestinationPolicy) |
 | `ErrorType` | [ErrorType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ErrorType) |
 | `ListPage` | [ListPage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ListPage) |
 | `Optional` | [Optional](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#Optional) |
+| `OriginPolicy` | [OriginPolicy](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#OriginPolicy) |
 | `ProblemDetails` | [ProblemDetails](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ProblemDetails) |
 | `ProblemFieldError` | [ProblemFieldError](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ProblemFieldError) |
 | `RegionalEndpoints` | [RegionalEndpoints](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#RegionalEndpoints) |

@@ -115,7 +115,10 @@ func (s *Stream[T]) Next() (*T, error) {
 			if e, ok := fields["error"]; ok && eventErrorTruthy(e) {
 				return fail(aisec.NewAISecSDKError("Gateway returned an error event", aisec.ServerSideError))
 			}
-			if err := parity.ValidateJSONWithStage(s.schema, []byte(payload), "response"); err != nil {
+			if err := parity.ValidateJSONWithOptions(s.schema, []byte(payload), parity.ValidateOptions{
+				Stage:              "response",
+				RelaxStringFormats: true,
+			}); err != nil {
 				return fail(aisec.WrapError("invalid SSE response event", aisec.AISecSDKInternalError, err))
 			}
 			var value T
