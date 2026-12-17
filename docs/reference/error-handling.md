@@ -45,9 +45,13 @@ if err != nil {
 
 ## Retry Behavior
 
-### Retryable Errors (429 and 5xx)
+### Safe vs. Mutating Methods
 
-Status codes 429, 500, 502, 503, 504 are retried automatically with exponential backoff:
+Automatic retries apply **only** to safe HTTP methods (`GET`, `HEAD`, `OPTIONS`) unless an endpoint explicitly opts in as `Replayable`. Mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) execute **at most once** — the SDK never automatically replays a mutation after `401`, `403`, `429`, `5xx`, or network failures, preventing duplicate resource creation or state corruption.
+
+### Retryable Errors (429 and 5xx on Safe Methods)
+
+On safe methods, status codes 429, 500, 502, 503, 504 (and transient transport errors) are retried automatically with exponential backoff:
 
 - **Max retries:** 5 (configurable)
 - **Backoff:** `random * (2^attempt * 1000 + 1)` ms (full jitter)
@@ -57,20 +61,34 @@ Status codes 429, 500, 502, 503, 504 are retried automatically with exponential 
 
 ### Auth Errors (401/403)
 
-On OAuth2-authenticated endpoints, 401 and 403 responses trigger:
+On safe OAuth2-authenticated methods (`GET`, `HEAD`, `OPTIONS`), a `401 Unauthorized` response (or a `403 Forbidden` response without `x-opa-decision: false`) triggers:
 
 1. Token cache is cleared
 2. New token is fetched
 3. Request is retried **once**
 4. This single refresh does **not** consume the retry budget
 
-If the retried request is also rejected with 401/403, the failure is treated as a genuine
-authorization error (wrong TSG, missing entitlement, revoked client) and is returned to the
-caller as an `*AISecSDKError` — the SDK does not keep refreshing tokens.
+If the retried request is also rejected with `401`/`403`, or if `403` carries `x-opa-decision: false`, the failure is returned immediately as an `*AISecSDKError`.
+
+On mutating methods (`POST`, `PUT`, `PATCH`, `DELETE`), neither `401` nor `403` triggers an automatic replay. A `401` clears the cached token so subsequent calls fetch a fresh token, while returning the original failure to the caller.
 
 ### Non-Retryable Errors (4xx)
 
 All other 4xx errors fail immediately without retry.
+
+### Bounded Response Reads
+
+All internal HTTP pipelines enforce bounded reads (`aisec.DefaultMaxResponseBytes` = 16 MiB for success responses; `aisec.DefaultMaxErrorBodyBytes` = 1 MiB for error and OAuth token bodies) so an oversized response cannot exhaust caller memory.
+
+## Remote Outcome Classification
+
+Every `*aisec.AISecSDKError` carries `RemoteOutcome` (`aisec.RemoteOutcome`) so callers and Terraform providers know whether a failed mutation may have taken effect on the server:
+
+| Value | String | Meaning |
+|-------|--------|---------|
+| `aisec.RemoteOutcomeNotSent` | `"not_sent"` | Request failed locally before dispatch (validation error, missing credentials, OAuth failure, pre-send cancellation) |
+| `aisec.RemoteOutcomeRejected` | `"rejected"` | Server explicitly rejected the request with HTTP 4xx (excluding ambiguous `408`, `425`, `429`) before applying side effects |
+| `aisec.RemoteOutcomeUnknown` | `"unknown"` | Request may have mutated the server (transport drop, timeout, `408`/`425`/`429`, `5xx`, or post-send decode failure) |
 
 ## HTTP Status and Sentinel Errors
 
