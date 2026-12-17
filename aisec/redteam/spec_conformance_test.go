@@ -251,7 +251,7 @@ func TestSpecConformance_WorkspaceHeaderAll94SpecOperations(t *testing.T) {
 		return m
 	}
 	fixtures := map[string]extensionFixture{}
-	for _, path := range []string{"testdata/extensions.json", "testdata/rpcs.json", "testdata/current_details.json"} {
+	for _, path := range []string{"testdata/extensions.json", "testdata/rpcs.json", "testdata/details.json"} {
 		for k, v := range loadFixtures(path) {
 			fixtures[k] = v
 		}

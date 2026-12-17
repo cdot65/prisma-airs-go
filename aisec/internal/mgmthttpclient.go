@@ -112,6 +112,7 @@ func DoMgmtRaw(ctx context.Context, svcCfg *OAuthServiceConfig, opts RawMgmtRequ
 		Ctx:                ctx,
 		MaxRetries:         maxRetries,
 		OnRetryableFailure: authHandler,
+		ErrorTransform:     svcCfg.ErrorTransform,
 		Execute: func(attempt int) (*http.Response, error) {
 			token, err := svcCfg.OAuth.GetTokenContext(ctx)
 			if err != nil {
