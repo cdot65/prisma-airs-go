@@ -668,6 +668,31 @@ Update updates a customer app: PUT /v1/mgmt/customerapp?customer_app_id=
 func (c *CustomerAppsClient) Update(ctx context.Context, customerAppID string, req UpdateAppRequest) (*CustomerApp, error)
 ```
 
+## DLPClient
+
+DLPClient groups Enterprise DLP baseline management resources under their separate endpoint,
+sharing management OAuth via the canonical aisec/dlp package.
+Call Canonical() to access all 12 Enterprise DLP sub-clients sharing the same OAuth token cache.
+
+```go
+type DLPClient struct {
+	DataFilteringProfiles	*DataFilteringProfilesClient
+	DataPatterns		*DataPatternsClient
+	DataProfiles		*DataProfilesClient
+	Dictionaries		*DictionariesClient
+	// contains filtered or unexported fields
+}
+```
+
+### DLPClient.Canonical
+
+Canonical returns the underlying canonical *dlp.Client sharing this runtime client's
+OAuth token cache and HTTPClient (exposing all 12 Enterprise DLP resource families).
+
+```go
+func (c *DLPClient) Canonical() *dlp.Client
+```
+
 ## DLPDataProfileConfig
 
 DLPDataProfileConfig is one entry in the dlp-data-profiles array.
@@ -914,7 +939,7 @@ func (c *DashboardClient) TopApplicationsViolationsRaw(ctx context.Context, opts
 
 ## DataFilteringProfilesClient
 
-DataFilteringProfilesClient manages the corresponding DLP resource through its published TypeScript contract.
+DataFilteringProfilesClient delegates to the canonical aisec/dlp DataFilteringProfilesClient.
 
 ```go
 type DataFilteringProfilesClient struct {
@@ -924,7 +949,7 @@ type DataFilteringProfilesClient struct {
 
 ### DataFilteringProfilesClient.Get
 
-Get calls GET /v2/api/data-filtering-profiles/{resourceId}; deletes archive server-side where supported.
+Get calls GET /v2/api/data-filtering-profiles/{resourceId}.
 
 ```go
 func (c *DataFilteringProfilesClient) Get(ctx context.Context, resourceId string) (*parity.DataFilteringProfileResponse, error)
@@ -932,7 +957,7 @@ func (c *DataFilteringProfilesClient) Get(ctx context.Context, resourceId string
 
 ### DataFilteringProfilesClient.List
 
-List calls GET /v2/api/data-filtering-profiles; deletes archive server-side where supported.
+List calls GET /v2/api/data-filtering-profiles.
 
 ```go
 func (c *DataFilteringProfilesClient) List(ctx context.Context, opts DLPListOptions) (*parity.PageDataFilteringProfileResponse, error)
@@ -948,7 +973,7 @@ func (c *DataFilteringProfilesClient) ListAll(ctx context.Context, opts DLPListA
 
 ### DataFilteringProfilesClient.Replace
 
-Replace calls PUT /v2/api/data-filtering-profiles/{resourceId}; deletes archive server-side where supported.
+Replace calls PUT /v2/api/data-filtering-profiles/{resourceId}.
 
 ```go
 func (c *DataFilteringProfilesClient) Replace(ctx context.Context, resourceId string, body parity.DataFilteringProfileRequest) (*parity.DataFilteringProfileResponse, error)
@@ -1066,7 +1091,7 @@ func (v *DataLeakMember) UnmarshalJSON(data []byte) error
 
 ## DataPatternsClient
 
-DataPatternsClient manages the corresponding DLP resource through its published TypeScript contract.
+DataPatternsClient delegates to the canonical aisec/dlp DataPatternsClient.
 
 ```go
 type DataPatternsClient struct {
@@ -1076,7 +1101,7 @@ type DataPatternsClient struct {
 
 ### DataPatternsClient.Create
 
-Create calls POST /v2/api/data-patterns; deletes archive server-side where supported.
+Create calls POST /v2/api/data-patterns.
 
 ```go
 func (c *DataPatternsClient) Create(ctx context.Context, body parity.DataPatternRequest) (*parity.DataPatternResponse, error)
@@ -1084,7 +1109,7 @@ func (c *DataPatternsClient) Create(ctx context.Context, body parity.DataPattern
 
 ### DataPatternsClient.Delete
 
-Delete calls DELETE /v2/api/data-patterns/{resourceId}; deletes archive server-side where supported.
+Delete calls DELETE /v2/api/data-patterns/{resourceId}.
 
 ```go
 func (c *DataPatternsClient) Delete(ctx context.Context, resourceId string) error
@@ -1092,7 +1117,7 @@ func (c *DataPatternsClient) Delete(ctx context.Context, resourceId string) erro
 
 ### DataPatternsClient.Get
 
-Get calls GET /v2/api/data-patterns/{resourceId}; deletes archive server-side where supported.
+Get calls GET /v2/api/data-patterns/{resourceId}.
 
 ```go
 func (c *DataPatternsClient) Get(ctx context.Context, resourceId string) (*parity.DataPatternResponse, error)
@@ -1100,7 +1125,7 @@ func (c *DataPatternsClient) Get(ctx context.Context, resourceId string) (*parit
 
 ### DataPatternsClient.List
 
-List calls GET /v2/api/data-patterns; deletes archive server-side where supported.
+List calls GET /v2/api/data-patterns.
 
 ```go
 func (c *DataPatternsClient) List(ctx context.Context, opts DLPListOptions) (*parity.PageDataPatternResponse, error)
@@ -1116,7 +1141,7 @@ func (c *DataPatternsClient) ListAll(ctx context.Context, opts DLPListAllOptions
 
 ### DataPatternsClient.Patch
 
-Patch calls PATCH /v2/api/data-patterns/{resourceId}; deletes archive server-side where supported.
+Patch calls PATCH /v2/api/data-patterns/{resourceId}.
 
 ```go
 func (c *DataPatternsClient) Patch(ctx context.Context, resourceId string, body parity.DataPatternPatchRequest) (*parity.DataPatternResponse, error)
@@ -1124,7 +1149,7 @@ func (c *DataPatternsClient) Patch(ctx context.Context, resourceId string, body 
 
 ### DataPatternsClient.Replace
 
-Replace calls PUT /v2/api/data-patterns/{resourceId}; deletes archive server-side where supported.
+Replace calls PUT /v2/api/data-patterns/{resourceId}.
 
 ```go
 func (c *DataPatternsClient) Replace(ctx context.Context, resourceId string, body parity.DataPatternRequest) (*parity.DataPatternResponse, error)
@@ -1132,7 +1157,8 @@ func (c *DataPatternsClient) Replace(ctx context.Context, resourceId string, bod
 
 ## DataProfilesClient
 
-DataProfilesClient manages the corresponding DLP resource through its published TypeScript contract.
+DataProfilesClient delegates to the canonical aisec/dlp DataProfilesClient
+(including tolerant detection-rule decoding on responses).
 
 ```go
 type DataProfilesClient struct {
@@ -1142,7 +1168,7 @@ type DataProfilesClient struct {
 
 ### DataProfilesClient.Create
 
-Create calls POST /v2/api/data-profiles; deletes archive server-side where supported.
+Create calls POST /v2/api/data-profiles.
 
 ```go
 func (c *DataProfilesClient) Create(ctx context.Context, body parity.AdvancedDataProfileRequest) (*parity.DataProfileResponse, error)
@@ -1150,7 +1176,7 @@ func (c *DataProfilesClient) Create(ctx context.Context, body parity.AdvancedDat
 
 ### DataProfilesClient.Get
 
-Get calls GET /v2/api/data-profiles/{resourceId}; deletes archive server-side where supported.
+Get calls GET /v2/api/data-profiles/{resourceId}.
 
 ```go
 func (c *DataProfilesClient) Get(ctx context.Context, resourceId string) (*parity.DataProfileResponse, error)
@@ -1158,7 +1184,7 @@ func (c *DataProfilesClient) Get(ctx context.Context, resourceId string) (*parit
 
 ### DataProfilesClient.List
 
-List calls GET /v2/api/data-profiles; deletes archive server-side where supported.
+List calls GET /v2/api/data-profiles.
 
 ```go
 func (c *DataProfilesClient) List(ctx context.Context, opts DLPListOptions) (*parity.PageDataProfileResponse, error)
@@ -1174,7 +1200,7 @@ func (c *DataProfilesClient) ListAll(ctx context.Context, opts DLPListAllOptions
 
 ### DataProfilesClient.Patch
 
-Patch calls PATCH /v2/api/data-profiles/{resourceId}; deletes archive server-side where supported.
+Patch calls PATCH /v2/api/data-profiles/{resourceId}.
 
 ```go
 func (c *DataProfilesClient) Patch(ctx context.Context, resourceId string, body parity.DataProfilePatchRequest) (*parity.DataProfileResponse, error)
@@ -1182,7 +1208,7 @@ func (c *DataProfilesClient) Patch(ctx context.Context, resourceId string, body 
 
 ### DataProfilesClient.Replace
 
-Replace calls PUT /v2/api/data-profiles/{resourceId}; deletes archive server-side where supported.
+Replace calls PUT /v2/api/data-profiles/{resourceId}.
 
 ```go
 func (c *DataProfilesClient) Replace(ctx context.Context, resourceId string, body parity.AdvancedDataProfileRequest) (*parity.DataProfileResponse, error)
@@ -1322,7 +1348,7 @@ func (c *DeploymentProfilesClient) ListWithOptions(ctx context.Context, opts Dep
 
 ## DictionariesClient
 
-DictionariesClient manages the corresponding DLP resource through its published TypeScript contract.
+DictionariesClient delegates to the canonical aisec/dlp DictionariesClient.
 
 ```go
 type DictionariesClient struct {
@@ -1340,7 +1366,7 @@ func (c *DictionariesClient) Create(ctx context.Context, input DictionaryUpload)
 
 ### DictionariesClient.Delete
 
-Delete calls DELETE /v2/api/dictionaries/{resourceId}; deletes archive server-side where supported.
+Delete calls DELETE /v2/api/dictionaries/{resourceId}.
 
 ```go
 func (c *DictionariesClient) Delete(ctx context.Context, resourceId string) error
@@ -1356,7 +1382,7 @@ func (c *DictionariesClient) Get(ctx context.Context, id string, opts Dictionary
 
 ### DictionariesClient.List
 
-List calls GET /v2/api/dictionaries; deletes archive server-side where supported.
+List calls GET /v2/api/dictionaries.
 
 ```go
 func (c *DictionariesClient) List(ctx context.Context, opts DLPListOptions) (*parity.PageDictionaryResponse, error)
@@ -1372,7 +1398,7 @@ func (c *DictionariesClient) ListAll(ctx context.Context, opts DLPListAllOptions
 
 ### DictionariesClient.Patch
 
-Patch calls PATCH /v2/api/dictionaries/{resourceId}; deletes archive server-side where supported.
+Patch calls PATCH /v2/api/dictionaries/{resourceId}.
 
 ```go
 func (c *DictionariesClient) Patch(ctx context.Context, resourceId string, body parity.DictionaryPatchRequest) (*parity.DictionaryResponse, error)

@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/cdot65/prisma-airs-go/aisec"
+	"github.com/cdot65/prisma-airs-go/aisec/dlp"
 	"github.com/cdot65/prisma-airs-go/aisec/internal"
 )
 
@@ -115,12 +116,23 @@ func NewClient(opts Opts) (*Client, error) {
 	c.DlpProfiles = &DlpProfilesClient{svcCfg: svcCfg}
 	c.DeploymentProfiles = &DeploymentProfilesClient{svcCfg: svcCfg}
 	c.OAuth = &OAuthManagementClient{svcCfg: svcCfg}
-	dlp := *svcCfg
-	dlp.BaseURL = internal.ResolveEndpoint(opts.DLPEndpoint, aisec.EnvDLPEndpoint, aisec.DefaultDLPEndpoint)
-	if err := internal.ValidateEndpoint(dlp.BaseURL); err != nil {
+	dlpCfg := *svcCfg
+	dlpEndpoint := opts.DLPEndpoint
+	if dlpEndpoint == "" {
+		dlpEndpoint = internal.ResolveEndpoint("", aisec.EnvDLPAPIEndpoint, "")
+	}
+	dlpCfg.BaseURL = internal.ResolveEndpoint(dlpEndpoint, aisec.EnvDLPEndpoint, aisec.DefaultDLPEndpoint)
+	if err := internal.ValidateEndpoint(dlpCfg.BaseURL); err != nil {
 		return nil, err
 	}
-	c.DLP = &DLPClient{DataFilteringProfiles: &DataFilteringProfilesClient{cfg: &dlp}, DataPatterns: &DataPatternsClient{cfg: &dlp}, DataProfiles: &DataProfilesClient{cfg: &dlp}, Dictionaries: &DictionariesClient{cfg: &dlp}}
+	canonicalDLP := internal.NewDLPClientFromConfig(&dlpCfg).(*dlp.Client)
+	c.DLP = &DLPClient{
+		DataFilteringProfiles: &DataFilteringProfilesClient{inner: canonicalDLP.DataFilteringProfiles},
+		DataPatterns:          &DataPatternsClient{inner: canonicalDLP.DataPatterns},
+		DataProfiles:          &DataProfilesClient{inner: canonicalDLP.DataProfiles},
+		Dictionaries:          &DictionariesClient{inner: canonicalDLP.Dictionaries},
+		canonical:             canonicalDLP,
+	}
 	dashboard := *svcCfg
 	dashboard.BaseURL = internal.ResolveEndpoint(opts.DashboardEndpoint, aisec.EnvDashboardEndpoint, svcCfg.BaseURL)
 	if err := internal.ValidateEndpoint(dashboard.BaseURL); err != nil {

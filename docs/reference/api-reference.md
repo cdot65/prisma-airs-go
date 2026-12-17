@@ -15,6 +15,7 @@ full versioned field declarations and codec methods.
 | `aisec/redteam` | `NewClient` | [Red Team](generated/redteam.md) |
 | `aisec/gateway` | `NewClient`, `NewInferenceClient`, `NewModelPricingClient` | [AI Gateway](generated/gateway.md) |
 | `aisec/iam` | `NewClient`, `ScopeResourcePRN`, `TenantResourcePRN` | [IAM (Scopes and Access Policies)](generated/iam.md) |
+| `aisec/dlp` | `NewClient` (12 resource families) | [Enterprise DLP](generated/dlp.md) |
 | `aisec/agentguard` | `NewClient` | [Skill scanning](generated/agentguard.md) |
 
 ```go
@@ -25,6 +26,7 @@ import (
     "github.com/cdot65/prisma-airs-go/aisec/redteam"
     "github.com/cdot65/prisma-airs-go/aisec/gateway"
     "github.com/cdot65/prisma-airs-go/aisec/iam"
+    "github.com/cdot65/prisma-airs-go/aisec/dlp"
     "github.com/cdot65/prisma-airs-go/aisec/agentguard"
 )
 ```
@@ -36,6 +38,7 @@ import (
 | Model Security | [Models, request fields, and complete responses](generated/modelsecurity-schema.md) |
 | Red Team | [Targets, jobs, reports, adapters, and broker models](generated/redteam-schema.md) |
 | Gateway management | [CRUD requests, receipts, reads, documents, and unions](generated/gateway-schema.md) |
+| Enterprise DLP | [Peripherals, OCR, endpoint policies, document types, EDM, reports, incidents](generated/dlp-schema.md) |
 | Skill scanning (AgentGuard preview) | [Scans, findings, instances, rules, and overrides](generated/agentguard-schema.md) |
 
 | TypeScript parity (v0.8.0) | [Workspace/IAM, inference, telemetry, DLP and dashboard models](generated/parity-schema.md) |
@@ -74,6 +77,7 @@ for source pins, tests and service verification limits. Service guides explain r
 - [Red Team](../services/red-team-api.md)
 - [Gateway management](../services/ai-gateway-api.md)
 - [IAM (Scopes and Access Policies)](../services/iam-api.md)
+- [Enterprise DLP](../services/dlp-api.md)
 - [AgentGuard public preview](../services/agentguard-api.md)
 
 The [live verification record](../developer/live-verification.md) and

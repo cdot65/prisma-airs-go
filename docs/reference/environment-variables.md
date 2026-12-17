@@ -86,6 +86,20 @@ Credentials and the token endpoint fall back to `PANW_MGMT_*` equivalents.
 | `PANW_IAM_TOKEN_ENDPOINT` | `PANW_MGMT_TOKEN_ENDPOINT` | OAuth token endpoint |
 | `PANW_IAM_ENDPOINT` | — | IAM API base; default `https://api.apps.paloaltonetworks.com/iam/v1` |
 
+## Enterprise DLP (`aisec/dlp`)
+
+Credentials and the token endpoint fall back to `PANW_MGMT_*` equivalents. The API base
+falls back from `PANW_DLP_ENDPOINT` to `PANW_MGMT_DLP_ENDPOINT` to
+`https://api.dlp.paloaltonetworks.com`.
+
+| Variable | Fallback | Description |
+| --- | --- | --- |
+| `PANW_DLP_CLIENT_ID` | `PANW_MGMT_CLIENT_ID` | SCM OAuth client ID |
+| `PANW_DLP_CLIENT_SECRET` | `PANW_MGMT_CLIENT_SECRET` | SCM OAuth client secret |
+| `PANW_DLP_TSG_ID` | `PANW_MGMT_TSG_ID` | Tenant service group ID |
+| `PANW_DLP_TOKEN_ENDPOINT` | `PANW_MGMT_TOKEN_ENDPOINT` | OAuth token endpoint |
+| `PANW_DLP_ENDPOINT` | `PANW_MGMT_DLP_ENDPOINT` | Enterprise DLP base; default `https://api.dlp.paloaltonetworks.com` |
+
 The standalone pricing client requires `ModelPricingOpts.Endpoint` and sends no
 credentials. See [parity configuration](../developer/typescript-parity.md).
 

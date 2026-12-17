@@ -392,5 +392,23 @@ const (
 	EnvDashboardEndpoint = "PANW_MGMT_DASHBOARD_ENDPOINT"
 )
 
+// Enterprise DLP canonical package environment variables and route paths.
+const (
+	EnvDLPClientID           = "PANW_DLP_CLIENT_ID"
+	EnvDLPClientSecret       = "PANW_DLP_CLIENT_SECRET"
+	EnvDLPTsgID              = "PANW_DLP_TSG_ID"
+	EnvDLPTokenEndpoint      = "PANW_DLP_TOKEN_ENDPOINT"
+	EnvDLPAPIEndpoint        = "PANW_DLP_ENDPOINT"
+	DLPPeripheralsPath       = "/v2/api/peripherals"
+	DLPOcrEnablementPath     = "/v2/api/ocr"
+	DLPEndpointPoliciesPath  = "/v2/api/endpoint-policies"
+	DLPDocumentTypesPath     = "/v2/api/document-types"
+	DLPEdmDatasetsPath       = "/v2/api/edm-datasets"
+	DLPReportsPath           = "/v1/public/report"
+	DLPIncidentsPath         = "/v4/api/incidents"
+	DLPLegacyIncidentsV1Path = "/v1/api/incidents"
+	DLPLegacyIncidentsV2Path = "/v2/api/incidents"
+)
+
 // MaxDottedArrayElements bounds allocations while building dotted configuration paths.
 const MaxDottedArrayElements = 10000
