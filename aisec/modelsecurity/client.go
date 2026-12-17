@@ -27,12 +27,16 @@ type Opts struct {
 
 // Client is the Model Security API client with dual-endpoint routing.
 type Client struct {
-	Scans          *ScansClient
-	Models         *ModelsClient
-	ModelVersions  *ModelVersionsClient
-	CustomRules    *CustomRulesClient
-	SecurityGroups *SecurityGroupsClient
-	SecurityRules  *SecurityRulesClient
+	Scans             *ScansClient
+	Models            *ModelsClient
+	ModelVersions     *ModelVersionsClient
+	ArtifactScans     *ArtifactScansClient
+	Artifacts         *ArtifactsClient
+	CustomRules       *CustomRulesClient
+	SecurityGroups    *SecurityGroupsClient
+	SecurityRules     *SecurityRulesClient
+	SupplyChainGroups *SupplyChainGroupsClient
+	ArtifactOverrides *ArtifactOverridesClient
 
 	mgmtCfg *internal.OAuthServiceConfig
 }
@@ -71,9 +75,13 @@ func NewClient(opts Opts) (*Client, error) {
 	c.Scans = &ScansClient{dataCfg: dataCfg}
 	c.Models = &ModelsClient{dataCfg: dataCfg}
 	c.ModelVersions = &ModelVersionsClient{dataCfg: dataCfg}
+	c.ArtifactScans = &ArtifactScansClient{dataCfg: dataCfg}
+	c.Artifacts = &ArtifactsClient{dataCfg: dataCfg}
 	c.CustomRules = &CustomRulesClient{mgmtCfg: mgmtCfg}
 	c.SecurityGroups = &SecurityGroupsClient{mgmtCfg: mgmtCfg}
 	c.SecurityRules = &SecurityRulesClient{mgmtCfg: mgmtCfg}
+	c.SupplyChainGroups = &SupplyChainGroupsClient{mgmtCfg: mgmtCfg}
+	c.ArtifactOverrides = &ArtifactOverridesClient{mgmtCfg: mgmtCfg}
 
 	return c, nil
 }
@@ -418,6 +426,9 @@ func buildScanListParams(opts ScanListOpts) map[string]string {
 	if opts.SecurityGroupUUID != "" {
 		params["security_group_uuid"] = opts.SecurityGroupUUID
 	}
+	if opts.SupplyChainSecurityGroupUUID != "" {
+		params["supply_chain_security_group_uuid"] = opts.SupplyChainSecurityGroupUUID
+	}
 	if opts.StartTime != "" {
 		params["start_time"] = opts.StartTime
 	}
@@ -426,6 +437,9 @@ func buildScanListParams(opts ScanListOpts) map[string]string {
 	}
 	if opts.LabelsQuery != "" {
 		params["labels_query"] = opts.LabelsQuery
+	}
+	if opts.ModelUUID != "" {
+		params["model_uuid"] = opts.ModelUUID
 	}
 	if opts.ModelVersionUUID != "" {
 		params["model_version_uuid"] = opts.ModelVersionUUID
@@ -569,6 +583,9 @@ func buildRuleListParams(opts RuleListOpts) map[string]string {
 	}
 	if opts.Generation != nil {
 		params["generation"] = strconv.FormatInt(*opts.Generation, 10)
+	}
+	if opts.ArtifactType != "" {
+		params["artifact_type"] = opts.ArtifactType
 	}
 	return params
 }

@@ -8,7 +8,10 @@ import (
 )
 
 // ListAll collects offset pages with caller-selected bounds and the server total.
+// When the server reports CountCapped=true, the capped total_items count is ignored
+// so pagination continues until a short or empty page is observed.
 func (c *ScansClient) ListAll(ctx context.Context, opts ScanListOpts, bounds aisec.CollectOptions) ([]ScanBaseResponse, error) {
+	capped := false
 	return internal.CollectPages(ctx, bounds, func(ctx context.Context, offset, limit int) (aisec.ListPage[ScanBaseResponse], error) {
 		opts.Limit = limit
 		opts.Skip = offset
@@ -16,7 +19,14 @@ func (c *ScansClient) ListAll(ctx context.Context, opts ScanListOpts, bounds ais
 		if err != nil {
 			return aisec.ListPage[ScanBaseResponse]{}, err
 		}
-		return aisec.ListPage[ScanBaseResponse]{Items: response.Items, Total: response.Metadata.TotalItems}, nil
+		if response.CountCapped != nil && *response.CountCapped {
+			capped = true
+		}
+		total := response.Metadata.TotalItems
+		if capped {
+			total = nil
+		}
+		return aisec.ListPage[ScanBaseResponse]{Items: response.Items, Total: total}, nil
 	})
 }
 
@@ -149,4 +159,88 @@ func (c *CustomRulesClient) ListAllVersions(ctx context.Context, opts SnapshotLi
 		opts.NextToken = token
 	}
 	return nil, aisec.NewAISecSDKError("snapshot listing exceeded its page bound", aisec.AISecSDKInternalError)
+}
+
+// ListAll collects artifact scan offset pages with caller-selected bounds.
+// When CountCapped is true on any page, reported total_items is ignored so
+// pagination does not terminate early.
+func (c *ArtifactScansClient) ListAll(ctx context.Context, opts ArtifactScanListOpts, bounds aisec.CollectOptions) ([]schema.ArtifactScanDetailResponse, error) {
+	capped := false
+	return internal.CollectPages(ctx, bounds, func(ctx context.Context, offset, limit int) (aisec.ListPage[schema.ArtifactScanDetailResponse], error) {
+		opts.Limit = limit
+		opts.Skip = offset
+		response, err := c.List(ctx, opts)
+		if err != nil {
+			return aisec.ListPage[schema.ArtifactScanDetailResponse]{}, err
+		}
+		if response.CountCapped != nil && *response.CountCapped {
+			capped = true
+		}
+		total := toInt(response.Pagination.TotalItems)
+		if capped {
+			total = nil
+		}
+		return aisec.ListPage[schema.ArtifactScanDetailResponse]{Items: response.Scans, Total: total}, nil
+	})
+}
+
+// ListAll collects supply chain artifact offset pages with caller-selected bounds.
+// When CountCapped is true on any page, reported total_items is ignored.
+func (c *ArtifactsClient) ListAll(ctx context.Context, opts ArtifactListOpts, bounds aisec.CollectOptions) ([]schema.ArtifactResponse, error) {
+	capped := false
+	return internal.CollectPages(ctx, bounds, func(ctx context.Context, offset, limit int) (aisec.ListPage[schema.ArtifactResponse], error) {
+		opts.Limit = limit
+		opts.Skip = offset
+		response, err := c.List(ctx, opts)
+		if err != nil {
+			return aisec.ListPage[schema.ArtifactResponse]{}, err
+		}
+		if response.CountCapped != nil && *response.CountCapped {
+			capped = true
+		}
+		total := toInt(response.Pagination.TotalItems)
+		if capped {
+			total = nil
+		}
+		return aisec.ListPage[schema.ArtifactResponse]{Items: response.Artifacts, Total: total}, nil
+	})
+}
+
+// ListAll collects supply chain security group offset pages with caller-selected bounds.
+func (c *SupplyChainGroupsClient) ListAll(ctx context.Context, opts SupplyChainGroupListOpts, bounds aisec.CollectOptions) ([]schema.SupplyChainSecurityGroupListItem, error) {
+	return internal.CollectPages(ctx, bounds, func(ctx context.Context, offset, limit int) (aisec.ListPage[schema.SupplyChainSecurityGroupListItem], error) {
+		opts.Limit = limit
+		opts.Skip = offset
+		response, err := c.List(ctx, opts)
+		if err != nil {
+			return aisec.ListPage[schema.SupplyChainSecurityGroupListItem]{}, err
+		}
+		return aisec.ListPage[schema.SupplyChainSecurityGroupListItem]{Items: response.SupplyChainSecurityGroups, Total: toInt(response.Pagination.TotalItems)}, nil
+	})
+}
+
+// ListAllRuleInstances collects rule instance offset pages for one supply chain security group.
+func (c *SupplyChainGroupsClient) ListAllRuleInstances(ctx context.Context, scsgUUID string, opts SupplyChainRuleInstanceListOpts, bounds aisec.CollectOptions) ([]schema.ScsgRuleInstanceResponse, error) {
+	return internal.CollectPages(ctx, bounds, func(ctx context.Context, offset, limit int) (aisec.ListPage[schema.ScsgRuleInstanceResponse], error) {
+		opts.Limit = limit
+		opts.Skip = offset
+		response, err := c.ListRuleInstances(ctx, scsgUUID, opts)
+		if err != nil {
+			return aisec.ListPage[schema.ScsgRuleInstanceResponse]{}, err
+		}
+		return aisec.ListPage[schema.ScsgRuleInstanceResponse]{Items: response.RuleInstances, Total: toInt(response.Pagination.TotalItems)}, nil
+	})
+}
+
+// ListAll collects artifact override offset pages with caller-selected bounds.
+func (c *ArtifactOverridesClient) ListAll(ctx context.Context, opts ArtifactOverrideListOpts, bounds aisec.CollectOptions) ([]schema.ArtifactOverrideResponse, error) {
+	return internal.CollectPages(ctx, bounds, func(ctx context.Context, offset, limit int) (aisec.ListPage[schema.ArtifactOverrideResponse], error) {
+		opts.Limit = limit
+		opts.Skip = offset
+		response, err := c.List(ctx, opts)
+		if err != nil {
+			return aisec.ListPage[schema.ArtifactOverrideResponse]{}, err
+		}
+		return aisec.ListPage[schema.ArtifactOverrideResponse]{Items: response.ArtifactOverrides, Total: toInt(response.Pagination.TotalItems)}, nil
+	})
 }

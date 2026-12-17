@@ -550,6 +550,18 @@ func TestSubClients_AllPresent(t *testing.T) {
 	if client.Models == nil || client.ModelVersions == nil || client.CustomRules == nil {
 		t.Error("current schema sub-clients missing")
 	}
+	if client.ArtifactScans == nil {
+		t.Error("ArtifactScans is nil")
+	}
+	if client.Artifacts == nil {
+		t.Error("Artifacts is nil")
+	}
+	if client.SupplyChainGroups == nil {
+		t.Error("SupplyChainGroups is nil")
+	}
+	if client.ArtifactOverrides == nil {
+		t.Error("ArtifactOverrides is nil")
+	}
 	if client.Scans == nil {
 		t.Error("Scans is nil")
 	}

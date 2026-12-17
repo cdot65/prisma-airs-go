@@ -230,11 +230,15 @@ const (
 	RedTeamInstancesPath = "/v1/instances"
 )
 
-// Current Model Security inventory and custom-rule collections.
+// Current Model Security inventory, custom-rule, and supply-chain collections.
 const (
-	ModelSecModelsPath        = "/v1/models"
-	ModelSecModelVersionsPath = "/v1/model-versions"
-	ModelSecCustomRulesPath   = "/v1/custom-rules"
+	ModelSecModelsPath                    = "/v1/models"
+	ModelSecModelVersionsPath             = "/v1/model-versions"
+	ModelSecCustomRulesPath               = "/v1/custom-rules"
+	ModelSecArtifactScansPath             = "/v1/artifact-scans"
+	ModelSecArtifactsPath                 = "/v1/artifacts"
+	ModelSecSupplyChainSecurityGroupsPath = "/v1/supply-chain-security-groups"
+	ModelSecArtifactOverridesPath         = "/v1/artifact-overrides"
 )
 
 // Red Team adapter management and Network Broker routing.

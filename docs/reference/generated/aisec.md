@@ -333,9 +333,13 @@ const (
 
 ```go
 const (
-	ModelSecModelsPath		= "/v1/models"
-	ModelSecModelVersionsPath	= "/v1/model-versions"
-	ModelSecCustomRulesPath		= "/v1/custom-rules"
+	ModelSecModelsPath			= "/v1/models"
+	ModelSecModelVersionsPath		= "/v1/model-versions"
+	ModelSecCustomRulesPath			= "/v1/custom-rules"
+	ModelSecArtifactScansPath		= "/v1/artifact-scans"
+	ModelSecArtifactsPath			= "/v1/artifacts"
+	ModelSecSupplyChainSecurityGroupsPath	= "/v1/supply-chain-security-groups"
+	ModelSecArtifactOverridesPath		= "/v1/artifact-overrides"
 )
 ```
 

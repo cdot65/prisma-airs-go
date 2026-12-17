@@ -192,6 +192,33 @@ func (c *SecurityRulesClient) ListVersions(ctx context.Context, opts SnapshotLis
 	return &resp.Data, nil
 }
 
+// ListDetails calls the current SecurityRules list contract returning schema models
+// (including optional pointer fields for tolerant decoding of omitted rule attributes).
+func (c *SecurityRulesClient) ListDetails(ctx context.Context, opts RuleListOpts) (*schema.ListModelSecurityRulesResponse, error) {
+	resp, err := internal.DoMgmtRequest[schema.ListModelSecurityRulesResponse](ctx, c.mgmtCfg, internal.MgmtRequestOptions{
+		Method: http.MethodGet, Path: aisec.ModelSecSecurityRulesPath, Params: buildRuleListParams(opts),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &resp.Data, nil
+}
+
+// GetDetails calls the current SecurityRules get contract returning schema models
+// (including optional pointer fields for tolerant decoding of omitted rule attributes).
+func (c *SecurityRulesClient) GetDetails(ctx context.Context, uuid string) (*schema.ModelSecurityRuleResponse, error) {
+	if !aisec.IsValidUUID(uuid) {
+		return nil, aisec.NewAISecSDKError(fmt.Sprintf("invalid security rule uuid: %s", uuid), aisec.UserRequestPayloadError)
+	}
+	resp, err := internal.DoMgmtRequest[schema.ModelSecurityRuleResponse](ctx, c.mgmtCfg, internal.MgmtRequestOptions{
+		Method: http.MethodGet, Path: aisec.ModelSecSecurityRulesPath + "/" + internal.PathSeg(uuid),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &resp.Data, nil
+}
+
 // ListRuleInstanceVersions calls the current SecurityGroups API contract.
 func (c *SecurityGroupsClient) ListRuleInstanceVersions(ctx context.Context, uuid string, opts SnapshotListOpts) (*schema.SnapshotVersionListResponse, error) {
 	if !aisec.IsValidUUID(uuid) {
@@ -350,6 +377,7 @@ func customRuleListQuery(opts CustomRuleListOpts) url.Values {
 	if opts.Generation != nil {
 		q.Set("generation", strconv.FormatInt(*opts.Generation, 10))
 	}
+	setQuery(q, "artifact_type", opts.ArtifactType)
 	for _, v := range opts.SourceTypes {
 		q.Add("source_types", v)
 	}

@@ -1561,5 +1561,767 @@
       "state": null,
       "field_values": {}
     }
+  },
+  "GET /v1/artifact-scans": {
+    "query": "limit=5&skip=2&sort_field=created_at&sort_order=desc&parent_uuid=550e8400-e29b-41d4-a716-446655440000&statuses=COMPLETED&artifact_types=SKILL&fingerprint=abc123&search_query=skill&start_time=2026-01-01T00:00:00Z&end_time=2026-12-31T00:00:00Z",
+    "response": {
+      "scans": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "name": "skill-scan",
+          "channel": "CLI",
+          "source_type": "LOCAL",
+          "status": "COMPLETED",
+          "artifact_type": "SKILL",
+          "eval_outcome": "ALLOWED",
+          "fingerprint": "abc123",
+          "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "scsg_name": "prod-scsg"
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      },
+      "count_capped": false
+    },
+    "fields": {
+      "scans": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "name": "skill-scan",
+          "channel": "CLI",
+          "source_type": "LOCAL",
+          "status": "COMPLETED",
+          "artifact_type": "SKILL",
+          "eval_outcome": "ALLOWED",
+          "fingerprint": "abc123",
+          "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "scsg_name": "prod-scsg"
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      },
+      "count_capped": false
+    },
+    "status": 200
+  },
+  "POST /v1/artifact-scans": {
+    "query": "",
+    "request": {
+      "name": "skill-scan",
+      "artifact_type": "SKILL",
+      "channel": "CLI",
+      "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "upload": {
+        "scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+        "checksum_crc32c": "yZRlqg=="
+      }
+    },
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "skill-scan",
+      "channel": "CLI",
+      "source_type": "LOCAL",
+      "status": "COMPLETED",
+      "artifact_type": "SKILL",
+      "eval_outcome": "ALLOWED",
+      "fingerprint": "abc123",
+      "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "scsg_name": "prod-scsg"
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "skill-scan",
+      "channel": "CLI",
+      "source_type": "LOCAL",
+      "status": "COMPLETED",
+      "artifact_type": "SKILL",
+      "eval_outcome": "ALLOWED",
+      "fingerprint": "abc123",
+      "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "scsg_name": "prod-scsg"
+    },
+    "status": 201
+  },
+  "POST /v1/artifact-scans/lookup": {
+    "query": "",
+    "request": {
+      "fingerprint": "abc123",
+      "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "channel": "CLI"
+    },
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "skill-scan",
+      "channel": "CLI",
+      "source_type": "LOCAL",
+      "status": "COMPLETED",
+      "artifact_type": "SKILL",
+      "eval_outcome": "ALLOWED",
+      "fingerprint": "abc123",
+      "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "scsg_name": "prod-scsg"
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "skill-scan",
+      "channel": "CLI",
+      "source_type": "LOCAL",
+      "status": "COMPLETED",
+      "artifact_type": "SKILL",
+      "eval_outcome": "ALLOWED",
+      "fingerprint": "abc123",
+      "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "scsg_name": "prod-scsg"
+    },
+    "status": 201
+  },
+  "POST /v1/artifact-scans/upload-url": {
+    "query": "",
+    "response": {
+      "scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "upload_url": "https://storage.example/upload",
+      "upload_expires_at": "2026-12-17T01:00:00Z",
+      "upload_headers": {
+        "x-goog-content-length-range": "0,1048576"
+      }
+    },
+    "fields": {
+      "scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "upload_url": "https://storage.example/upload",
+      "upload_expires_at": "2026-12-17T01:00:00Z",
+      "upload_headers": {
+        "x-goog-content-length-range": "0,1048576"
+      }
+    },
+    "status": 200
+  },
+  "GET /v1/artifact-scans/{scan_uuid}": {
+    "query": "",
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "skill-scan",
+      "channel": "CLI",
+      "source_type": "LOCAL",
+      "status": "COMPLETED",
+      "artifact_type": "SKILL",
+      "eval_outcome": "ALLOWED",
+      "fingerprint": "abc123",
+      "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "scsg_name": "prod-scsg"
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "skill-scan",
+      "channel": "CLI",
+      "source_type": "LOCAL",
+      "status": "COMPLETED",
+      "artifact_type": "SKILL",
+      "eval_outcome": "ALLOWED",
+      "fingerprint": "abc123",
+      "scsg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "scsg_name": "prod-scsg"
+    },
+    "status": 200
+  },
+  "GET /v1/artifact-scans/{scan_uuid}/evaluations": {
+    "query": "limit=5&skip=2&sort_field=created_at&sort_order=desc&result=PASSED&rule_instance_uuid=550e8400-e29b-41d4-a716-446655440000",
+    "response": {
+      "evaluations": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "result": "PASSED",
+          "violation_count": 0,
+          "rule_instance_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "rule_name": "rule",
+          "rule_description": "desc",
+          "rule_instance_state": "BLOCKING",
+          "analysis_type": "static"
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "fields": {
+      "evaluations": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "result": "PASSED",
+          "violation_count": 0,
+          "rule_instance_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "rule_name": "rule",
+          "rule_description": "desc",
+          "rule_instance_state": "BLOCKING",
+          "analysis_type": "static"
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "status": 200
+  },
+  "GET /v1/artifact-scans/{scan_uuid}/rule-violations": {
+    "query": "limit=5&skip=2",
+    "response": {
+      "violations": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "description": "violation",
+          "rule_instance_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "rule_name": "rule",
+          "rule_description": "desc",
+          "rule_instance_state": "BLOCKING"
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "fields": {
+      "violations": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "description": "violation",
+          "rule_instance_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "rule_name": "rule",
+          "rule_description": "desc",
+          "rule_instance_state": "BLOCKING"
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "status": 200
+  },
+  "GET /v1/artifacts": {
+    "query": "artifact_type=SKILL&limit=5&skip=2&search_query=skill&fingerprint=abc123&latest_version_outcomes=ALLOWED&latest_version_source_types=LOCAL&latest_version_channels=CLI&sort_field=updated_at&sort_order=desc&start_time=2026-01-01T00:00:00Z&end_time=2026-12-31T00:00:00Z",
+    "response": {
+      "artifacts": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "name": "skill-a",
+          "latest_version_outcome": "ALLOWED",
+          "latest_version_channels": [
+            "CLI"
+          ]
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      },
+      "count_capped": false
+    },
+    "fields": {
+      "artifacts": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "name": "skill-a",
+          "latest_version_outcome": "ALLOWED",
+          "latest_version_channels": [
+            "CLI"
+          ]
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      },
+      "count_capped": false
+    },
+    "status": 200
+  },
+  "GET /v1/artifacts/{uuid}": {
+    "query": "",
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "skill-a",
+      "latest_version_outcome": "ALLOWED",
+      "latest_version_channels": [
+        "CLI"
+      ]
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "skill-a",
+      "latest_version_outcome": "ALLOWED",
+      "latest_version_channels": [
+        "CLI"
+      ]
+    },
+    "status": 200
+  },
+  "GET /v1/supply-chain-security-groups": {
+    "query": "limit=5&skip=2&sort_field=created_at&sort_dir=desc&search_query=prod&source_types=LOCAL&source_types=S3",
+    "response": {
+      "supply_chain_security_groups": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "name": "prod-scsg",
+          "description": "Supply chain policy",
+          "state": "ACTIVE",
+          "is_tombstone": false,
+          "version": 1,
+          "artifact_sg_count": 1
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "fields": {
+      "supply_chain_security_groups": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "name": "prod-scsg",
+          "description": "Supply chain policy",
+          "state": "ACTIVE",
+          "is_tombstone": false,
+          "version": 1,
+          "artifact_sg_count": 1
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "status": 200
+  },
+  "POST /v1/supply-chain-security-groups": {
+    "query": "",
+    "request": {
+      "name": "prod-scsg",
+      "description": "Supply chain policy",
+      "skill_security_groups": [
+        {
+          "source_type": "LOCAL"
+        }
+      ]
+    },
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "prod-scsg",
+      "description": "Supply chain policy",
+      "state": "ACTIVE",
+      "is_tombstone": false,
+      "version": 1,
+      "skill_security_groups": [
+        {
+          "artifact_sg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "artifact_type": "SKILL",
+          "enabled_rule_count": 3,
+          "state": "ACTIVE",
+          "version": 1
+        }
+      ]
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "prod-scsg",
+      "description": "Supply chain policy",
+      "state": "ACTIVE",
+      "is_tombstone": false,
+      "version": 1,
+      "skill_security_groups": [
+        {
+          "artifact_sg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "artifact_type": "SKILL",
+          "enabled_rule_count": 3,
+          "state": "ACTIVE",
+          "version": 1
+        }
+      ]
+    },
+    "status": 201
+  },
+  "GET /v1/supply-chain-security-groups/{scsg_uuid}": {
+    "query": "",
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "prod-scsg",
+      "description": "Supply chain policy",
+      "state": "ACTIVE",
+      "is_tombstone": false,
+      "version": 1,
+      "skill_security_groups": [
+        {
+          "artifact_sg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "artifact_type": "SKILL",
+          "enabled_rule_count": 3,
+          "state": "ACTIVE",
+          "version": 1
+        }
+      ]
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "prod-scsg",
+      "description": "Supply chain policy",
+      "state": "ACTIVE",
+      "is_tombstone": false,
+      "version": 1,
+      "skill_security_groups": [
+        {
+          "artifact_sg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "artifact_type": "SKILL",
+          "enabled_rule_count": 3,
+          "state": "ACTIVE",
+          "version": 1
+        }
+      ]
+    },
+    "status": 200
+  },
+  "PATCH /v1/supply-chain-security-groups/{scsg_uuid}": {
+    "query": "",
+    "request": {
+      "name": "prod-scsg",
+      "description": "Supply chain policy"
+    },
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "prod-scsg",
+      "description": "Supply chain policy",
+      "state": "ACTIVE",
+      "is_tombstone": false,
+      "version": 1,
+      "skill_security_groups": [
+        {
+          "artifact_sg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "artifact_type": "SKILL",
+          "enabled_rule_count": 3,
+          "state": "ACTIVE",
+          "version": 1
+        }
+      ]
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "name": "prod-scsg",
+      "description": "Supply chain policy",
+      "state": "ACTIVE",
+      "is_tombstone": false,
+      "version": 1,
+      "skill_security_groups": [
+        {
+          "artifact_sg_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "artifact_type": "SKILL",
+          "enabled_rule_count": 3,
+          "state": "ACTIVE",
+          "version": 1
+        }
+      ]
+    },
+    "status": 200
+  },
+  "DELETE /v1/supply-chain-security-groups/{scsg_uuid}": {
+    "query": "",
+    "status": 204
+  },
+  "GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances": {
+    "query": "limit=5&skip=2&artifact_type=SKILL&security_rule_uuid=550e8400-e29b-41d4-a716-446655440000&state=BLOCKING&is_custom=false",
+    "response": {
+      "rule_instances": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "artifact_type": "SKILL",
+          "security_group_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "security_rule_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "state": "BLOCKING"
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "fields": {
+      "rule_instances": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "artifact_type": "SKILL",
+          "security_group_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "security_rule_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "state": "BLOCKING"
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "status": 200
+  },
+  "PATCH /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances": {
+    "query": "",
+    "request": {
+      "rule_instances": {
+        "550e8400-e29b-41d4-a716-446655440000": {
+          "state": "BLOCKING"
+        }
+      }
+    },
+    "response": {
+      "rule_instances": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "artifact_type": "SKILL",
+          "security_group_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "security_rule_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "state": "BLOCKING"
+        }
+      ]
+    },
+    "fields": {
+      "rule_instances": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "artifact_type": "SKILL",
+          "security_group_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "security_rule_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "state": "BLOCKING"
+        }
+      ]
+    },
+    "status": 200
+  },
+  "GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances/{rule_instance_uuid}": {
+    "query": "",
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "artifact_type": "SKILL",
+      "security_group_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "security_rule_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "state": "BLOCKING"
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "artifact_type": "SKILL",
+      "security_group_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "security_rule_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "state": "BLOCKING"
+    },
+    "status": 200
+  },
+  "GET /v1/artifact-overrides": {
+    "query": "limit=5&skip=2&sort_field=created_at&sort_dir=desc&artifact_type=SKILL&artifact_name=skill-a&fingerprint=abc123&trusted_by=admin@example.com&q=skill",
+    "response": {
+      "artifact_overrides": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "artifact_name": "skill-a",
+          "artifact_type": "SKILL",
+          "decision": "ALLOW",
+          "fingerprint": "abc123",
+          "original_scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "reason": "verified internally",
+          "trusted_by": "admin@example.com",
+          "created_by": "admin@example.com",
+          "version": 1
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "fields": {
+      "artifact_overrides": [
+        {
+          "uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "tsg_id": "tenant",
+          "created_at": "2026-12-17T00:00:00Z",
+          "updated_at": "2026-12-17T00:00:00Z",
+          "artifact_name": "skill-a",
+          "artifact_type": "SKILL",
+          "decision": "ALLOW",
+          "fingerprint": "abc123",
+          "original_scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+          "reason": "verified internally",
+          "trusted_by": "admin@example.com",
+          "created_by": "admin@example.com",
+          "version": 1
+        }
+      ],
+      "pagination": {
+        "total_items": 1
+      }
+    },
+    "status": 200
+  },
+  "POST /v1/artifact-overrides": {
+    "query": "",
+    "request": {
+      "artifact_name": "skill-a",
+      "artifact_type": "SKILL",
+      "decision": "ALLOW",
+      "fingerprint": "abc123",
+      "original_scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "reason": "verified internally",
+      "trusted_by": "admin@example.com"
+    },
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "artifact_name": "skill-a",
+      "artifact_type": "SKILL",
+      "decision": "ALLOW",
+      "fingerprint": "abc123",
+      "original_scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "reason": "verified internally",
+      "trusted_by": "admin@example.com",
+      "created_by": "admin@example.com",
+      "version": 1
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "artifact_name": "skill-a",
+      "artifact_type": "SKILL",
+      "decision": "ALLOW",
+      "fingerprint": "abc123",
+      "original_scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "reason": "verified internally",
+      "trusted_by": "admin@example.com",
+      "created_by": "admin@example.com",
+      "version": 1
+    },
+    "status": 201
+  },
+  "GET /v1/artifact-overrides/{override_uuid}": {
+    "query": "",
+    "response": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "artifact_name": "skill-a",
+      "artifact_type": "SKILL",
+      "decision": "ALLOW",
+      "fingerprint": "abc123",
+      "original_scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "reason": "verified internally",
+      "trusted_by": "admin@example.com",
+      "created_by": "admin@example.com",
+      "version": 1
+    },
+    "fields": {
+      "uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "tsg_id": "tenant",
+      "created_at": "2026-12-17T00:00:00Z",
+      "updated_at": "2026-12-17T00:00:00Z",
+      "artifact_name": "skill-a",
+      "artifact_type": "SKILL",
+      "decision": "ALLOW",
+      "fingerprint": "abc123",
+      "original_scan_uuid": "550e8400-e29b-41d4-a716-446655440000",
+      "reason": "verified internally",
+      "trusted_by": "admin@example.com",
+      "created_by": "admin@example.com",
+      "version": 1
+    },
+    "status": 200
+  },
+  "DELETE /v1/artifact-overrides/{override_uuid}": {
+    "query": "",
+    "status": 204
   }
 }

@@ -18,9 +18,10 @@ const (
 type RuleEvaluationResult string
 
 const (
-	RuleEvaluationResultPassed RuleEvaluationResult = "PASSED"
-	RuleEvaluationResultFailed RuleEvaluationResult = "FAILED"
-	RuleEvaluationResultError  RuleEvaluationResult = "ERROR"
+	RuleEvaluationResultPassed  RuleEvaluationResult = "PASSED"
+	RuleEvaluationResultFailed  RuleEvaluationResult = "FAILED"
+	RuleEvaluationResultError   RuleEvaluationResult = "ERROR"
+	RuleEvaluationResultSkipped RuleEvaluationResult = "SKIPPED"
 )
 
 // RuleState represents the state of a rule instance.
@@ -295,30 +296,34 @@ type ScanCreateRequest struct {
 
 // ScanBaseResponse is the base scan response.
 type ScanBaseResponse struct {
-	SDKVersion               string       `json:"sdk_version,omitempty"`
-	UUID                     string       `json:"uuid"`
-	TsgID                    string       `json:"tsg_id"`
-	CreatedAt                string       `json:"created_at"`
-	UpdatedAt                string       `json:"updated_at"`
-	ModelURI                 string       `json:"model_uri"`
-	Owner                    string       `json:"owner"`
-	ScanOrigin               ScanOrigin   `json:"scan_origin"`
-	SecurityGroupUUID        string       `json:"security_group_uuid"`
-	SecurityGroupName        string       `json:"security_group_name"`
-	ModelVersionUUID         string       `json:"model_version_uuid"`
-	EvalOutcome              EvalOutcome  `json:"eval_outcome"`
-	SourceType               SourceType   `json:"source_type"`
-	CreatedBy                string       `json:"created_by,omitempty"`
-	EnabledRuleCountSnapshot *int         `json:"enabled_rule_count_snapshot,omitempty"`
-	ErrorCode                string       `json:"error_code,omitempty"`
-	ErrorMessage             string       `json:"error_message,omitempty"`
-	EvalSummary              *EvalSummary `json:"eval_summary,omitempty"`
-	Labels                   []Label      `json:"labels,omitempty"`
-	ModelFormats             []string     `json:"model_formats,omitempty"`
-	ScannerVersion           string       `json:"scanner_version,omitempty"`
-	TimeStarted              string       `json:"time_started,omitempty"`
-	TotalFilesScanned        *int         `json:"total_files_scanned,omitempty"`
-	TotalFilesSkipped        *int         `json:"total_files_skipped,omitempty"`
+	SDKVersion                   string          `json:"sdk_version,omitempty"`
+	UUID                         string          `json:"uuid"`
+	TsgID                        string          `json:"tsg_id"`
+	CreatedAt                    string          `json:"created_at"`
+	UpdatedAt                    string          `json:"updated_at"`
+	ModelURI                     string          `json:"model_uri"`
+	Owner                        string          `json:"owner"`
+	ScanOrigin                   ScanOrigin      `json:"scan_origin"`
+	SecurityGroupUUID            string          `json:"security_group_uuid"`
+	SecurityGroupName            string          `json:"security_group_name"`
+	ModelVersionUUID             string          `json:"model_version_uuid"`
+	EvalOutcome                  EvalOutcome     `json:"eval_outcome"`
+	SourceType                   SourceType      `json:"source_type"`
+	Channel                      *schema.Channel `json:"channel,omitempty"`
+	ModelUUID                    string          `json:"model_uuid,omitempty"`
+	SupplyChainSecurityGroupUUID string          `json:"supply_chain_security_group_uuid,omitempty"`
+	SupplyChainSecurityGroupName string          `json:"supply_chain_security_group_name,omitempty"`
+	CreatedBy                    string          `json:"created_by,omitempty"`
+	EnabledRuleCountSnapshot     *int            `json:"enabled_rule_count_snapshot,omitempty"`
+	ErrorCode                    string          `json:"error_code,omitempty"`
+	ErrorMessage                 string          `json:"error_message,omitempty"`
+	EvalSummary                  *EvalSummary    `json:"eval_summary,omitempty"`
+	Labels                       []Label         `json:"labels,omitempty"`
+	ModelFormats                 []string        `json:"model_formats,omitempty"`
+	ScannerVersion               string          `json:"scanner_version,omitempty"`
+	TimeStarted                  string          `json:"time_started,omitempty"`
+	TotalFilesScanned            *int            `json:"total_files_scanned,omitempty"`
+	TotalFilesSkipped            *int            `json:"total_files_skipped,omitempty"`
 }
 
 // ScanList is the paginated list of scans.
@@ -332,6 +337,7 @@ type ScanList struct {
 
 // RuleEvaluationResponse represents a single rule evaluation.
 type RuleEvaluationResponse struct {
+	AnalysisType      *schema.AnalysisType `json:"analysis_type,omitempty"`
 	RuleOrigin        schema.RuleOrigin    `json:"rule_origin,omitempty"`
 	UUID              string               `json:"uuid"`
 	TsgID             string               `json:"tsg_id"`
@@ -502,17 +508,25 @@ type ListModelSecurityRuleInstancesResponse struct {
 // --- Security Rule types ---
 
 // ModelSecurityRuleResponse is a security rule (read-only).
+//
+// EditableFields, ConstantValues, and DefaultValues are decoded tolerantly
+// when omitted or null in server responses, and open string enum fields such
+// as RuleType, DefaultState, AnalysisType, and ArtifactType accept future
+// server values without error.
 type ModelSecurityRuleResponse struct {
-	UUID              string              `json:"uuid"`
-	Name              string              `json:"name"`
-	Description       string              `json:"description"`
-	RuleType          RuleType            `json:"rule_type"`
-	CompatibleSources []SourceType        `json:"compatible_sources"`
-	DefaultState      RuleState           `json:"default_state"`
-	Remediation       *RuleRemediation    `json:"remediation"`
-	EditableFields    []RuleEditableField `json:"editable_fields"`
-	ConstantValues    map[string]any      `json:"constant_values"`
-	DefaultValues     map[string]any      `json:"default_values"`
+	UUID                      string                          `json:"uuid"`
+	Name                      string                          `json:"name"`
+	Description               string                          `json:"description"`
+	RuleType                  RuleType                        `json:"rule_type"`
+	AnalysisType              schema.AnalysisType             `json:"analysis_type,omitempty"`
+	ArtifactType              *schema.SupplyChainArtifactType `json:"artifact_type,omitempty"`
+	EnabledSecurityGroupCount *int64                          `json:"enabled_security_group_count,omitempty"`
+	CompatibleSources         []SourceType                    `json:"compatible_sources"`
+	DefaultState              RuleState                       `json:"default_state"`
+	Remediation               *RuleRemediation                `json:"remediation"`
+	EditableFields            []RuleEditableField             `json:"editable_fields"`
+	ConstantValues            map[string]any                  `json:"constant_values"`
+	DefaultValues             map[string]any                  `json:"default_values"`
 }
 
 // ListModelSecurityRulesResponse is the paginated list of security rules.
@@ -533,17 +547,19 @@ type PyPIAuthResponse struct {
 
 // ScanListOpts are options for listing scans.
 type ScanListOpts struct {
-	ModelVersionUUID  string
-	Skip              int
-	Limit             int
-	SortOrder         string
-	SearchQuery       string
-	EvalOutcomes      []string
-	SourceTypes       []string
-	SecurityGroupUUID string
-	StartTime         string
-	EndTime           string
-	LabelsQuery       string
+	ModelUUID                    string
+	ModelVersionUUID             string
+	Skip                         int
+	Limit                        int
+	SortOrder                    string
+	SearchQuery                  string
+	EvalOutcomes                 []string
+	SourceTypes                  []string
+	SecurityGroupUUID            string
+	SupplyChainSecurityGroupUUID string
+	StartTime                    string
+	EndTime                      string
+	LabelsQuery                  string
 }
 
 // EvaluationListOpts are options for listing evaluations.
@@ -604,11 +620,12 @@ type RuleInstanceListOpts struct {
 
 // RuleListOpts are options for listing security rules.
 type RuleListOpts struct {
-	Generation  *int64
-	Skip        int
-	Limit       int
-	SourceType  string
-	SearchQuery string
+	Generation   *int64
+	Skip         int
+	Limit        int
+	SourceType   string
+	SearchQuery  string
+	ArtifactType string
 }
 
 // ModelListOpts filters model inventory. Arrays use repeated query parameters.
@@ -633,6 +650,7 @@ type CustomRuleListOpts struct {
 	IsArchived                      *bool
 	SourceTypes                     []string
 	Generation                      *int64
+	ArtifactType                    string
 }
 
 // SnapshotListOpts uses the server's opaque cursor, not an item offset.
