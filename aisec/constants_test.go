@@ -224,3 +224,15 @@ func TestConstants_IAM(t *testing.T) {
 		}
 	}
 }
+
+func TestConstants_WorkspaceService(t *testing.T) {
+	for _, tc := range []struct{ name, got, want string }{
+		{"DefaultWorkspaceServiceEndpoint", DefaultWorkspaceServiceEndpoint, "https://api.sase.paloaltonetworks.com/airs/workspace/v1"},
+		{"EnvWorkspaceServiceEndpoint", EnvWorkspaceServiceEndpoint, "PANW_WORKSPACE_SERVICE_ENDPOINT"},
+		{"WorkspaceServiceWorkspacesPath", WorkspaceServiceWorkspacesPath, "/workspaces"},
+	} {
+		if tc.got != tc.want {
+			t.Errorf("%s=%q; want %q", tc.name, tc.got, tc.want)
+		}
+	}
+}
