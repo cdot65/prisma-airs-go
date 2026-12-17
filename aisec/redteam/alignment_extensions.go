@@ -11,7 +11,10 @@ import (
 )
 
 // AdaptersClient manages target adapter scripts and redacted variables.
-type AdaptersClient struct{ mgmtCfg *internal.OAuthServiceConfig }
+type AdaptersClient struct {
+	mgmtCfg      *internal.OAuthServiceConfig
+	plainMgmtCfg *internal.OAuthServiceConfig
+}
 
 // NetworkBrokerClient manages channels on the Network Broker service. The
 // upstream contract has no delete operation; the SDK does not simulate one.
@@ -81,7 +84,7 @@ func (c *AdaptersClient) Delete(ctx context.Context, uuid string) error {
 
 // GetConfig calls the pinned Adapters contract.
 func (c *AdaptersClient) GetConfig(ctx context.Context) (*schema.CustomTargetAdapterConfigResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.CustomTargetAdapterConfigResponse](ctx, c.mgmtCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamAdaptersPath + "/config"})
+	resp, err := internal.DoMgmtRequest[schema.CustomTargetAdapterConfigResponse](ctx, c.plainMgmtCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamAdaptersPath + "/config"})
 	if err != nil {
 		return nil, err
 	}

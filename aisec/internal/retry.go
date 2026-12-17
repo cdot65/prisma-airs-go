@@ -115,6 +115,8 @@ type RetryOptions struct {
 	// do this MUST bound themselves (see NewAuthRefreshHandler) or a persistent
 	// failure will loop forever.
 	OnRetryableFailure func(resp *http.Response, attempt int) (bool, error)
+	// ErrorTransform optionally wraps or replaces a final non-2xx HTTP error.
+	ErrorTransform func(status int, body []byte, baseErr *aisec.AISecSDKError) error
 }
 
 // IsSafeHTTPMethod reports whether method is an HTTP safe/read-only verb eligible
@@ -268,7 +270,13 @@ func ExecuteWithRetry(opts RetryOptions) (*http.Response, error) {
 		bodyBytes := readBoundedErrorBody(resp.Body, maxErrorBodyBytes)
 		_ = resp.Body.Close()
 		errorMessage := ExtractErrorMessage(string(bodyBytes), resp.StatusCode)
-		return nil, aisec.NewHTTPError(errorMessage, ClassifyErrorType(resp.StatusCode), resp.StatusCode)
+		baseErr := aisec.NewHTTPError(errorMessage, ClassifyErrorType(resp.StatusCode), resp.StatusCode)
+		if opts.ErrorTransform != nil {
+			if transformed := opts.ErrorTransform(resp.StatusCode, bodyBytes, baseErr); transformed != nil {
+				return nil, transformed
+			}
+		}
+		return nil, baseErr
 	}
 
 	msg := "Max retries exceeded"

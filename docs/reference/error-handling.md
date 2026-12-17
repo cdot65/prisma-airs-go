@@ -144,6 +144,10 @@ This changes earlier behavior: a successful HTTP status alone no longer guarante
 success for an operation that requires JSON. Body interpretation happens after
 HTTP retry handling, so a decoding error does not retry a completed operation.
 
+## Red Team Workspace Scope Errors
+
+When Red Team rejects a request due to a missing, invalid, or unauthorized `x-workspace-id` header, `aisec/redteam` returns `*redteam.WorkspaceScopeError` with allowlisted codes (`missing_scope_header`, `missing_scope_access`, `invalid_scope_header`). Raw response bodies and private upstream error text are never retained. `Unwrap()` returns the underlying `*aisec.AISecSDKError`, so both `errors.As(err, &wsErr)` / `redteam.WorkspaceScopeErrorFrom(err)` and `errors.Is(err, aisec.ErrForbidden)` / `aisec.ErrBadRequest` work seamlessly.
+
 ## Error Wrapping
 
 All SDK errors support Go's `errors.Is` and `errors.As` for unwrapping:

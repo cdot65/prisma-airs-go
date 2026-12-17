@@ -11,7 +11,7 @@ import (
 
 // GetLanguages calls the current data-plane contract.
 func (c *Client) GetLanguages(ctx context.Context) (*schema.TenantLanguagesResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.TenantLanguagesResponse](ctx, c.dataCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamLanguagesPath})
+	resp, err := internal.DoMgmtRequest[schema.TenantLanguagesResponse](ctx, c.plainDataCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamLanguagesPath})
 	if err != nil {
 		return nil, err
 	}
@@ -29,7 +29,7 @@ func (c *Client) GetGoalCategories(ctx context.Context, targetType string) (*sch
 
 // GetMetadata calls the current data-plane contract.
 func (c *ScansClient) GetMetadata(ctx context.Context) (map[string]any, error) {
-	resp, err := internal.DoMgmtRequest[map[string]any](ctx, c.dataCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamScanPath + "/scan-metadata"})
+	resp, err := internal.DoMgmtRequest[map[string]any](ctx, c.plainDataCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamScanPath + "/scan-metadata"})
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +146,7 @@ func (c *Client) GetTargetProfileErrorLogs(ctx context.Context, targetID string,
 
 // GetLanguages calls the current mgmt-plane contract.
 func (c *TargetsClient) GetLanguages(ctx context.Context) (*schema.TenantLanguagesResponse, error) {
-	resp, err := internal.DoMgmtRequest[schema.TenantLanguagesResponse](ctx, c.mgmtCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamLanguagesPath})
+	resp, err := internal.DoMgmtRequest[schema.TenantLanguagesResponse](ctx, c.plainMgmtCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamLanguagesPath})
 	if err != nil {
 		return nil, err
 	}

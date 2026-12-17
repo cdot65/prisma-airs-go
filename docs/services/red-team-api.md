@@ -17,6 +17,25 @@ if err != nil {
 }
 ```
 
+## Workspace Scoping (`x-workspace-id`)
+
+Use `client.WithWorkspace(workspaceID)` (or `Opts.WorkspaceID`) to derive an immutable workspace-scoped Red Team client that sends `x-workspace-id: <workspaceID>` on all 88 workspace-scoped operations across the data, management, and Network Broker planes while sharing the same OAuth token cache and HTTP client.
+
+```go
+scoped := client.WithWorkspace("your-workspace-id")
+scans, err := scoped.Scans.List(ctx, redteam.ScanListOpts{Limit: 10})
+if wsErr, ok := redteam.WorkspaceScopeErrorFrom(err); ok {
+    log.Printf("workspace scope rejected (%s): status=%d", wsErr.Code, wsErr.StatusCode)
+}
+
+// Clear workspace scoping without mutating the parent client
+unscoped := scoped.WithoutWorkspace()
+```
+
+Global/tenant operations (`Adapters.GetConfig`, `Scans.GetCategories`, `Client.GetQuota`, `Client.GetLanguages`, `Targets.GetLanguages`, `Client.GetScanMetadata`/`Scans.GetMetadata`, `Eula`, `Instances`, `GetRegistryCredentials`, `GetTargetMetadata`, `GetTargetTemplates`) and OAuth token requests never send `x-workspace-id`. Invalid identifiers (empty, whitespace, control characters, non-ASCII, or >256 bytes) fail closed with `aisec.UserRequestPayloadError` before authentication or network dispatch.
+
+When Red Team rejects a workspace scope with HTTP 403 (`missing_scope_header` or `missing_scope_access`) or HTTP 400 (`invalid_scope_header` or `missing_scope_header`), the SDK decodes a structured `*redteam.WorkspaceScopeError` whose `Unwrap()` preserves `*aisec.AISecSDKError` and `aisec.ErrForbidden` / `aisec.ErrBadRequest` without leaking raw upstream response details.
+
 ## Architecture
 
 ```mermaid

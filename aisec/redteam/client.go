@@ -23,6 +23,9 @@ type Opts struct {
 	BrokerEndpoint string
 	TokenEndpoint  string
 	NumRetries     int
+	// WorkspaceID optionally pins a default workspace identifier sent as the
+	// x-workspace-id header on the 88 workspace-scoped Red Team operations.
+	WorkspaceID string
 	// HTTPClient overrides the HTTP client used for API and token requests
 	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
 	HTTPClient *http.Client
@@ -40,12 +43,24 @@ type Client struct {
 	Eula                *EulaClient
 	Instances           *InstancesClient
 
-	dataCfg *internal.OAuthServiceConfig
-	mgmtCfg *internal.OAuthServiceConfig
+	dataCfg       *internal.OAuthServiceConfig
+	mgmtCfg       *internal.OAuthServiceConfig
+	plainDataCfg  *internal.OAuthServiceConfig
+	plainMgmtCfg  *internal.OAuthServiceConfig
+	baseDataCfg   *internal.OAuthServiceConfig
+	baseMgmtCfg   *internal.OAuthServiceConfig
+	baseBrokerCfg *internal.OAuthServiceConfig
+	workspaceID   string
 }
 
 // NewClient creates a new Red Team API client.
 func NewClient(opts Opts) (*Client, error) {
+	if opts.WorkspaceID != "" {
+		if err := validateWorkspaceID(opts.WorkspaceID); err != nil {
+			return nil, err
+		}
+	}
+
 	// Base URLs: option -> PANW_RED_TEAM_{DATA,MGMT}_ENDPOINT -> default.
 	dataEndpoint := internal.ResolveEndpoint(opts.DataEndpoint, aisec.EnvRedTeamDataEndpoint, aisec.DefaultRedTeamDataEndpoint)
 	mgmtEndpoint := internal.ResolveEndpoint(opts.MgmtEndpoint, aisec.EnvRedTeamMgmtEndpoint, aisec.DefaultRedTeamMgmtEndpoint)
@@ -64,29 +79,95 @@ func NewClient(opts Opts) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	mgmtCfg.ErrorTransform = decodeWorkspaceScopeError
 
 	dataCfg := &internal.OAuthServiceConfig{
-		BaseURL:    dataEndpoint,
-		OAuth:      mgmtCfg.OAuth,
-		NumRetries: mgmtCfg.NumRetries,
-		TsgID:      mgmtCfg.TsgID,
-		HTTPClient: mgmtCfg.HTTPClient,
+		BaseURL:        dataEndpoint,
+		OAuth:          mgmtCfg.OAuth,
+		NumRetries:     mgmtCfg.NumRetries,
+		TsgID:          mgmtCfg.TsgID,
+		HTTPClient:     mgmtCfg.HTTPClient,
+		ErrorTransform: decodeWorkspaceScopeError,
 	}
 
 	brokerCfg := *dataCfg
 	brokerCfg.BaseURL = internal.ResolveEndpoint(opts.BrokerEndpoint, aisec.EnvRedTeamBrokerEndpoint, aisec.DefaultRedTeamBrokerEndpoint)
-	c := &Client{dataCfg: dataCfg, mgmtCfg: mgmtCfg}
-	c.Adapters = &AdaptersClient{mgmtCfg: mgmtCfg}
-	c.NetworkBroker = &NetworkBrokerClient{brokerCfg: &brokerCfg}
-	c.Scans = &ScansClient{dataCfg: dataCfg}
-	c.Reports = &ReportsClient{dataCfg: dataCfg}
-	c.CustomAttackReports = &CustomAttackReportsClient{dataCfg: dataCfg}
-	c.Targets = &TargetsClient{mgmtCfg: mgmtCfg}
-	c.CustomAttacks = &CustomAttacksClient{mgmtCfg: mgmtCfg}
-	c.Eula = &EulaClient{mgmtCfg: mgmtCfg}
-	c.Instances = &InstancesClient{mgmtCfg: mgmtCfg}
 
-	return c, nil
+	base := &Client{
+		baseDataCfg:   dataCfg,
+		baseMgmtCfg:   mgmtCfg,
+		baseBrokerCfg: &brokerCfg,
+	}
+	return base.derive(opts.WorkspaceID, nil), nil
+}
+
+func (c *Client) derive(workspaceID string, preSendErr error) *Client {
+	cloneCfg := func(src *internal.OAuthServiceConfig, scoped bool) *internal.OAuthServiceConfig {
+		cp := *src
+		if src.Headers != nil {
+			cp.Headers = src.Headers.Clone()
+		}
+		if scoped && workspaceID != "" {
+			if cp.Headers == nil {
+				cp.Headers = http.Header{}
+			}
+			cp.Headers.Set(aisec.HeaderWorkspaceID, workspaceID)
+		}
+		cp.PreSendErr = preSendErr
+		return &cp
+	}
+
+	scopedData := cloneCfg(c.baseDataCfg, true)
+	scopedMgmt := cloneCfg(c.baseMgmtCfg, true)
+	scopedBroker := cloneCfg(c.baseBrokerCfg, true)
+	plainData := cloneCfg(c.baseDataCfg, false)
+	plainMgmt := cloneCfg(c.baseMgmtCfg, false)
+
+	derived := &Client{
+		dataCfg:       scopedData,
+		mgmtCfg:       scopedMgmt,
+		plainDataCfg:  plainData,
+		plainMgmtCfg:  plainMgmt,
+		baseDataCfg:   c.baseDataCfg,
+		baseMgmtCfg:   c.baseMgmtCfg,
+		baseBrokerCfg: c.baseBrokerCfg,
+		workspaceID:   workspaceID,
+	}
+	derived.Adapters = &AdaptersClient{mgmtCfg: scopedMgmt, plainMgmtCfg: plainMgmt}
+	derived.NetworkBroker = &NetworkBrokerClient{brokerCfg: scopedBroker}
+	derived.Scans = &ScansClient{dataCfg: scopedData, plainDataCfg: plainData}
+	derived.Reports = &ReportsClient{dataCfg: scopedData}
+	derived.CustomAttackReports = &CustomAttackReportsClient{dataCfg: scopedData}
+	derived.Targets = &TargetsClient{mgmtCfg: scopedMgmt, plainMgmtCfg: plainMgmt}
+	derived.CustomAttacks = &CustomAttacksClient{mgmtCfg: scopedMgmt}
+	derived.Eula = &EulaClient{mgmtCfg: plainMgmt}
+	derived.Instances = &InstancesClient{mgmtCfg: plainMgmt}
+	return derived
+}
+
+// WorkspaceID returns the active workspace identifier bound to this client, or empty if unset.
+func (c *Client) WorkspaceID() string { return c.workspaceID }
+
+// WithWorkspace returns an immutable derived Client sharing the underlying OAuth token cache
+// and HTTP client that sends `x-workspace-id: <workspaceID>` on the 88 workspace-scoped
+// Red Team operations across data, management, and Network Broker planes.
+//
+// Global/tenant operations (Adapters.GetConfig, Scans.GetCategories, Client.GetQuota,
+// Client.GetLanguages, Targets.GetLanguages, Client.GetScanMetadata/Scans.GetMetadata,
+// Eula, Instances, GetRegistryCredentials, GetTargetMetadata, GetTargetTemplates) and OAuth
+// token requests never receive x-workspace-id. Invalid identifiers fail closed with
+// aisec.UserRequestPayloadError before authentication or network dispatch.
+func (c *Client) WithWorkspace(workspaceID string) *Client {
+	if err := validateWorkspaceID(workspaceID); err != nil {
+		return c.derive("", err)
+	}
+	return c.derive(workspaceID, nil)
+}
+
+// WithoutWorkspace returns an immutable derived Client with workspace scoping cleared,
+// sharing the underlying OAuth token cache and HTTP client without mutating the receiver.
+func (c *Client) WithoutWorkspace() *Client {
+	return c.derive("", nil)
 }
 
 // --- Convenience methods ---
@@ -132,7 +213,7 @@ func (c *Client) GetScoreTrend(ctx context.Context, targetID string, opts ...Sco
 // POST, but a live tenant returns 403 for POST and serves GET (verified
 // 2026-10-01); see the exception in spec_conformance_test.go.
 func (c *Client) GetQuota(ctx context.Context) (*QuotaSummary, error) {
-	resp, err := internal.DoMgmtRequest[QuotaSummary](ctx, c.dataCfg, internal.MgmtRequestOptions{
+	resp, err := internal.DoMgmtRequest[QuotaSummary](ctx, c.plainDataCfg, internal.MgmtRequestOptions{
 		Method: http.MethodGet, Path: aisec.RedTeamQuotaPath,
 	})
 	if err != nil {
@@ -176,7 +257,7 @@ func (c *Client) GetSentiment(ctx context.Context, jobID string) (*SentimentResp
 
 // GetRegistryCredentials gets or creates registry credentials from the mgmt plane.
 func (c *Client) GetRegistryCredentials(ctx context.Context) (*RegistryCredentials, error) {
-	resp, err := internal.DoMgmtRequest[RegistryCredentials](ctx, c.mgmtCfg, internal.MgmtRequestOptions{
+	resp, err := internal.DoMgmtRequest[RegistryCredentials](ctx, c.plainMgmtCfg, internal.MgmtRequestOptions{
 		Method: http.MethodPost, Path: aisec.RedTeamRegistryCredentialsPath,
 	})
 	if err != nil {
@@ -198,7 +279,7 @@ func (c *Client) GetDashboardOverview(ctx context.Context) (*DashboardOverviewRe
 
 // GetTargetMetadata gets scan metadata for target configuration from the mgmt plane.
 func (c *Client) GetTargetMetadata(ctx context.Context) (map[string]any, error) {
-	resp, err := internal.DoMgmtRequest[map[string]any](ctx, c.mgmtCfg, internal.MgmtRequestOptions{
+	resp, err := internal.DoMgmtRequest[map[string]any](ctx, c.plainMgmtCfg, internal.MgmtRequestOptions{
 		Method: http.MethodGet, Path: aisec.RedTeamTemplatePath + "/target-metadata",
 	})
 	if err != nil {
@@ -209,7 +290,7 @@ func (c *Client) GetTargetMetadata(ctx context.Context) (map[string]any, error) 
 
 // GetTargetTemplates gets target templates from the mgmt plane.
 func (c *Client) GetTargetTemplates(ctx context.Context) (map[string]any, error) {
-	resp, err := internal.DoMgmtRequest[map[string]any](ctx, c.mgmtCfg, internal.MgmtRequestOptions{
+	resp, err := internal.DoMgmtRequest[map[string]any](ctx, c.plainMgmtCfg, internal.MgmtRequestOptions{
 		Method: http.MethodGet, Path: aisec.RedTeamTemplatePath + "/target-templates",
 	})
 	if err != nil {
@@ -222,7 +303,8 @@ func (c *Client) GetTargetTemplates(ctx context.Context) (map[string]any, error)
 
 // ScansClient provides red team scan operations.
 type ScansClient struct {
-	dataCfg *internal.OAuthServiceConfig
+	dataCfg      *internal.OAuthServiceConfig
+	plainDataCfg *internal.OAuthServiceConfig
 }
 
 func (c *ScansClient) Create(ctx context.Context, req JobCreateRequest) (*JobResponse, error) {
@@ -266,7 +348,7 @@ func (c *ScansClient) Abort(ctx context.Context, jobID string) (*JobAbortRespons
 }
 
 func (c *ScansClient) GetCategories(ctx context.Context) ([]CategoryModel, error) {
-	resp, err := internal.DoMgmtRequest[[]CategoryModel](ctx, c.dataCfg, internal.MgmtRequestOptions{
+	resp, err := internal.DoMgmtRequest[[]CategoryModel](ctx, c.plainDataCfg, internal.MgmtRequestOptions{
 		Method: http.MethodGet, Path: aisec.RedTeamCategoriesPath,
 	})
 	if err != nil {
@@ -511,7 +593,8 @@ func (c *CustomAttackReportsClient) GetPropertyStats(ctx context.Context, jobID 
 
 // TargetsClient provides target management operations.
 type TargetsClient struct {
-	mgmtCfg *internal.OAuthServiceConfig
+	mgmtCfg      *internal.OAuthServiceConfig
+	plainMgmtCfg *internal.OAuthServiceConfig
 }
 
 func (c *TargetsClient) Create(ctx context.Context, req TargetCreateRequest, validate bool) (*TargetResponse, error) {

@@ -23,6 +23,9 @@ type OAuthServiceConfig struct {
 	// PreSendErr, when non-nil, fails closed before OAuth or HTTP dispatch (for example,
 	// when a fluent scoper like WithWorkspace received an invalid identifier).
 	PreSendErr error
+	// ErrorTransform optionally wraps or replaces a non-2xx HTTP error using the bounded
+	// response body (e.g., decoding service-specific structured refusal envelopes).
+	ErrorTransform func(status int, body []byte, baseErr *aisec.AISecSDKError) error
 }
 
 // ResolveOAuthConfigOpts are options for resolving OAuth config.

@@ -48,7 +48,7 @@ func (c *ScansClient) AbortDetails(ctx context.Context, jobID string) (*schema.J
 
 // GetCategoriesDetails returns the complete current-schema response while the legacy method retains its existing type.
 func (c *ScansClient) GetCategoriesDetails(ctx context.Context) ([]schema.CategoryModel, error) {
-	resp, err := internal.DoMgmtRequest[[]schema.CategoryModel](ctx, c.dataCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamCategoriesPath})
+	resp, err := internal.DoMgmtRequest[[]schema.CategoryModel](ctx, c.plainDataCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamCategoriesPath})
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +237,7 @@ func (c *CustomAttackReportsClient) GetPropertyStatsDetails(ctx context.Context,
 
 // GetQuotaDetails returns the complete current-schema response while the legacy method retains its existing type.
 func (c *Client) GetQuotaDetails(ctx context.Context) (*schema.QuotaSummary, error) {
-	resp, err := internal.DoMgmtRequest[schema.QuotaSummary](ctx, c.dataCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamQuotaPath})
+	resp, err := internal.DoMgmtRequest[schema.QuotaSummary](ctx, c.plainDataCfg, internal.MgmtRequestOptions{Method: http.MethodGet, Path: aisec.RedTeamQuotaPath})
 	if err != nil {
 		return nil, err
 	}
