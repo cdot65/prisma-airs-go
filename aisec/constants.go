@@ -131,6 +131,10 @@ const (
 const (
 	MaxConnectionPoolSize = 100
 	MaxNumberOfRetries    = 5
+	// DefaultMaxResponseBytes bounds successful HTTP response body reads (16 MiB).
+	DefaultMaxResponseBytes = 16 << 20
+	// DefaultMaxErrorBodyBytes bounds HTTP error and OAuth token response reads (1 MiB).
+	DefaultMaxErrorBodyBytes = 1 << 20
 )
 
 // HTTPForceRetryStatusCodes are HTTP status codes that trigger automatic retry.

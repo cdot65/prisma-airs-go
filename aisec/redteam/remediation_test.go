@@ -125,8 +125,13 @@ func TestRawEndpoints_Persistent403Terminates(t *testing.T) {
 		if !errors.Is(err, aisec.ErrForbidden) {
 			t.Errorf("%s: err = %v, want ErrForbidden", name, err)
 		}
-		if got := atomic.LoadInt32(&hits); got != 2 {
-			t.Errorf("%s: API hits = %d, want 2", name, got)
+		wantHits := int32(2)
+		if name == "UploadPromptsCsv" {
+			// Mutating POST requests never replay on 403 (#109).
+			wantHits = 1
+		}
+		if got := atomic.LoadInt32(&hits); got != wantHits {
+			t.Errorf("%s: API hits = %d, want %d", name, got, wantHits)
 		}
 	}
 }

@@ -256,6 +256,10 @@ const (
 const (
 	MaxConnectionPoolSize	= 100
 	MaxNumberOfRetries	= 5
+	// DefaultMaxResponseBytes bounds successful HTTP response body reads (16 MiB).
+	DefaultMaxResponseBytes	= 16 << 20
+	// DefaultMaxErrorBodyBytes bounds HTTP error and OAuth token response reads (1 MiB).
+	DefaultMaxErrorBodyBytes	= 1 << 20
 )
 ```
 
@@ -411,6 +415,21 @@ const (
 
 ```go
 const (
+	// RemoteOutcomeUnknown is the zero value: the request may have reached and
+	// mutated the server (transport error after send, timeout, 5xx, 408/425/429,
+	// or post-send decode failure). Callers must not assume the mutation did not happen.
+	RemoteOutcomeUnknown	RemoteOutcome	= iota
+	// RemoteOutcomeNotSent indicates failure before the API request was dispatched
+	// (client-side validation, missing configuration, OAuth failure, or pre-send cancellation).
+	RemoteOutcomeNotSent
+	// RemoteOutcomeRejected indicates an explicit 4xx HTTP rejection (excluding
+	// ambiguous 408/425/429) where the server refused the request without applying it.
+	RemoteOutcomeRejected
+)
+```
+
+```go
+const (
 	// ServerSideError indicates a 5xx response from the AIRS API.
 	ServerSideError	ErrorType	= iota
 	// ClientSideError indicates a 4xx response or network failure.
@@ -497,7 +516,7 @@ func NewConfig(opts ...ConfigOption) *Config
 ### NewHTTPError
 
 NewHTTPError creates an SDK error for a failed HTTP response, recording the
-status code so callers can branch on it.
+status code and RemoteOutcome so callers can branch safely on rejections vs ambiguity.
 
 ```go
 func NewHTTPError(message string, errorType ErrorType, statusCode int) *AISecSDKError
@@ -601,6 +620,9 @@ type AISecSDKError struct {
 	// ErrNotFound) behaves identically for server and client-side misses; their
 	// ErrorType remains ClientSideError.
 	StatusCode	int
+	// RemoteOutcome classifies whether the remote operation was not sent,
+	// explicitly rejected before side effects, or left in an unknown state.
+	RemoteOutcome	RemoteOutcome
 	// contains filtered or unexported fields
 }
 ```
@@ -628,6 +650,14 @@ Unwrap supports errors.Is and errors.As.
 
 ```go
 func (e *AISecSDKError) Unwrap() error
+```
+
+### AISecSDKError.WithRemoteOutcome
+
+WithRemoteOutcome sets RemoteOutcome on the error and returns it for chaining.
+
+```go
+func (e *AISecSDKError) WithRemoteOutcome(outcome RemoteOutcome) *AISecSDKError
 ```
 
 ## Config
@@ -750,6 +780,23 @@ UnmarshalJSON records explicit null separately from a missing field.
 func (o *Optional[T]) UnmarshalJSON(data []byte) error
 ```
 
+## RemoteOutcome
+
+RemoteOutcome indicates whether a remote API operation may have been applied
+before a local error occurred.
+
+```go
+type RemoteOutcome int
+```
+
+### RemoteOutcome.String
+
+String returns the canonical snake_case name of the RemoteOutcome.
+
+```go
+func (o RemoteOutcome) String() string
+```
+
 ## Types and models
 
 Each link opens the complete type declaration, fields, and methods.
@@ -765,3 +812,4 @@ Each link opens the complete type declaration, fields, and methods.
 | `ListPage` | [ListPage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ListPage) |
 | `Optional` | [Optional](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#Optional) |
 | `RegionalEndpoints` | [RegionalEndpoints](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#RegionalEndpoints) |
+| `RemoteOutcome` | [RemoteOutcome](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#RemoteOutcome) |

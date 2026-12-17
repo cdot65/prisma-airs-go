@@ -22,6 +22,9 @@ type MgmtRequestOptions struct {
 	Query url.Values
 	// ResponsePolicy defaults to RequireJSON. Exceptions belong at the endpoint.
 	ResponsePolicy ResponsePolicy
+	// Replayable opts a non-safe HTTP method (e.g. a read-only POST search) into
+	// automatic retries and 401 refresh replay. Defaults to false.
+	Replayable bool
 }
 
 // RawMgmtRequestOptions describes an OAuth-authenticated request whose body or
@@ -35,6 +38,8 @@ type RawMgmtRequestOptions struct {
 	Body []byte
 	// ContentType defaults to application/json.
 	ContentType string
+	// Replayable opts a non-safe HTTP method into automatic retries. Defaults to false.
+	Replayable bool
 }
 
 // RawResponse is a fully-read successful (2xx) HTTP response.
@@ -54,7 +59,7 @@ func (c *OAuthServiceConfig) client() *http.Client {
 func buildURL(baseURL, path string, params map[string]string) (*url.URL, error) {
 	u, err := url.Parse(baseURL + path)
 	if err != nil {
-		return nil, aisec.WrapError(fmt.Sprintf("invalid URL: %s%s", baseURL, path), aisec.AISecSDKInternalError, err)
+		return nil, aisec.WrapError(fmt.Sprintf("invalid URL: %s%s", baseURL, path), aisec.AISecSDKInternalError, err).WithRemoteOutcome(aisec.RemoteOutcomeNotSent)
 	}
 	if params != nil {
 		q := u.Query()
@@ -90,10 +95,20 @@ func DoMgmtRaw(ctx context.Context, svcCfg *OAuthServiceConfig, opts RawMgmtRequ
 		contentType = "application/json"
 	}
 
+	canRetry := IsSafeHTTPMethod(opts.Method) || opts.Replayable
+	maxRetries := 0
+	var authHandler func(*http.Response, int) (bool, error)
+	if canRetry {
+		maxRetries = svcCfg.NumRetries
+		authHandler = NewAuthRefreshHandler(svcCfg.OAuth)
+	} else {
+		authHandler = NewMutationAuthHandler(svcCfg.OAuth)
+	}
+
 	resp, err := ExecuteWithRetry(RetryOptions{
 		Ctx:                ctx,
-		MaxRetries:         svcCfg.NumRetries,
-		OnRetryableFailure: NewAuthRefreshHandler(svcCfg.OAuth),
+		MaxRetries:         maxRetries,
+		OnRetryableFailure: authHandler,
 		Execute: func(attempt int) (*http.Response, error) {
 			token, err := svcCfg.OAuth.GetTokenContext(ctx)
 			if err != nil {
@@ -107,7 +122,7 @@ func DoMgmtRaw(ctx context.Context, svcCfg *OAuthServiceConfig, opts RawMgmtRequ
 
 			req, err := http.NewRequestWithContext(ctx, opts.Method, u.String(), bodyReader)
 			if err != nil {
-				return nil, err
+				return nil, aisec.WrapError("failed to create request", aisec.AISecSDKInternalError, err).WithRemoteOutcome(aisec.RemoteOutcomeNotSent)
 			}
 
 			for key, values := range svcCfg.Headers {
@@ -127,30 +142,31 @@ func DoMgmtRaw(ctx context.Context, svcCfg *OAuthServiceConfig, opts RawMgmtRequ
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	respBody, err := io.ReadAll(resp.Body)
+	respBody, err := readBoundedBody(resp.Body, maxResponseBytes)
 	if err != nil {
-		return nil, aisec.WrapError("failed to read response body", aisec.AISecSDKInternalError, err)
+		return nil, err
 	}
 	return &RawResponse{Status: resp.StatusCode, Header: resp.Header, Body: respBody}, nil
 }
 
-// DoMgmtRequest performs an OAuth-authenticated JSON request with retry.
+// DoMgmtRequest performs an OAuth-authenticated JSON request with method-aware retry.
 func DoMgmtRequest[T any](ctx context.Context, svcCfg *OAuthServiceConfig, opts MgmtRequestOptions) (*Response[T], error) {
 	var bodyBytes []byte
 	if opts.Body != nil {
 		var err error
 		bodyBytes, err = json.Marshal(opts.Body)
 		if err != nil {
-			return nil, aisec.WrapError("failed to marshal request body", aisec.AISecSDKInternalError, err)
+			return nil, aisec.WrapError("failed to marshal request body", aisec.AISecSDKInternalError, err).WithRemoteOutcome(aisec.RemoteOutcomeNotSent)
 		}
 	}
 
 	raw, err := DoMgmtRaw(ctx, svcCfg, RawMgmtRequestOptions{
-		Method: opts.Method,
-		Path:   opts.Path,
-		Params: opts.Params,
-		Query:  opts.Query,
-		Body:   bodyBytes,
+		Method:     opts.Method,
+		Path:       opts.Path,
+		Params:     opts.Params,
+		Query:      opts.Query,
+		Body:       bodyBytes,
+		Replayable: opts.Replayable,
 	})
 	if err != nil {
 		return nil, err

@@ -72,6 +72,12 @@ func TestConstants_Retry(t *testing.T) {
 	if MaxNumberOfRetries != 5 {
 		t.Errorf("MaxNumberOfRetries = %d", MaxNumberOfRetries)
 	}
+	if DefaultMaxResponseBytes != 16<<20 {
+		t.Errorf("DefaultMaxResponseBytes = %d, want %d", DefaultMaxResponseBytes, 16<<20)
+	}
+	if DefaultMaxErrorBodyBytes != 1<<20 {
+		t.Errorf("DefaultMaxErrorBodyBytes = %d, want %d", DefaultMaxErrorBodyBytes, 1<<20)
+	}
 	expected := []int{429, 500, 502, 503, 504}
 	if len(HTTPForceRetryStatusCodes) != len(expected) {
 		t.Fatalf("HTTPForceRetryStatusCodes len = %d", len(HTTPForceRetryStatusCodes))

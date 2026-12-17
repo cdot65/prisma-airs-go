@@ -32,7 +32,7 @@ func Do[T any](ctx context.Context, cfg *internal.OAuthServiceConfig, opts Optio
 			return nil, aisec.WrapError("invalid request encoding", aisec.UserRequestPayloadError, err)
 		}
 	}
-	raw, err := internal.DoMgmtRaw(ctx, cfg, internal.RawMgmtRequestOptions{Method: opts.Method, Path: opts.Path, Params: opts.Params, Query: opts.Query, Body: body, ContentType: opts.ContentType})
+	raw, err := internal.DoMgmtRaw(ctx, cfg, internal.RawMgmtRequestOptions{Method: opts.Method, Path: opts.Path, Params: opts.Params, Query: opts.Query, Body: body, ContentType: opts.ContentType, Replayable: opts.Replayable})
 	if err != nil {
 		if opts.SafeErrors {
 			var e *aisec.AISecSDKError
@@ -40,6 +40,7 @@ func Do[T any](ctx context.Context, cfg *internal.OAuthServiceConfig, opts Optio
 			if errors.As(err, &e) {
 				wrapped.StatusCode = e.StatusCode
 				wrapped.ErrorType = e.ErrorType
+				wrapped.RemoteOutcome = e.RemoteOutcome
 			}
 			return nil, wrapped
 		}

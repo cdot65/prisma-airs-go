@@ -105,9 +105,12 @@ refresh policy, rather than matching error text.
 
 Reuse clients, pass contexts, and inject an HTTP client when you need a transport
 or overall timeout. The SDK retries configured transient failures and performs
-one OAuth refresh/retry for an authorization rejection. It does not automatically
-poll jobs, reconcile state, rotate secrets, create workspaces, or retry successful
-HTTP responses whose bodies cannot be decoded.
+one OAuth refresh/retry only on safe HTTP methods (`GET`, `HEAD`, `OPTIONS`).
+Mutating writes (`POST`, `PUT`, `PATCH`, `DELETE`) execute at most once; inspect
+`AISecSDKError.RemoteOutcome` (`RemoteOutcomeNotSent`, `RemoteOutcomeRejected`,
+or `RemoteOutcomeUnknown`) before cleaning up or retrying a write. The SDK does
+not automatically poll jobs, reconcile state, rotate secrets, create workspaces,
+or retry successful HTTP responses whose bodies cannot be decoded.
 
 The [error guide](../reference/error-handling.md),
 [Gateway guide](../services/ai-gateway-api.md), and

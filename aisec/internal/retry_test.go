@@ -1,6 +1,8 @@
 package internal
 
 import (
+	"bytes"
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -204,4 +206,261 @@ func TestExecuteWithRetry_OnRetryableFailure(t *testing.T) {
 	if attempts.Load() != 2 {
 		t.Errorf("attempts = %d, want 2", attempts.Load())
 	}
+}
+
+func TestDoMgmtRaw_MutationRetryMatrix(t *testing.T) {
+	methods := []struct {
+		method    string
+		wantRetry bool
+	}{
+		{http.MethodGet, true},
+		{http.MethodHead, true},
+		{http.MethodOptions, true},
+		{http.MethodPost, false},
+		{http.MethodPut, false},
+		{http.MethodPatch, false},
+		{http.MethodDelete, false},
+	}
+	statuses := []int{
+		http.StatusTooManyRequests,
+		http.StatusInternalServerError,
+		http.StatusBadGateway,
+		http.StatusServiceUnavailable,
+		http.StatusGatewayTimeout,
+	}
+
+	for _, m := range methods {
+		for _, status := range statuses {
+			t.Run(m.method+"_"+http.StatusText(status), func(t *testing.T) {
+				var hits atomic.Int32
+				api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					hits.Add(1)
+					w.Header().Set("Retry-After", "0")
+					w.WriteHeader(status)
+					_, _ = w.Write([]byte(`{"message":"transient"}`))
+				}))
+				defer api.Close()
+
+				cfg, _ := newOAuthFixture(t, api.URL, 2)
+				_, err := DoMgmtRaw(context.Background(), cfg, RawMgmtRequestOptions{
+					Method: m.method,
+					Path:   "/resource",
+				})
+				if err == nil {
+					t.Fatal("expected error")
+				}
+				var sdkErr *aisec.AISecSDKError
+				if !errors.As(err, &sdkErr) {
+					t.Fatalf("expected *aisec.AISecSDKError, got %T", err)
+				}
+				if sdkErr.RemoteOutcome != aisec.RemoteOutcomeUnknown {
+					t.Errorf("RemoteOutcome = %v, want Unknown", sdkErr.RemoteOutcome)
+				}
+				wantHits := int32(1)
+				if m.wantRetry {
+					wantHits = 3
+				}
+				if got := hits.Load(); got != wantHits {
+					t.Errorf("%s %d: hits = %d, want %d", m.method, status, got, wantHits)
+				}
+			})
+		}
+	}
+
+	t.Run("POST connection drop never retries", func(t *testing.T) {
+		var hits atomic.Int32
+		api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hits.Add(1)
+			hj, ok := w.(http.Hijacker)
+			if !ok {
+				t.Fatal("response writer does not support hijack")
+			}
+			conn, _, err := hj.Hijack()
+			if err == nil {
+				_ = conn.Close()
+			}
+		}))
+		defer api.Close()
+
+		cfg, _ := newOAuthFixture(t, api.URL, 3)
+		_, err := DoMgmtRaw(context.Background(), cfg, RawMgmtRequestOptions{
+			Method: http.MethodPost,
+			Path:   "/create",
+			Body:   []byte(`{"a":1}`),
+		})
+		if err == nil {
+			t.Fatal("expected network error")
+		}
+		var sdkErr *aisec.AISecSDKError
+		if !errors.As(err, &sdkErr) || sdkErr.RemoteOutcome != aisec.RemoteOutcomeUnknown {
+			t.Fatalf("expected Unknown RemoteOutcome on connection drop, got %#v", err)
+		}
+		if hits.Load() != 1 {
+			t.Fatalf("POST connection drop retried: hits=%d, want 1", hits.Load())
+		}
+	})
+
+	t.Run("explicit Replayable POST retries on 503", func(t *testing.T) {
+		var hits atomic.Int32
+		api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if hits.Add(1) == 1 {
+				w.Header().Set("Retry-After", "0")
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			_, _ = w.Write([]byte(`{"ok":true}`))
+		}))
+		defer api.Close()
+
+		cfg, _ := newOAuthFixture(t, api.URL, 2)
+		raw, err := DoMgmtRaw(context.Background(), cfg, RawMgmtRequestOptions{
+			Method:     http.MethodPost,
+			Path:       "/search",
+			Body:       []byte(`{"q":"test"}`),
+			Replayable: true,
+		})
+		if err != nil || raw.Status != 200 || hits.Load() != 2 {
+			t.Fatalf("Replayable POST failed: raw=%v err=%v hits=%d", raw, err, hits.Load())
+		}
+	})
+}
+
+func TestDoMgmtRaw_AuthRefreshPolicy(t *testing.T) {
+	cases := []struct {
+		name      string
+		method    string
+		status    int
+		opaHeader string
+		wantHits  int32
+	}{
+		{"GET 401 retries once", http.MethodGet, http.StatusUnauthorized, "", 2},
+		{"HEAD 401 retries once", http.MethodHead, http.StatusUnauthorized, "", 2},
+		{"OPTIONS 401 retries once", http.MethodOptions, http.StatusUnauthorized, "", 2},
+		{"GET 403 without OPA false retries once", http.MethodGet, http.StatusForbidden, "", 2},
+		{"GET 403 with OPA false never retries", http.MethodGet, http.StatusForbidden, "false", 1},
+		{"POST 401 never retries", http.MethodPost, http.StatusUnauthorized, "", 1},
+		{"POST 403 never retries", http.MethodPost, http.StatusForbidden, "", 1},
+		{"PUT 401 never retries", http.MethodPut, http.StatusUnauthorized, "", 1},
+		{"PUT 403 never retries", http.MethodPut, http.StatusForbidden, "", 1},
+		{"PATCH 401 never retries", http.MethodPatch, http.StatusUnauthorized, "", 1},
+		{"PATCH 403 never retries", http.MethodPatch, http.StatusForbidden, "", 1},
+		{"DELETE 401 never retries", http.MethodDelete, http.StatusUnauthorized, "", 1},
+		{"DELETE 403 never retries", http.MethodDelete, http.StatusForbidden, "", 1},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var hits atomic.Int32
+			api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hits.Add(1)
+				if tc.opaHeader != "" {
+					w.Header().Set("x-opa-decision", tc.opaHeader)
+				}
+				w.WriteHeader(tc.status)
+				if tc.method != http.MethodHead {
+					_, _ = w.Write([]byte(`{"message":"auth failure"}`))
+				}
+			}))
+			defer api.Close()
+
+			cfg, _ := newOAuthFixture(t, api.URL, 3)
+			_, err := DoMgmtRaw(context.Background(), cfg, RawMgmtRequestOptions{
+				Method: tc.method,
+				Path:   "/x",
+			})
+			if err == nil {
+				t.Fatal("expected auth error")
+			}
+			var sdkErr *aisec.AISecSDKError
+			if !errors.As(err, &sdkErr) || sdkErr.StatusCode != tc.status || sdkErr.RemoteOutcome != aisec.RemoteOutcomeRejected {
+				t.Errorf("got err=%#v, want status=%d RemoteOutcome=Rejected", err, tc.status)
+			}
+			if got := hits.Load(); got != tc.wantHits {
+				t.Errorf("hits = %d, want %d", got, tc.wantHits)
+			}
+		})
+	}
+}
+
+func TestDoMgmtRaw_PreSendAndBoundedResponseReads(t *testing.T) {
+	t.Run("pre-cancelled context sets RemoteOutcomeNotSent", func(t *testing.T) {
+		var hits atomic.Int32
+		api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hits.Add(1)
+			_, _ = w.Write([]byte(`{}`))
+		}))
+		defer api.Close()
+
+		cfg, _ := newOAuthFixture(t, api.URL, 2)
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, err := DoMgmtRaw(ctx, cfg, RawMgmtRequestOptions{Method: http.MethodPost, Path: "/x"})
+		var sdkErr *aisec.AISecSDKError
+		if !errors.As(err, &sdkErr) || sdkErr.RemoteOutcome != aisec.RemoteOutcomeNotSent {
+			t.Fatalf("expected RemoteOutcomeNotSent, got %#v", err)
+		}
+		if hits.Load() != 0 {
+			t.Fatalf("API hit %d times on pre-cancelled context", hits.Load())
+		}
+	})
+
+	t.Run("oversized success response rejected cleanly", func(t *testing.T) {
+		oldLimit := maxResponseBytes
+		maxResponseBytes = 64
+		defer func() { maxResponseBytes = oldLimit }()
+
+		api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(bytes.Repeat([]byte("a"), 128))
+		}))
+		defer api.Close()
+
+		cfg, _ := newOAuthFixture(t, api.URL, 0)
+		_, err := DoMgmtRaw(context.Background(), cfg, RawMgmtRequestOptions{Method: http.MethodGet, Path: "/big"})
+		var sdkErr *aisec.AISecSDKError
+		if !errors.As(err, &sdkErr) || sdkErr.ErrorType != aisec.AISecSDKInternalError || sdkErr.RemoteOutcome != aisec.RemoteOutcomeUnknown {
+			t.Fatalf("expected AISecSDKInternalError with Unknown outcome, got %#v", err)
+		}
+	})
+
+	t.Run("oversized error body is bounded", func(t *testing.T) {
+		oldLimit := maxErrorBodyBytes
+		maxErrorBodyBytes = 64
+		defer func() { maxErrorBodyBytes = oldLimit }()
+
+		api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write(bytes.Repeat([]byte("x"), 256))
+		}))
+		defer api.Close()
+
+		cfg, _ := newOAuthFixture(t, api.URL, 0)
+		_, err := DoMgmtRaw(context.Background(), cfg, RawMgmtRequestOptions{Method: http.MethodGet, Path: "/err"})
+		var sdkErr *aisec.AISecSDKError
+		if !errors.As(err, &sdkErr) || sdkErr.StatusCode != http.StatusBadRequest || sdkErr.RemoteOutcome != aisec.RemoteOutcomeRejected {
+			t.Fatalf("expected 400 Rejected error, got %#v", err)
+		}
+		if len(sdkErr.Message) > 128 {
+			t.Fatalf("error message was not bounded: len=%d", len(sdkErr.Message))
+		}
+	})
+
+	t.Run("oversized OAuth token body rejected cleanly", func(t *testing.T) {
+		oldLimit := maxErrorBodyBytes
+		maxErrorBodyBytes = 64
+		defer func() { maxErrorBodyBytes = oldLimit }()
+
+		tok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(bytes.Repeat([]byte("t"), 128))
+		}))
+		defer tok.Close()
+
+		oc := NewOAuthClient(OAuthClientOpts{ClientID: "a", ClientSecret: "b", TsgID: "1", TokenEndpoint: tok.URL})
+		_, err := oc.GetToken()
+		var sdkErr *aisec.AISecSDKError
+		if !errors.As(err, &sdkErr) || sdkErr.ErrorType != aisec.OAuthError || sdkErr.RemoteOutcome != aisec.RemoteOutcomeNotSent {
+			t.Fatalf("expected OAuthError with NotSent outcome, got %#v", err)
+		}
+	})
 }

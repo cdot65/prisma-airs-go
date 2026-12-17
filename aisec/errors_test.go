@@ -121,3 +121,59 @@ func TestHTTPError_MessageFormatUnchanged(t *testing.T) {
 		t.Errorf("Error() = %q, want %q", got, want)
 	}
 }
+
+func TestRemoteOutcome_StringAndClassification(t *testing.T) {
+	if RemoteOutcomeUnknown.String() != "unknown" {
+		t.Errorf("RemoteOutcomeUnknown.String() = %q", RemoteOutcomeUnknown.String())
+	}
+	if RemoteOutcomeNotSent.String() != "not_sent" {
+		t.Errorf("RemoteOutcomeNotSent.String() = %q", RemoteOutcomeNotSent.String())
+	}
+	if RemoteOutcomeRejected.String() != "rejected" {
+		t.Errorf("RemoteOutcomeRejected.String() = %q", RemoteOutcomeRejected.String())
+	}
+
+	// Pre-send SDK errors default to NotSent
+	for _, et := range []ErrorType{UserRequestPayloadError, MissingVariableError, OAuthError} {
+		e := NewAISecSDKError("local", et)
+		if e.RemoteOutcome != RemoteOutcomeNotSent {
+			t.Errorf("NewAISecSDKError(%v).RemoteOutcome = %v, want NotSent", et, e.RemoteOutcome)
+		}
+		w := WrapError("local", et, errors.New("cause"))
+		if w.RemoteOutcome != RemoteOutcomeNotSent {
+			t.Errorf("WrapError(%v).RemoteOutcome = %v, want NotSent", et, w.RemoteOutcome)
+		}
+	}
+
+	// Explicit 4xx rejections (excluding 408/425/429) classify as Rejected
+	for _, code := range []int{400, 401, 403, 404, 405, 409, 422} {
+		e := NewHTTPError("rejected", ClientSideError, code)
+		if e.RemoteOutcome != RemoteOutcomeRejected {
+			t.Errorf("status %d: RemoteOutcome = %v, want Rejected", code, e.RemoteOutcome)
+		}
+	}
+
+	// Ambiguous statuses classify as Unknown
+	for _, code := range []int{408, 425, 429, 500, 502, 503, 504} {
+		et := ServerSideError
+		if code < 500 {
+			et = ClientSideError
+		}
+		e := NewHTTPError("ambiguous", et, code)
+		if e.RemoteOutcome != RemoteOutcomeUnknown {
+			t.Errorf("status %d: RemoteOutcome = %v, want Unknown", code, e.RemoteOutcome)
+		}
+	}
+
+	// OAuth HTTP failures happen before API request dispatch -> NotSent
+	oauthErr := NewHTTPError("invalid_client", OAuthError, 401)
+	if oauthErr.RemoteOutcome != RemoteOutcomeNotSent {
+		t.Errorf("OAuth HTTP error RemoteOutcome = %v, want NotSent", oauthErr.RemoteOutcome)
+	}
+
+	// WithRemoteOutcome override
+	custom := NewAISecSDKError("override", ClientSideError).WithRemoteOutcome(RemoteOutcomeNotSent)
+	if custom.RemoteOutcome != RemoteOutcomeNotSent {
+		t.Errorf("WithRemoteOutcome failed: got %v", custom.RemoteOutcome)
+	}
+}

@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"math"
 	"math/rand"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cdot65/prisma-airs-go/aisec"
@@ -117,22 +117,58 @@ type RetryOptions struct {
 	OnRetryableFailure func(resp *http.Response, attempt int) (bool, error)
 }
 
-// NewAuthRefreshHandler returns an OnRetryableFailure handler that, on the
-// first 401/403 of a request, discards the cached OAuth token and requests a
-// free retry. A second 401/403 on the same request is treated as a genuine
-// authorization failure and falls through to normal error handling. Create one
-// handler per request: it carries per-request state.
+// IsSafeHTTPMethod reports whether method is an HTTP safe/read-only verb eligible
+// for automatic retry and auth-refresh replay (GET, HEAD, OPTIONS).
+func IsSafeHTTPMethod(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	default:
+		return false
+	}
+}
+
+// NewAuthRefreshHandler returns an OnRetryableFailure handler for safe HTTP methods
+// that, on the first 401 (or 403 without x-opa-decision: false) of a request,
+// discards the cached OAuth token and requests one free retry. A second auth failure
+// on the same request falls through to normal error handling.
 func NewAuthRefreshHandler(oauth *OAuthClient) func(*http.Response, int) (bool, error) {
 	refreshed := false
 	return func(resp *http.Response, _ int) (bool, error) {
-		if (resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusForbidden) || refreshed {
+		if refreshed {
 			return false, nil
 		}
-		refreshed = true
-		_, _ = io.Copy(io.Discard, resp.Body)
-		_ = resp.Body.Close()
-		oauth.ClearToken()
-		return true, nil
+		if resp.StatusCode == http.StatusUnauthorized {
+			refreshed = true
+			drainBounded(resp.Body)
+			_ = resp.Body.Close()
+			oauth.ClearToken()
+			return true, nil
+		}
+		if resp.StatusCode == http.StatusForbidden {
+			if strings.EqualFold(strings.TrimSpace(resp.Header.Get("x-opa-decision")), "false") {
+				return false, nil
+			}
+			refreshed = true
+			drainBounded(resp.Body)
+			_ = resp.Body.Close()
+			oauth.ClearToken()
+			return true, nil
+		}
+		return false, nil
+	}
+}
+
+// NewMutationAuthHandler returns an OnRetryableFailure handler for non-replayable
+// mutating HTTP methods (POST, PUT, PATCH, DELETE). It NEVER replays the request on
+// 401 or 403; on 401 it invalidates the cached OAuth token so subsequent requests
+// fetch a fresh token.
+func NewMutationAuthHandler(oauth *OAuthClient) func(*http.Response, int) (bool, error) {
+	return func(resp *http.Response, _ int) (bool, error) {
+		if resp.StatusCode == http.StatusUnauthorized {
+			oauth.ClearToken()
+		}
+		return false, nil
 	}
 }
 
@@ -154,21 +190,27 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 	}
 }
 
-func ctxError(err error) error {
+func ctxError(err error) *aisec.AISecSDKError {
 	return aisec.WrapError(err.Error(), aisec.ClientSideError, err)
 }
 
 // ExecuteWithRetry executes an HTTP request with exponential backoff retry.
 func ExecuteWithRetry(opts RetryOptions) (*http.Response, error) {
 	var lastErr error
+	dispatched := false
 
 	for attempt := 0; attempt <= opts.MaxRetries; attempt++ {
 		if opts.Ctx != nil {
 			if err := opts.Ctx.Err(); err != nil {
-				return nil, ctxError(err)
+				e := ctxError(err)
+				if !dispatched {
+					e.RemoteOutcome = aisec.RemoteOutcomeNotSent
+				}
+				return nil, e
 			}
 		}
 
+		dispatched = true
 		resp, err := opts.Execute(attempt)
 		if err != nil {
 			// If it's already an SDK error, propagate immediately
@@ -214,7 +256,7 @@ func ExecuteWithRetry(opts RetryOptions) (*http.Response, error) {
 			if d, ok := RetryAfterDelay(resp.Header, time.Now()); ok {
 				delay = d
 			}
-			_, _ = io.Copy(io.Discard, resp.Body)
+			drainBounded(resp.Body)
 			_ = resp.Body.Close()
 			if sleepErr := sleepCtx(opts.Ctx, delay); sleepErr != nil {
 				return nil, ctxError(sleepErr)
@@ -223,7 +265,7 @@ func ExecuteWithRetry(opts RetryOptions) (*http.Response, error) {
 		}
 
 		// Non-retryable or retries exhausted
-		bodyBytes, _ := io.ReadAll(resp.Body)
+		bodyBytes := readBoundedErrorBody(resp.Body, maxErrorBodyBytes)
 		_ = resp.Body.Close()
 		errorMessage := ExtractErrorMessage(string(bodyBytes), resp.StatusCode)
 		return nil, aisec.NewHTTPError(errorMessage, ClassifyErrorType(resp.StatusCode), resp.StatusCode)

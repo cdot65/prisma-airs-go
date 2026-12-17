@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -313,7 +312,10 @@ func (c *OAuthClient) fetchToken(ctx context.Context) (string, error) {
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	body, _ := io.ReadAll(resp.Body)
+	body, err := readBoundedBody(resp.Body, maxErrorBodyBytes)
+	if err != nil {
+		return "", aisec.WrapError("failed to read token response", aisec.OAuthError, err)
+	}
 
 	if resp.StatusCode != http.StatusOK {
 		var errBody map[string]any
