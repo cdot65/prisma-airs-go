@@ -1,5 +1,66 @@
 # Release Notes
 
+## v0.10.0 — `scm-sdk-rs` 0.7.0 parity, workspaces, Supply Chain, canonical IAM & DLP, and transport hardening
+
+- **Canonical IAM package (`aisec/iam`, #107):** Promoted Strata Cloud Manager IAM
+  scopes (`/iam/v1/scopes`) and access policies (`/iam/v1/access_policies`) to a
+  top-level `aisec/iam` package with PRN helpers (`ScopeResourcePRN`,
+  `TenantResourcePRN`), `PANW_IAM_*` → `PANW_MGMT_*` credential fallback, and
+  shared OAuth token caching across `aisec/gateway`.
+- **AIRS Workspace Service & 4-step provisioning (`aisec/gateway`, #108):** Added
+  `WorkspaceServiceClient` targeting `/airs/workspace/v1/workspaces` (OAuth bearer
+  only, omitting `x-tsg-id`) and the 4-step `Provision` orchestrator (IAM scope →
+  Workspace Service create → `airs_workspace` binding verification → IAM access
+  policy assignment) with partial-failure recovery and non-deletable lifecycle docs.
+- **Safe mutation retries & `RemoteOutcome` (`aisec`, `aisec/internal`, #109):**
+  Added `aisec.RemoteOutcome` (`RemoteOutcomeNotSent`, `RemoteOutcomeRejected`,
+  `RemoteOutcomeUnknown`), enforced bounded HTTP response (`16 MiB`) and error/OAuth
+  body (`1 MiB`) reads, disabled automatic retries and 403 refresh retries on
+  mutating verbs (`POST`/`PUT`/`PATCH`/`DELETE`), and restricted 401 token-refresh
+  replay strictly to safe methods (`GET`/`HEAD`/`OPTIONS`).
+- **Workspace scoping across Runtime, Gateway, and Red Team (#110, #111, #112):**
+  - `aisec/runtime`: `Opts.WorkspaceID`, `WithWorkspace`/`WithDefaultWorkspace`
+    (`x-workspace-id` with `"workspace_default"`), `ExceptionPatternsClient.Create`,
+    and batch scan limit raised to 20.
+  - `aisec/gateway`: `WithWorkspace`/`WithoutWorkspace` across all 43
+    workspace-bound control-plane routes, `EgressAllowlistClient` (`/egress-allowlist`),
+    nullable `Tags` + `MCPTagsFilter`, and official Gateway secret redaction catalog.
+  - `aisec/redteam`: `WithWorkspace`/`WithoutWorkspace` across all 88 scoped routes
+    (with 6 global routes pinned unscoped) and structured `WorkspaceScopeError`.
+- **December 2026 OpenAPI spec refresh (#113):** Refreshed pinned vendor snapshots
+  (`pan.dev@5c22b41`, `openapi@22c32c3`, adding `dlp-v1` and `dlp-v2`) while keeping
+  all 21 `aisec/agentguard` public-preview operations and pins untouched.
+- **Model Security Supply Chain (#114):** Added `ArtifactScans`, `Artifacts`,
+  `SupplyChainGroups`, and `ArtifactOverrides` sub-clients (21 new operations,
+  62 total pinned Model Security operations), Dec 2026 scan/rule filters and
+  response fields, `CountCapped`-aware `ListAll` pagination, and `SecurityRules`
+  detail helpers.
+- **Canonical Enterprise DLP (`aisec/dlp`, #115):** Promoted Enterprise DLP to
+  `aisec/dlp` with 12 sub-clients and 57 pinned operations (adding `Peripherals`,
+  `OcrEnablement`, `EndpointPolicies`, `DocumentTypes`, `EdmDatasets`, `Reports`,
+  `Incidents`, `LegacyIncidents`), tolerant detection-rule `rule_type` decoding,
+  live-verified epoch timestamp and OCR array normalization, and backward-compatible
+  delegating wrappers on `runtime.Client.DLP`.
+- **Gateway runtime Messages, Decisions, and experimental Access Policies (#116):**
+  Added `InferenceClient.CreateMessage` (`POST /messages`, rejecting `stream: true`),
+  `CountMessageTokens` (`POST /messages/count_tokens`), and `CreateDecisions`
+  (`POST /decisions`) with generated models in `aisec/gateway/schema`, plus
+  experimental Portkey `AccessPoliciesClient` (`/policies/access`) via both SCM
+  OAuth and explicit `x-portkey-api-key`.
+- **Structured diagnostics, error metadata, and secret redaction (#117):** Added
+  strictly value-free `aisec.ValidationDiagnostic` (`Stage`, `Path`, `Reason`,
+  `ExpectedKind`, `ReceivedKind`), populated `ProblemDetails`, `RequestID`, and
+  `RetryAfter` on `AISecSDKError`, sanitized non-JSON error bodies, and added
+  `[REDACTED]` `String()`/`GoString()` formatters on `aisec.Config`, OAuth types,
+  all service `Opts`, and secret-bearing response structs.
+- **Drift accuracy & `DestinationPolicy` allowlisting (#118):** Added opt-in
+  `aisec.DestinationPolicy` / `OriginPolicy` (`DefaultPANWDestinationPolicy()`,
+  `NewOriginPolicy(...)`) with dot-bounded suffix matching and redirect enforcement
+  across all clients, relaxed response-side string format validation while keeping
+  request validation strict, and added `WithoutResponseDefaults()` across all
+  service clients for Terraform drift-accurate reads.
+- Install with `go get github.com/cdot65/prisma-airs-go@v0.10.0`.
+
 ## v0.9.0 — directional security profiles
 
 - Preserve legacy and observed prompt/response/tool-call/tool-response layouts
