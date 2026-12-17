@@ -59,3 +59,67 @@ func TestDottedArrayOrderAndGlobalAllocationBudget(t *testing.T) {
 		t.Fatal("nested allocation exceeded global budget")
 	}
 }
+
+func TestOfficialSecretRedaction(t *testing.T) {
+	body := map[string]any{
+		"key": "synthetic-key",
+		"configurations": map[string]any{
+			"oauth_client_id":       "client-id-keep",
+			"oauth_client_secret":   "synthetic-oauth-secret",
+			"aws_secret_access_key": "synthetic-aws-secret",
+		},
+	}
+	for _, tc := range []struct {
+		op        string
+		direction string
+	}{
+		{"integrations.create", "request"},
+		{"integrations.update", "request"},
+		{"providers.get", "response"},
+	} {
+		t.Run(tc.op, func(t *testing.T) {
+			redacted, err := RedactAIGatewaySecrets(tc.op, body, tc.direction)
+			if err != nil {
+				t.Fatalf("RedactAIGatewaySecrets(%s) error: %v", tc.op, err)
+			}
+			wire, err := json.Marshal(redacted)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(wire), "synthetic-") {
+				t.Fatalf("leaked secret in %s: %s", tc.op, wire)
+			}
+			if !strings.Contains(string(wire), "client-id-keep") {
+				t.Fatalf("redacted non-secret oauth_client_id: %s", wire)
+			}
+			cfg := body["configurations"].(map[string]any)
+			if cfg["oauth_client_secret"] != "synthetic-oauth-secret" {
+				t.Fatal("caller input mutated")
+			}
+		})
+	}
+
+	official, err := GatewayOfficialSecretFields()
+	if err != nil {
+		t.Fatalf("GatewayOfficialSecretFields error: %v", err)
+	}
+	if len(official) != 3 {
+		t.Fatalf("len(official) = %d, want 3", len(official))
+	}
+	all, err := GatewaySecretFields()
+	if err != nil {
+		t.Fatalf("GatewaySecretFields error: %v", err)
+	}
+	if len(all) != 21 {
+		t.Fatalf("len(all) = %d, want 21", len(all))
+	}
+	var found bool
+	for _, r := range all["integrations.create"].Request {
+		if len(r.Path) == 2 && r.Path[0] == "configurations" && r.Path[1] == "oauth_client_secret" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("merged GatewaySecretFields missing configurations.oauth_client_secret on integrations.create")
+	}
+}

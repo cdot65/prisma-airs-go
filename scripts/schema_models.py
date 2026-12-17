@@ -88,6 +88,14 @@ class Generator:
                 components["ConfigsUpdateResponse"]["properties"].update({key:{"type":"string"}for key in ["id","slug","version_id","object"]})
                 for key in ["ConfigsListResponse"]:
                     components[key]["properties"].update({"object":{"type":"string"},"total":{"type":"integer"},"has_more":{"type":"boolean"}})
+                # Official Gateway / Portkey tags curation (reconciles via setdefault with newer specs).
+                tags_map={"type":"object","additionalProperties":{"type":"string"},"nullable":True}
+                for key in ["CreateIntegrationRequest","UpdateIntegrationRequest","IntegrationList","CreateMcpIntegration","UpdateMcpIntegration","McpIntegration","McpIntegrationListItem","CreateMcpServer","UpdateMcpServer","McpServer","McpServerListItem"]:
+                    if key in components and isinstance(components[key].get("properties"),dict):
+                        components[key]["properties"].setdefault("tags",dict(tags_map))
+                for key in ["IntegrationsListOptions","MCPIntegrationsListOptions","MCPServersListOptions"]:
+                    if key in components and isinstance(components[key].get("properties"),dict):
+                        components[key]["properties"].setdefault("tags",{"type":"string"})
             for key, schema in components.items():
                 if key in self.schemas and self.schemas[key] != schema:
                     raise ValueError("Conflicting component: " + key)

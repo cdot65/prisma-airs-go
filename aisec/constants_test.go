@@ -191,6 +191,7 @@ func TestConstants_Gateway(t *testing.T) {
 		{"GatewayRateLimitsPath", GatewayRateLimitsPath, "/policies/rate-limits"},
 		{"GatewaySecretReferencesPath", GatewaySecretReferencesPath, "/secret-references"},
 		{"GatewayDeploymentsPath", GatewayDeploymentsPath, "/deployments"},
+		{"GatewayEgressAllowlistPath", GatewayEgressAllowlistPath, "/egress-allowlist"},
 	} {
 		if tc.got != tc.want {
 			t.Errorf("%s=%q;want%q", tc.name, tc.got, tc.want)

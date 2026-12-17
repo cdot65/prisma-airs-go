@@ -52,6 +52,7 @@ const (
 	GatewayRateLimitsPath		= "/policies/rate-limits"
 	GatewaySecretReferencesPath	= "/secret-references"
 	GatewayDeploymentsPath		= "/deployments"
+	GatewayEgressAllowlistPath	= "/egress-allowlist"
 	DefaultIAMEndpoint		= "https://api.apps.paloaltonetworks.com/iam/v1"
 	EnvIAMEndpoint			= "PANW_IAM_ENDPOINT"
 	EnvIAMClientID			= "PANW_IAM_CLIENT_ID"

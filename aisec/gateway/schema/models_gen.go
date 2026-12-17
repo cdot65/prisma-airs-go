@@ -1697,29 +1697,30 @@ func (x *CreateGuardrailResponse) UnmarshalJSON(data []byte) error {
 
 // CreateIntegrationRequest represents CreateIntegrationRequest.
 type CreateIntegrationRequest struct {
-	Name                  string                     `json:"name"`
-	Slug                  *string                    `json:"slug,omitempty"`
-	AiProviderID          string                     `json:"ai_provider_id"`
-	Key                   *string                    `json:"key,omitempty"`
-	Description           *string                    `json:"description,omitempty"`
-	WorkspaceID           *string                    `json:"workspace_id,omitempty"`
-	Configurations        *JSONDocument              `json:"configurations,omitempty"`
-	CreateDefaultProvider *bool                      `json:"create_default_provider,omitempty"`
-	DefaultProviderSlug   *string                    `json:"default_provider_slug,omitempty"`
-	SecretMappings        *[]SecretMapping           `json:"secret_mappings,omitempty"`
-	PricingAdjustments    *PricingAdjustments        `json:"pricing_adjustments,omitempty"`
-	OrganisationID        *string                    `json:"organisation_id,omitempty"`
-	AdditionalFields      map[string]json.RawMessage `json:"-"`
+	Name                  string                            `json:"name"`
+	Slug                  *string                           `json:"slug,omitempty"`
+	AiProviderID          string                            `json:"ai_provider_id"`
+	Key                   *string                           `json:"key,omitempty"`
+	Description           *string                           `json:"description,omitempty"`
+	WorkspaceID           *string                           `json:"workspace_id,omitempty"`
+	Configurations        *JSONDocument                     `json:"configurations,omitempty"`
+	CreateDefaultProvider *bool                             `json:"create_default_provider,omitempty"`
+	DefaultProviderSlug   *string                           `json:"default_provider_slug,omitempty"`
+	SecretMappings        *[]SecretMapping                  `json:"secret_mappings,omitempty"`
+	PricingAdjustments    *PricingAdjustments               `json:"pricing_adjustments,omitempty"`
+	OrganisationID        *string                           `json:"organisation_id,omitempty"`
+	Tags                  aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields      map[string]json.RawMessage        `json:"-"`
 }
 
 func (x CreateIntegrationRequest) MarshalJSON() ([]byte, error) {
 	type alias CreateIntegrationRequest
-	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "slug", "ai_provider_id", "key", "description", "workspace_id", "configurations", "create_default_provider", "default_provider_slug", "secret_mappings", "pricing_adjustments", "organisation_id"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "slug", "ai_provider_id", "key", "description", "workspace_id", "configurations", "create_default_provider", "default_provider_slug", "secret_mappings", "pricing_adjustments", "organisation_id", "tags"})
 }
 func (x *CreateIntegrationRequest) UnmarshalJSON(data []byte) error {
 	type alias CreateIntegrationRequest
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"name", "slug", "ai_provider_id", "key", "description", "workspace_id", "configurations", "create_default_provider", "default_provider_slug", "secret_mappings", "pricing_adjustments", "organisation_id"})
+	extra, err := unmarshalFields(data, &candidate, []string{"name", "slug", "ai_provider_id", "key", "description", "workspace_id", "configurations", "create_default_provider", "default_provider_slug", "secret_mappings", "pricing_adjustments", "organisation_id", "tags"})
 	if err != nil {
 		return err
 	}
@@ -1730,27 +1731,28 @@ func (x *CreateIntegrationRequest) UnmarshalJSON(data []byte) error {
 
 // CreateMCPIntegration represents CreateMCPIntegration.
 type CreateMCPIntegration struct {
-	OrganisationID   *string                    `json:"organisation_id,omitempty"`
-	WorkspaceID      *string                    `json:"workspace_id,omitempty"`
-	Slug             *string                    `json:"slug,omitempty"`
-	Name             string                     `json:"name"`
-	Description      aisec.Optional[string]     `json:"description,omitempty"`
-	Configurations   *JSONDocument              `json:"configurations,omitempty"`
-	URL              string                     `json:"url"`
-	AuthType         string                     `json:"auth_type"`
-	Transport        string                     `json:"transport"`
-	SecretMappings   *[]SecretMapping           `json:"secret_mappings,omitempty"`
-	AdditionalFields map[string]json.RawMessage `json:"-"`
+	OrganisationID   *string                           `json:"organisation_id,omitempty"`
+	WorkspaceID      *string                           `json:"workspace_id,omitempty"`
+	Slug             *string                           `json:"slug,omitempty"`
+	Name             string                            `json:"name"`
+	Description      aisec.Optional[string]            `json:"description,omitempty"`
+	Configurations   *JSONDocument                     `json:"configurations,omitempty"`
+	URL              string                            `json:"url"`
+	AuthType         string                            `json:"auth_type"`
+	Transport        string                            `json:"transport"`
+	SecretMappings   *[]SecretMapping                  `json:"secret_mappings,omitempty"`
+	Tags             aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields map[string]json.RawMessage        `json:"-"`
 }
 
 func (x CreateMCPIntegration) MarshalJSON() ([]byte, error) {
 	type alias CreateMCPIntegration
-	return marshalFields(alias(x), x.AdditionalFields, []string{"organisation_id", "workspace_id", "slug", "name", "description", "configurations", "url", "auth_type", "transport", "secret_mappings"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"organisation_id", "workspace_id", "slug", "name", "description", "configurations", "url", "auth_type", "transport", "secret_mappings", "tags"})
 }
 func (x *CreateMCPIntegration) UnmarshalJSON(data []byte) error {
 	type alias CreateMCPIntegration
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"organisation_id", "workspace_id", "slug", "name", "description", "configurations", "url", "auth_type", "transport", "secret_mappings"})
+	extra, err := unmarshalFields(data, &candidate, []string{"organisation_id", "workspace_id", "slug", "name", "description", "configurations", "url", "auth_type", "transport", "secret_mappings", "tags"})
 	if err != nil {
 		return err
 	}
@@ -1761,22 +1763,23 @@ func (x *CreateMCPIntegration) UnmarshalJSON(data []byte) error {
 
 // CreateMCPServer represents CreateMCPServer.
 type CreateMCPServer struct {
-	WorkspaceID      *string                    `json:"workspace_id,omitempty"`
-	Name             string                     `json:"name"`
-	Description      aisec.Optional[string]     `json:"description,omitempty"`
-	MCPIntegrationID string                     `json:"mcp_integration_id"`
-	Slug             *string                    `json:"slug,omitempty"`
-	AdditionalFields map[string]json.RawMessage `json:"-"`
+	WorkspaceID      *string                           `json:"workspace_id,omitempty"`
+	Name             string                            `json:"name"`
+	Description      aisec.Optional[string]            `json:"description,omitempty"`
+	MCPIntegrationID string                            `json:"mcp_integration_id"`
+	Slug             *string                           `json:"slug,omitempty"`
+	Tags             aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields map[string]json.RawMessage        `json:"-"`
 }
 
 func (x CreateMCPServer) MarshalJSON() ([]byte, error) {
 	type alias CreateMCPServer
-	return marshalFields(alias(x), x.AdditionalFields, []string{"workspace_id", "name", "description", "mcp_integration_id", "slug"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"workspace_id", "name", "description", "mcp_integration_id", "slug", "tags"})
 }
 func (x *CreateMCPServer) UnmarshalJSON(data []byte) error {
 	type alias CreateMCPServer
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"workspace_id", "name", "description", "mcp_integration_id", "slug"})
+	extra, err := unmarshalFields(data, &candidate, []string{"workspace_id", "name", "description", "mcp_integration_id", "slug", "tags"})
 	if err != nil {
 		return err
 	}
@@ -3954,6 +3957,7 @@ type IntegrationDetailResponse struct {
 	Slug                          *string                               `json:"slug,omitempty"`
 	Description                   *string                               `json:"description,omitempty"`
 	Object                        *string                               `json:"object,omitempty"`
+	Tags                          aisec.Optional[map[string]string]     `json:"tags,omitempty"`
 	MaskedKey                     *string                               `json:"masked_key,omitempty"`
 	Configurations                *JSONDocument                         `json:"configurations,omitempty"`
 	GlobalWorkspaceAccessSettings aisec.Optional[GlobalWorkspaceAccess] `json:"global_workspace_access_settings,omitempty"`
@@ -3966,12 +3970,12 @@ type IntegrationDetailResponse struct {
 
 func (x IntegrationDetailResponse) MarshalJSON() ([]byte, error) {
 	type alias IntegrationDetailResponse
-	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "organisation_id", "ai_provider_id", "name", "status", "created_at", "last_updated_at", "slug", "description", "object", "masked_key", "configurations", "global_workspace_access_settings", "allow_all_models", "workspace_count", "secret_mappings", "pricing_adjustments"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "organisation_id", "ai_provider_id", "name", "status", "created_at", "last_updated_at", "slug", "description", "object", "tags", "masked_key", "configurations", "global_workspace_access_settings", "allow_all_models", "workspace_count", "secret_mappings", "pricing_adjustments"})
 }
 func (x *IntegrationDetailResponse) UnmarshalJSON(data []byte) error {
 	type alias IntegrationDetailResponse
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"id", "organisation_id", "ai_provider_id", "name", "status", "created_at", "last_updated_at", "slug", "description", "object", "masked_key", "configurations", "global_workspace_access_settings", "allow_all_models", "workspace_count", "secret_mappings", "pricing_adjustments"})
+	extra, err := unmarshalFields(data, &candidate, []string{"id", "organisation_id", "ai_provider_id", "name", "status", "created_at", "last_updated_at", "slug", "description", "object", "tags", "masked_key", "configurations", "global_workspace_access_settings", "allow_all_models", "workspace_count", "secret_mappings", "pricing_adjustments"})
 	if err != nil {
 		return err
 	}
@@ -3982,27 +3986,28 @@ func (x *IntegrationDetailResponse) UnmarshalJSON(data []byte) error {
 
 // IntegrationList represents IntegrationList.
 type IntegrationList struct {
-	ID               *string                    `json:"id,omitempty"`
-	OrganisationID   *string                    `json:"organisation_id,omitempty"`
-	AiProviderID     *string                    `json:"ai_provider_id,omitempty"`
-	Name             *string                    `json:"name,omitempty"`
-	Status           *string                    `json:"status,omitempty"`
-	CreatedAt        *string                    `json:"created_at,omitempty"`
-	LastUpdatedAt    aisec.Optional[string]     `json:"last_updated_at,omitempty"`
-	Slug             *string                    `json:"slug,omitempty"`
-	Description      *string                    `json:"description,omitempty"`
-	Object           *string                    `json:"object,omitempty"`
-	AdditionalFields map[string]json.RawMessage `json:"-"`
+	ID               *string                           `json:"id,omitempty"`
+	OrganisationID   *string                           `json:"organisation_id,omitempty"`
+	AiProviderID     *string                           `json:"ai_provider_id,omitempty"`
+	Name             *string                           `json:"name,omitempty"`
+	Status           *string                           `json:"status,omitempty"`
+	CreatedAt        *string                           `json:"created_at,omitempty"`
+	LastUpdatedAt    aisec.Optional[string]            `json:"last_updated_at,omitempty"`
+	Slug             *string                           `json:"slug,omitempty"`
+	Description      *string                           `json:"description,omitempty"`
+	Object           *string                           `json:"object,omitempty"`
+	Tags             aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields map[string]json.RawMessage        `json:"-"`
 }
 
 func (x IntegrationList) MarshalJSON() ([]byte, error) {
 	type alias IntegrationList
-	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "organisation_id", "ai_provider_id", "name", "status", "created_at", "last_updated_at", "slug", "description", "object"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "organisation_id", "ai_provider_id", "name", "status", "created_at", "last_updated_at", "slug", "description", "object", "tags"})
 }
 func (x *IntegrationList) UnmarshalJSON(data []byte) error {
 	type alias IntegrationList
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"id", "organisation_id", "ai_provider_id", "name", "status", "created_at", "last_updated_at", "slug", "description", "object"})
+	extra, err := unmarshalFields(data, &candidate, []string{"id", "organisation_id", "ai_provider_id", "name", "status", "created_at", "last_updated_at", "slug", "description", "object", "tags"})
 	if err != nil {
 		return err
 	}
@@ -4167,17 +4172,18 @@ type IntegrationsListOptions struct {
 	PageSize         *int64                     `json:"page_size,omitempty"`
 	WorkspaceID      *string                    `json:"workspace_id,omitempty"`
 	Type             *string                    `json:"type,omitempty"`
+	Tags             *string                    `json:"tags,omitempty"`
 	AdditionalFields map[string]json.RawMessage `json:"-"`
 }
 
 func (x IntegrationsListOptions) MarshalJSON() ([]byte, error) {
 	type alias IntegrationsListOptions
-	return marshalFields(alias(x), x.AdditionalFields, []string{"current_page", "page_size", "workspace_id", "type"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"current_page", "page_size", "workspace_id", "type", "tags"})
 }
 func (x *IntegrationsListOptions) UnmarshalJSON(data []byte) error {
 	type alias IntegrationsListOptions
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"current_page", "page_size", "workspace_id", "type"})
+	extra, err := unmarshalFields(data, &candidate, []string{"current_page", "page_size", "workspace_id", "type", "tags"})
 	if err != nil {
 		return err
 	}
@@ -4317,33 +4323,34 @@ func (x *ListGuardrailsResponse) UnmarshalJSON(data []byte) error {
 
 // MCPIntegration represents MCPIntegration.
 type MCPIntegration struct {
-	ID                    *string                        `json:"id,omitempty"`
-	Name                  *string                        `json:"name,omitempty"`
-	Description           aisec.Optional[string]         `json:"description,omitempty"`
-	OwnerID               *string                        `json:"owner_id,omitempty"`
-	Status                *string                        `json:"status,omitempty"`
-	CreatedAt             *string                        `json:"created_at,omitempty"`
-	LastUpdatedAt         *string                        `json:"last_updated_at,omitempty"`
-	Configurations        aisec.Optional[JSONDocument]   `json:"configurations,omitempty"`
-	GlobalWorkspaceAccess aisec.Optional[map[string]any] `json:"global_workspace_access,omitempty"`
-	WorkspaceID           aisec.Optional[string]         `json:"workspace_id,omitempty"`
-	Slug                  *string                        `json:"slug,omitempty"`
-	URL                   *string                        `json:"url,omitempty"`
-	AuthType              *string                        `json:"auth_type,omitempty"`
-	Transport             *string                        `json:"transport,omitempty"`
-	Type                  *string                        `json:"type,omitempty"`
-	SecretMappings        *[]SecretMapping               `json:"secret_mappings,omitempty"`
-	AdditionalFields      map[string]json.RawMessage     `json:"-"`
+	ID                    *string                           `json:"id,omitempty"`
+	Name                  *string                           `json:"name,omitempty"`
+	Description           aisec.Optional[string]            `json:"description,omitempty"`
+	OwnerID               *string                           `json:"owner_id,omitempty"`
+	Status                *string                           `json:"status,omitempty"`
+	CreatedAt             *string                           `json:"created_at,omitempty"`
+	LastUpdatedAt         *string                           `json:"last_updated_at,omitempty"`
+	Configurations        aisec.Optional[JSONDocument]      `json:"configurations,omitempty"`
+	GlobalWorkspaceAccess aisec.Optional[map[string]any]    `json:"global_workspace_access,omitempty"`
+	WorkspaceID           aisec.Optional[string]            `json:"workspace_id,omitempty"`
+	Slug                  *string                           `json:"slug,omitempty"`
+	URL                   *string                           `json:"url,omitempty"`
+	AuthType              *string                           `json:"auth_type,omitempty"`
+	Transport             *string                           `json:"transport,omitempty"`
+	Type                  *string                           `json:"type,omitempty"`
+	SecretMappings        *[]SecretMapping                  `json:"secret_mappings,omitempty"`
+	Tags                  aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields      map[string]json.RawMessage        `json:"-"`
 }
 
 func (x MCPIntegration) MarshalJSON() ([]byte, error) {
 	type alias MCPIntegration
-	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "name", "description", "owner_id", "status", "created_at", "last_updated_at", "configurations", "global_workspace_access", "workspace_id", "slug", "url", "auth_type", "transport", "type", "secret_mappings"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "name", "description", "owner_id", "status", "created_at", "last_updated_at", "configurations", "global_workspace_access", "workspace_id", "slug", "url", "auth_type", "transport", "type", "secret_mappings", "tags"})
 }
 func (x *MCPIntegration) UnmarshalJSON(data []byte) error {
 	type alias MCPIntegration
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"id", "name", "description", "owner_id", "status", "created_at", "last_updated_at", "configurations", "global_workspace_access", "workspace_id", "slug", "url", "auth_type", "transport", "type", "secret_mappings"})
+	extra, err := unmarshalFields(data, &candidate, []string{"id", "name", "description", "owner_id", "status", "created_at", "last_updated_at", "configurations", "global_workspace_access", "workspace_id", "slug", "url", "auth_type", "transport", "type", "secret_mappings", "tags"})
 	if err != nil {
 		return err
 	}
@@ -4579,33 +4586,34 @@ func (x *MCPIntegrationCreateResponse) UnmarshalJSON(data []byte) error {
 
 // MCPIntegrationListItem represents MCPIntegrationListItem.
 type MCPIntegrationListItem struct {
-	ID               *string                    `json:"id,omitempty"`
-	Name             *string                    `json:"name,omitempty"`
-	OwnerID          *string                    `json:"owner_id,omitempty"`
-	Status           *string                    `json:"status,omitempty"`
-	Type             *string                    `json:"type,omitempty"`
-	URL              *string                    `json:"url,omitempty"`
-	AuthType         *string                    `json:"auth_type,omitempty"`
-	Transport        *string                    `json:"transport,omitempty"`
-	Configurations   *JSONDocument              `json:"configurations,omitempty"`
-	CreatedAt        *string                    `json:"created_at,omitempty"`
-	LastUpdatedAt    *string                    `json:"last_updated_at,omitempty"`
-	Slug             *string                    `json:"slug,omitempty"`
-	WorkspaceID      aisec.Optional[string]     `json:"workspace_id,omitempty"`
-	Description      aisec.Optional[string]     `json:"description,omitempty"`
-	WorkspacesCount  aisec.Optional[float64]    `json:"workspaces_count,omitempty"`
-	SecretMappings   *[]SecretMapping           `json:"secret_mappings,omitempty"`
-	AdditionalFields map[string]json.RawMessage `json:"-"`
+	ID               *string                           `json:"id,omitempty"`
+	Name             *string                           `json:"name,omitempty"`
+	OwnerID          *string                           `json:"owner_id,omitempty"`
+	Status           *string                           `json:"status,omitempty"`
+	Type             *string                           `json:"type,omitempty"`
+	URL              *string                           `json:"url,omitempty"`
+	AuthType         *string                           `json:"auth_type,omitempty"`
+	Transport        *string                           `json:"transport,omitempty"`
+	Configurations   *JSONDocument                     `json:"configurations,omitempty"`
+	CreatedAt        *string                           `json:"created_at,omitempty"`
+	LastUpdatedAt    *string                           `json:"last_updated_at,omitempty"`
+	Slug             *string                           `json:"slug,omitempty"`
+	WorkspaceID      aisec.Optional[string]            `json:"workspace_id,omitempty"`
+	Description      aisec.Optional[string]            `json:"description,omitempty"`
+	WorkspacesCount  aisec.Optional[float64]           `json:"workspaces_count,omitempty"`
+	SecretMappings   *[]SecretMapping                  `json:"secret_mappings,omitempty"`
+	Tags             aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields map[string]json.RawMessage        `json:"-"`
 }
 
 func (x MCPIntegrationListItem) MarshalJSON() ([]byte, error) {
 	type alias MCPIntegrationListItem
-	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "name", "owner_id", "status", "type", "url", "auth_type", "transport", "configurations", "created_at", "last_updated_at", "slug", "workspace_id", "description", "workspaces_count", "secret_mappings"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "name", "owner_id", "status", "type", "url", "auth_type", "transport", "configurations", "created_at", "last_updated_at", "slug", "workspace_id", "description", "workspaces_count", "secret_mappings", "tags"})
 }
 func (x *MCPIntegrationListItem) UnmarshalJSON(data []byte) error {
 	type alias MCPIntegrationListItem
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"id", "name", "owner_id", "status", "type", "url", "auth_type", "transport", "configurations", "created_at", "last_updated_at", "slug", "workspace_id", "description", "workspaces_count", "secret_mappings"})
+	extra, err := unmarshalFields(data, &candidate, []string{"id", "name", "owner_id", "status", "type", "url", "auth_type", "transport", "configurations", "created_at", "last_updated_at", "slug", "workspace_id", "description", "workspaces_count", "secret_mappings", "tags"})
 	if err != nil {
 		return err
 	}
@@ -4773,17 +4781,18 @@ type MCPIntegrationsListOptions struct {
 	PageSize         *int64                     `json:"page_size,omitempty"`
 	CurrentPage      *int64                     `json:"current_page,omitempty"`
 	Search           *string                    `json:"search,omitempty"`
+	Tags             *string                    `json:"tags,omitempty"`
 	AdditionalFields map[string]json.RawMessage `json:"-"`
 }
 
 func (x MCPIntegrationsListOptions) MarshalJSON() ([]byte, error) {
 	type alias MCPIntegrationsListOptions
-	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "workspace_id", "page_size", "current_page", "search"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"type", "workspace_id", "page_size", "current_page", "search", "tags"})
 }
 func (x *MCPIntegrationsListOptions) UnmarshalJSON(data []byte) error {
 	type alias MCPIntegrationsListOptions
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"type", "workspace_id", "page_size", "current_page", "search"})
+	extra, err := unmarshalFields(data, &candidate, []string{"type", "workspace_id", "page_size", "current_page", "search", "tags"})
 	if err != nil {
 		return err
 	}
@@ -4892,17 +4901,18 @@ type MCPServer struct {
 	MCPIntegrationID      *string                                        `json:"mcp_integration_id,omitempty"`
 	MCPIntegrationDetails aisec.Optional[MCPServerMCPIntegrationDetails] `json:"mcp_integration_details,omitempty"`
 	WorkspaceID           aisec.Optional[string]                         `json:"workspace_id,omitempty"`
+	Tags                  aisec.Optional[map[string]string]              `json:"tags,omitempty"`
 	AdditionalFields      map[string]json.RawMessage                     `json:"-"`
 }
 
 func (x MCPServer) MarshalJSON() ([]byte, error) {
 	type alias MCPServer
-	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "slug", "name", "status", "description", "created_at", "mcp_integration_id", "mcp_integration_details", "workspace_id"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "slug", "name", "status", "description", "created_at", "mcp_integration_id", "mcp_integration_details", "workspace_id", "tags"})
 }
 func (x *MCPServer) UnmarshalJSON(data []byte) error {
 	type alias MCPServer
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"id", "slug", "name", "status", "description", "created_at", "mcp_integration_id", "mcp_integration_details", "workspace_id"})
+	extra, err := unmarshalFields(data, &candidate, []string{"id", "slug", "name", "status", "description", "created_at", "mcp_integration_id", "mcp_integration_details", "workspace_id", "tags"})
 	if err != nil {
 		return err
 	}
@@ -5208,33 +5218,34 @@ func (x *MCPServerCreateResponse) UnmarshalJSON(data []byte) error {
 
 // MCPServerListItem represents MCPServerListItem.
 type MCPServerListItem struct {
-	ID                 *string                    `json:"id,omitempty"`
-	OrganisationID     *string                    `json:"organisation_id,omitempty"`
-	Name               *string                    `json:"name,omitempty"`
-	Description        aisec.Optional[string]     `json:"description,omitempty"`
-	Status             *string                    `json:"status,omitempty"`
-	CreatedAt          *string                    `json:"created_at,omitempty"`
-	OwnerID            *string                    `json:"owner_id,omitempty"`
-	Slug               *string                    `json:"slug,omitempty"`
-	WorkspaceID        aisec.Optional[string]     `json:"workspace_id,omitempty"`
-	MCPIntegrationID   *string                    `json:"mcp_integration_id,omitempty"`
-	MCPIntegrationSlug aisec.Optional[string]     `json:"mcp_integration_slug,omitempty"`
-	MCPIntegrationURL  aisec.Optional[string]     `json:"mcp_integration_url,omitempty"`
-	AuthType           *string                    `json:"auth_type,omitempty"`
-	WorkspaceName      aisec.Optional[string]     `json:"workspace_name,omitempty"`
-	WorkspaceSlug      aisec.Optional[string]     `json:"workspace_slug,omitempty"`
-	URL                *string                    `json:"url,omitempty"`
-	AdditionalFields   map[string]json.RawMessage `json:"-"`
+	ID                 *string                           `json:"id,omitempty"`
+	OrganisationID     *string                           `json:"organisation_id,omitempty"`
+	Name               *string                           `json:"name,omitempty"`
+	Description        aisec.Optional[string]            `json:"description,omitempty"`
+	Status             *string                           `json:"status,omitempty"`
+	CreatedAt          *string                           `json:"created_at,omitempty"`
+	OwnerID            *string                           `json:"owner_id,omitempty"`
+	Slug               *string                           `json:"slug,omitempty"`
+	WorkspaceID        aisec.Optional[string]            `json:"workspace_id,omitempty"`
+	MCPIntegrationID   *string                           `json:"mcp_integration_id,omitempty"`
+	MCPIntegrationSlug aisec.Optional[string]            `json:"mcp_integration_slug,omitempty"`
+	MCPIntegrationURL  aisec.Optional[string]            `json:"mcp_integration_url,omitempty"`
+	AuthType           *string                           `json:"auth_type,omitempty"`
+	WorkspaceName      aisec.Optional[string]            `json:"workspace_name,omitempty"`
+	WorkspaceSlug      aisec.Optional[string]            `json:"workspace_slug,omitempty"`
+	URL                *string                           `json:"url,omitempty"`
+	Tags               aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields   map[string]json.RawMessage        `json:"-"`
 }
 
 func (x MCPServerListItem) MarshalJSON() ([]byte, error) {
 	type alias MCPServerListItem
-	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "organisation_id", "name", "description", "status", "created_at", "owner_id", "slug", "workspace_id", "mcp_integration_id", "mcp_integration_slug", "mcp_integration_url", "auth_type", "workspace_name", "workspace_slug", "url"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"id", "organisation_id", "name", "description", "status", "created_at", "owner_id", "slug", "workspace_id", "mcp_integration_id", "mcp_integration_slug", "mcp_integration_url", "auth_type", "workspace_name", "workspace_slug", "url", "tags"})
 }
 func (x *MCPServerListItem) UnmarshalJSON(data []byte) error {
 	type alias MCPServerListItem
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"id", "organisation_id", "name", "description", "status", "created_at", "owner_id", "slug", "workspace_id", "mcp_integration_id", "mcp_integration_slug", "mcp_integration_url", "auth_type", "workspace_name", "workspace_slug", "url"})
+	extra, err := unmarshalFields(data, &candidate, []string{"id", "organisation_id", "name", "description", "status", "created_at", "owner_id", "slug", "workspace_id", "mcp_integration_id", "mcp_integration_slug", "mcp_integration_url", "auth_type", "workspace_name", "workspace_slug", "url", "tags"})
 	if err != nil {
 		return err
 	}
@@ -5503,17 +5514,18 @@ type MCPServersListOptions struct {
 	PageSize         *int64                     `json:"page_size,omitempty"`
 	ID               *string                    `json:"id,omitempty"`
 	Search           *string                    `json:"search,omitempty"`
+	Tags             *string                    `json:"tags,omitempty"`
 	AdditionalFields map[string]json.RawMessage `json:"-"`
 }
 
 func (x MCPServersListOptions) MarshalJSON() ([]byte, error) {
 	type alias MCPServersListOptions
-	return marshalFields(alias(x), x.AdditionalFields, []string{"workspace_id", "current_page", "page_size", "id", "search"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"workspace_id", "current_page", "page_size", "id", "search", "tags"})
 }
 func (x *MCPServersListOptions) UnmarshalJSON(data []byte) error {
 	type alias MCPServersListOptions
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"workspace_id", "current_page", "page_size", "id", "search"})
+	extra, err := unmarshalFields(data, &candidate, []string{"workspace_id", "current_page", "page_size", "id", "search", "tags"})
 	if err != nil {
 		return err
 	}
@@ -7045,23 +7057,24 @@ func (x *UpdateGuardrailResponse) UnmarshalJSON(data []byte) error {
 
 // UpdateIntegrationRequest represents UpdateIntegrationRequest.
 type UpdateIntegrationRequest struct {
-	Name               *string                    `json:"name,omitempty"`
-	Key                *string                    `json:"key,omitempty"`
-	Description        *string                    `json:"description,omitempty"`
-	Configurations     *JSONDocument              `json:"configurations,omitempty"`
-	SecretMappings     *[]SecretMapping           `json:"secret_mappings,omitempty"`
-	PricingAdjustments *PricingAdjustments        `json:"pricing_adjustments,omitempty"`
-	AdditionalFields   map[string]json.RawMessage `json:"-"`
+	Name               *string                           `json:"name,omitempty"`
+	Key                *string                           `json:"key,omitempty"`
+	Description        *string                           `json:"description,omitempty"`
+	Configurations     *JSONDocument                     `json:"configurations,omitempty"`
+	SecretMappings     *[]SecretMapping                  `json:"secret_mappings,omitempty"`
+	PricingAdjustments *PricingAdjustments               `json:"pricing_adjustments,omitempty"`
+	Tags               aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields   map[string]json.RawMessage        `json:"-"`
 }
 
 func (x UpdateIntegrationRequest) MarshalJSON() ([]byte, error) {
 	type alias UpdateIntegrationRequest
-	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "key", "description", "configurations", "secret_mappings", "pricing_adjustments"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "key", "description", "configurations", "secret_mappings", "pricing_adjustments", "tags"})
 }
 func (x *UpdateIntegrationRequest) UnmarshalJSON(data []byte) error {
 	type alias UpdateIntegrationRequest
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"name", "key", "description", "configurations", "secret_mappings", "pricing_adjustments"})
+	extra, err := unmarshalFields(data, &candidate, []string{"name", "key", "description", "configurations", "secret_mappings", "pricing_adjustments", "tags"})
 	if err != nil {
 		return err
 	}
@@ -7072,24 +7085,25 @@ func (x *UpdateIntegrationRequest) UnmarshalJSON(data []byte) error {
 
 // UpdateMCPIntegration represents UpdateMCPIntegration.
 type UpdateMCPIntegration struct {
-	Name             *string                    `json:"name,omitempty"`
-	Description      aisec.Optional[string]     `json:"description,omitempty"`
-	Configurations   *JSONDocument              `json:"configurations,omitempty"`
-	URL              *string                    `json:"url,omitempty"`
-	AuthType         *string                    `json:"auth_type,omitempty"`
-	Transport        *string                    `json:"transport,omitempty"`
-	SecretMappings   *[]SecretMapping           `json:"secret_mappings,omitempty"`
-	AdditionalFields map[string]json.RawMessage `json:"-"`
+	Name             *string                           `json:"name,omitempty"`
+	Description      aisec.Optional[string]            `json:"description,omitempty"`
+	Configurations   *JSONDocument                     `json:"configurations,omitempty"`
+	URL              *string                           `json:"url,omitempty"`
+	AuthType         *string                           `json:"auth_type,omitempty"`
+	Transport        *string                           `json:"transport,omitempty"`
+	SecretMappings   *[]SecretMapping                  `json:"secret_mappings,omitempty"`
+	Tags             aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields map[string]json.RawMessage        `json:"-"`
 }
 
 func (x UpdateMCPIntegration) MarshalJSON() ([]byte, error) {
 	type alias UpdateMCPIntegration
-	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "description", "configurations", "url", "auth_type", "transport", "secret_mappings"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "description", "configurations", "url", "auth_type", "transport", "secret_mappings", "tags"})
 }
 func (x *UpdateMCPIntegration) UnmarshalJSON(data []byte) error {
 	type alias UpdateMCPIntegration
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"name", "description", "configurations", "url", "auth_type", "transport", "secret_mappings"})
+	extra, err := unmarshalFields(data, &candidate, []string{"name", "description", "configurations", "url", "auth_type", "transport", "secret_mappings", "tags"})
 	if err != nil {
 		return err
 	}
@@ -7100,19 +7114,20 @@ func (x *UpdateMCPIntegration) UnmarshalJSON(data []byte) error {
 
 // UpdateMCPServer represents UpdateMCPServer.
 type UpdateMCPServer struct {
-	Name             *string                    `json:"name,omitempty"`
-	Description      aisec.Optional[string]     `json:"description,omitempty"`
-	AdditionalFields map[string]json.RawMessage `json:"-"`
+	Name             *string                           `json:"name,omitempty"`
+	Description      aisec.Optional[string]            `json:"description,omitempty"`
+	Tags             aisec.Optional[map[string]string] `json:"tags,omitempty"`
+	AdditionalFields map[string]json.RawMessage        `json:"-"`
 }
 
 func (x UpdateMCPServer) MarshalJSON() ([]byte, error) {
 	type alias UpdateMCPServer
-	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "description"})
+	return marshalFields(alias(x), x.AdditionalFields, []string{"name", "description", "tags"})
 }
 func (x *UpdateMCPServer) UnmarshalJSON(data []byte) error {
 	type alias UpdateMCPServer
 	var candidate alias
-	extra, err := unmarshalFields(data, &candidate, []string{"name", "description"})
+	extra, err := unmarshalFields(data, &candidate, []string{"name", "description", "tags"})
 	if err != nil {
 		return err
 	}

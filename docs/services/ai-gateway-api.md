@@ -34,6 +34,7 @@ configs, err := client.Configs.List(context.Background(), schema.ConfigsListOpti
 | `RateLimits` | data | CRUD |
 | `SecretReferences` | admin | CRUD for external secret references |
 | `Deployments` | admin | CRUD with archival delete, connectivity ping |
+| `EgressAllowlist` | admin | CRUD for organisation-wide allowed egress domains |
 
 The data base defaults to `https://api.apps.paloaltonetworks.com/ai_gw/v2`;
 the admin base defaults to `https://api.apps.paloaltonetworks.com/ai_gw/admin/v2`.
@@ -98,6 +99,27 @@ management and IAM; it is never sent to the inference endpoint.
 [Live evidence and limits](../developer/live-verification.md) separate disposable
 CRUD verification from mock-only helpers requiring traffic, real third-party
 credentials, connected infrastructure or user consent.
+
+## Workspace scoping (`WithWorkspace` / `WithoutWorkspace`)
+
+Use `client.WithWorkspace(workspaceUUID)` (or `Opts.WorkspaceID`) to bind a workspace UUID to a derived Gateway client without mutating the parent client. Both clients share the same OAuth token cache and HTTP client.
+
+When a workspace UUID is active, the SDK injects `workspace_id=<uuid>` into the query string of all 43 workspace-bound control-plane operations across `Configs`, `Guardrails`, `MCPServers`, `Providers`, `RateLimits`, and `UsageLimits` — including `Get`, `Update`, `Delete`, and sub-resource calls that do not accept a separate list-options struct. If a caller explicitly passes a non-empty `WorkspaceID` in method options, the per-call option takes precedence without duplicating `workspace_id`.
+
+Org- and admin-plane clients (`OrgGuardrails`, `Integrations`, `MCPIntegrations`, `SecretReferences`, `Deployments`, `EgressAllowlist`, `Organisations`, `Plugins`, `AuditLogs`, `Workspaces`, `IAMScopes`, `WorkspaceService`) and unscoped routes (`APIKeys`, `LogExports`, `Telemetry`, `Guardrails.GetCatalog`) never receive an injected `workspace_id`. Call `client.WithoutWorkspace()` to derive an unscoped client. Invalid non-UUID values passed to `WithWorkspace` fail closed with `aisec.UserRequestPayloadError` before authentication or network dispatch.
+
+```go
+scoped := client.WithWorkspace("existing-workspace-uuid")
+cfg, err := scoped.Configs.Get(ctx, "my-config-slug")
+```
+
+## Egress allowlist, tags, and official secret redaction
+
+`client.EgressAllowlist` manages the organisation-wide allowed egress domain list (`/egress-allowlist` on the admin plane) with `List`, `Create`, `Get`, `Update`, and `Delete`. Updates require at least one of `Domain` or `Description`; pass `aisec.Null[string]()` for `Description` to clear it.
+
+`Integrations`, `MCPIntegrations`, and `MCPServers` models expose optional nullable `Tags` (`aisec.Optional[map[string]string]`) on create, update, get, and list item responses, and a JSON-encoded `Tags` query filter (`*string`) on list options. Use `gateway.MCPTagsFilter(map[string]string{"env": "prod"})` to encode a deterministic sorted filter string.
+
+`RedactAIGatewaySecrets` combines the pinned TypeScript secret catalog with official Gateway specification additions (including `configurations.oauth_client_secret` on `integrations.create`, `integrations.update`, and `providers.get`) without mutating caller inputs.
 
 ## Workspace Service and 4-step provisioning
 

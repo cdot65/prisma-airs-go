@@ -38,7 +38,7 @@ func TestNewClientTLSInjectionAndSharedToken(t *testing.T) {
 	if tokens.Load() != 1 {
 		t.Fatal("planes did not share OAuth token cache")
 	}
-	if c.Configs == nil || c.Guardrails == nil || c.OrgGuardrails == nil || c.Providers == nil || c.Integrations == nil || c.MCPIntegrations == nil || c.MCPServers == nil || c.APIKeys == nil || c.UsageLimits == nil || c.RateLimits == nil || c.SecretReferences == nil || c.Deployments == nil {
+	if c.Configs == nil || c.Guardrails == nil || c.OrgGuardrails == nil || c.Providers == nil || c.Integrations == nil || c.MCPIntegrations == nil || c.MCPServers == nil || c.APIKeys == nil || c.UsageLimits == nil || c.RateLimits == nil || c.SecretReferences == nil || c.Deployments == nil || c.EgressAllowlist == nil {
 		t.Fatal("missing sub-client")
 	}
 }
