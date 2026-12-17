@@ -1,12 +1,12 @@
 {
-  "captured": "2026-10-01",
+  "captured": "2026-12-17",
   "inputs": [
     {
       "file": "runtime-service.yaml",
       "contract": "runtime-data.json",
       "repository": "https://github.com/PaloAltoNetworks/pan.dev",
       "source": "openapi-specs/prisma-airs/scan/scan-service_latest.yaml",
-      "commit": "029ad7ca1df31bcdcb6e4f1799530236b5a65ded",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
       "sha256": "e97a5a75d5a6073c56af022452d65197c2c474597a569f628fe1d7de0f63e7c3",
       "version": "0.0.0",
       "operations": 4
@@ -16,7 +16,7 @@
       "contract": "runtime-mgmt.json",
       "repository": "https://github.com/PaloAltoNetworks/pan.dev",
       "source": "openapi-specs/prisma-airs/management/mgmt-service_latest.yaml",
-      "commit": "029ad7ca1df31bcdcb6e4f1799530236b5a65ded",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
       "sha256": "7ee421fd6ba31bd4f1c88d233ea032a52cd29ad59b71f2c3cbea9bc033fc215f",
       "version": "0.0.0",
       "operations": 21
@@ -26,28 +26,28 @@
       "contract": "model-data.json",
       "repository": "https://github.com/PaloAltoNetworks/pan.dev",
       "source": "openapi-specs/prisma-airs-model-security/dataplane/data-plane.yml",
-      "commit": "029ad7ca1df31bcdcb6e4f1799530236b5a65ded",
-      "sha256": "1a581d23ceb7456b9a5f978b212235e2149dadf917eae7d31e1463667339d6dc",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
+      "sha256": "a4420bf5fedbf6f4d3d1b397311da653ba590e3c47189aab1448b787e9df4921",
       "version": "0.1.0",
-      "operations": 18
+      "operations": 27
     },
     {
       "file": "model-mgmt.yaml",
       "contract": "model-mgmt.json",
       "repository": "https://github.com/PaloAltoNetworks/pan.dev",
       "source": "openapi-specs/prisma-airs-model-security/management/mgmt-plane.yml",
-      "commit": "029ad7ca1df31bcdcb6e4f1799530236b5a65ded",
-      "sha256": "92b010dbe1b2ba96984aaaadfca95e4a2ff68a1fa98209765cfa1b0bcffcc808",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
+      "sha256": "c91010afa8d55cb43edc7349f53addaa524d081512d0fdeb6bcfe5f8556480ce",
       "version": "0.1.0",
-      "operations": 23
+      "operations": 35
     },
     {
       "file": "redteam-service.yaml",
       "contract": "redteam-data.json",
       "repository": "https://github.com/PaloAltoNetworks/pan.dev",
       "source": "openapi-specs/prisma-airs-redteam/data-plane/dp-openapi.yaml",
-      "commit": "029ad7ca1df31bcdcb6e4f1799530236b5a65ded",
-      "sha256": "77f015de78f2dfe9eee944601b94b541c8f111da35f847e40a36084829451ca1",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
+      "sha256": "0130fd1e17797411d278f51ef2d89b5220331167bcd3670e471abc82850176ad",
       "version": "0.93.0",
       "operations": 47
     },
@@ -56,8 +56,8 @@
       "contract": "redteam-mgmt.json",
       "repository": "https://github.com/PaloAltoNetworks/pan.dev",
       "source": "openapi-specs/prisma-airs-redteam/management/mp-openapi.yaml",
-      "commit": "029ad7ca1df31bcdcb6e4f1799530236b5a65ded",
-      "sha256": "5fbb533bd5f0156bf85c0a549b962aaf2f96cf09d0b6d9d82ac2d2afe87509a0",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
+      "sha256": "0e79490e803ec3a31cafa6e4e8f275521299873a007d8955cea20d9a757c95f1",
       "version": "0.86.0",
       "operations": 42
     },
@@ -65,21 +65,41 @@
       "file": "redteam-network-broker.yaml",
       "contract": "redteam-broker.json",
       "repository": "https://github.com/PaloAltoNetworks/pan.dev",
-      "source": "openapi-specs/prisma-airs-redteam/network-broker/AIRS-Red-Teaming-Network-Broker.yaml",
-      "commit": "029ad7ca1df31bcdcb6e4f1799530236b5a65ded",
-      "sha256": "0cf2176db90da796fdd086a5f8bd6b3dcf3dcd9065d42c4230e10603bb1ea4b5",
+      "source": "openapi-specs/prisma-airs-redteam/network-broker/nb-openapi.yaml",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
+      "sha256": "009f9d318db94ceaaeadf83505415124270f7fb0c3c823cab36936b845817aee",
       "version": "1.0.0",
       "operations": 5
+    },
+    {
+      "file": "dlp-v1.yaml",
+      "contract": "dlp-v1.json",
+      "repository": "https://github.com/PaloAltoNetworks/pan.dev",
+      "source": "openapi-specs/dlp/dlp-api-spec.yaml",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
+      "sha256": "29d8650bdbd8c1e3f694efde992e28ce1416019eced8ef9772d425000fa240a6",
+      "version": "1.0.0",
+      "operations": 5
+    },
+    {
+      "file": "dlp-v2.yaml",
+      "contract": "dlp-v2.json",
+      "repository": "https://github.com/PaloAltoNetworks/pan.dev",
+      "source": "openapi-specs/dlp/dlp-api-spec-v2.yaml",
+      "commit": "5c22b415694b1375880dff5d25b33be15ace5265",
+      "sha256": "9382020efb603409baee6549b1ddeeabcbb023a09db2ef63a23b84ea034ce29a",
+      "version": "2.0.0",
+      "operations": 52
     },
     {
       "file": "gateway.yaml",
       "contract": "gateway.json",
       "repository": "https://github.com/PaloAltoNetworks/openapi",
       "source": "openapi.yaml",
-      "commit": "659339799ae30a06c3bf1859507a4a6c131814fc",
-      "sha256": "58146a40cd134c08372283432b5f1d6978656ff5404b6f53caa5b03de972308c",
+      "commit": "22c32c31246fc6c6e92d4b467f65e4450af73f62",
+      "sha256": "7ec17b413096044976069f55ebc6bfa2fcffa369e0a9964fcada974b9b384cfe",
       "version": "3.0.0",
-      "operations": 188
+      "operations": 207
     },
     {
       "file": "agentguard-data-plane.json",

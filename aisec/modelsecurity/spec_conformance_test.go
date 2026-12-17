@@ -308,6 +308,31 @@ func TestModelSecurity_AllPinnedOperations(t *testing.T) {
 			}
 		})
 	}
+	// Supply Chain operations added in the Dec 2026 pan.dev@5c22b41 spec refresh,
+	// scheduled for implementation and pinning in #114.
+	pendingSupplyChainOps := map[string]bool{
+		"data GET /v1/artifact-scans":                                                               true,
+		"data POST /v1/artifact-scans":                                                              true,
+		"data POST /v1/artifact-scans/lookup":                                                       true,
+		"data POST /v1/artifact-scans/upload-url":                                                   true,
+		"data GET /v1/artifact-scans/{scan_uuid}":                                                   true,
+		"data GET /v1/artifact-scans/{scan_uuid}/evaluations":                                       true,
+		"data GET /v1/artifact-scans/{scan_uuid}/rule-violations":                                   true,
+		"data GET /v1/artifacts":                                                                    true,
+		"data GET /v1/artifacts/{uuid}":                                                             true,
+		"mgmt GET /v1/supply-chain-security-groups":                                                 true,
+		"mgmt POST /v1/supply-chain-security-groups":                                                true,
+		"mgmt GET /v1/supply-chain-security-groups/{scsg_uuid}":                                     true,
+		"mgmt PATCH /v1/supply-chain-security-groups/{scsg_uuid}":                                   true,
+		"mgmt DELETE /v1/supply-chain-security-groups/{scsg_uuid}":                                  true,
+		"mgmt GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances":                      true,
+		"mgmt PATCH /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances":                    true,
+		"mgmt GET /v1/supply-chain-security-groups/{scsg_uuid}/rule-instances/{rule_instance_uuid}": true,
+		"mgmt GET /v1/artifact-overrides":                                                           true,
+		"mgmt POST /v1/artifact-overrides":                                                          true,
+		"mgmt GET /v1/artifact-overrides/{override_uuid}":                                           true,
+		"mgmt DELETE /v1/artifact-overrides/{override_uuid}":                                        true,
+	}
 	for _, plane := range []string{"data", "mgmt"} {
 		raw, err := os.ReadFile("../../specs/contracts/model-" + plane + ".json")
 		if err != nil {
@@ -323,11 +348,16 @@ func TestModelSecurity_AllPinnedOperations(t *testing.T) {
 			for method := range item {
 				switch method {
 				case "get", "post", "put", "delete", "patch":
-					if !seen[plane+" "+strings.ToUpper(method)+" "+path] {
+					key := plane + " " + strings.ToUpper(method) + " " + path
+					if !seen[key] && !pendingSupplyChainOps[key] {
 						t.Errorf("uncovered %s %s %s", plane, method, path)
 					}
+					delete(pendingSupplyChainOps, key)
 				}
 			}
 		}
+	}
+	for stale := range pendingSupplyChainOps {
+		t.Errorf("stale pending Supply Chain op absent from spec: %s", stale)
 	}
 }

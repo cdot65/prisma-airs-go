@@ -14,6 +14,22 @@ contains full declarations and source links.
 
 ```go
 const (
+	AnalysisTypeStatic	AnalysisType	= "static"
+	AnalysisTypeDynamic	AnalysisType	= "dynamic"
+)
+```
+
+```go
+const (
+	ChannelUi	Channel	= "UI"
+	ChannelSDK	Channel	= "SDK"
+	ChannelCiCd	Channel	= "CI_CD"
+	ChannelAPI	Channel	= "API"
+)
+```
+
+```go
+const (
 	ErrorCodesUnknownError			ErrorCodes	= "UNKNOWN_ERROR"
 	ErrorCodesScanError			ErrorCodes	= "SCAN_ERROR"
 	ErrorCodesInvalidResponse		ErrorCodes	= "INVALID_RESPONSE"
@@ -77,6 +93,12 @@ const (
 
 ```go
 const (
+	OverrideDecisionAllow OverrideDecision = "ALLOW"
+)
+```
+
+```go
+const (
 	RuleEditableFieldTypeSelect	RuleEditableFieldType	= "SELECT"
 	RuleEditableFieldTypeList	RuleEditableFieldType	= "LIST"
 )
@@ -87,6 +109,7 @@ const (
 	RuleEvaluationResultPassed	RuleEvaluationResult	= "PASSED"
 	RuleEvaluationResultFailed	RuleEvaluationResult	= "FAILED"
 	RuleEvaluationResultError	RuleEvaluationResult	= "ERROR"
+	RuleEvaluationResultSkipped	RuleEvaluationResult	= "SKIPPED"
 )
 ```
 
@@ -134,6 +157,29 @@ const (
 
 ```go
 const (
+	ScsgOperationArtifactTypeModel	ScsgOperationArtifactType	= "MODEL"
+	ScsgOperationArtifactTypeSkill	ScsgOperationArtifactType	= "SKILL"
+)
+```
+
+```go
+const (
+	ScsgOperationTypeCreate	ScsgOperationType	= "CREATE"
+	ScsgOperationTypeUpdate	ScsgOperationType	= "UPDATE"
+	ScsgOperationTypeDelete	ScsgOperationType	= "DELETE"
+)
+```
+
+```go
+const (
+	SortByArtifactOverrideFieldArtifactName	SortByArtifactOverrideField	= "artifact_name"
+	SortByArtifactOverrideFieldTrustedBy	SortByArtifactOverrideField	= "trusted_by"
+	SortByArtifactOverrideFieldCreatedAt	SortByArtifactOverrideField	= "created_at"
+)
+```
+
+```go
+const (
 	SortByDateFieldCreatedAt	SortByDateField	= "created_at"
 	SortByDateFieldUpdatedAt	SortByDateField	= "updated_at"
 )
@@ -143,6 +189,14 @@ const (
 const (
 	SortByFileFieldPath	SortByFileField	= "path"
 	SortByFileFieldType	SortByFileField	= "type"
+)
+```
+
+```go
+const (
+	SortByNameOrDateFieldCreatedAt	SortByNameOrDateField	= "created_at"
+	SortByNameOrDateFieldUpdatedAt	SortByNameOrDateField	= "updated_at"
+	SortByNameOrDateFieldName	SortByNameOrDateField	= "name"
 )
 ```
 
@@ -163,6 +217,23 @@ const (
 	SourceTypeArtifactory	SourceType	= "ARTIFACTORY"
 	SourceTypeGitlab	SourceType	= "GITLAB"
 	SourceTypeAll		SourceType	= "ALL"
+)
+```
+
+```go
+const (
+	SupplyChainArtifactScanStatusClassifying	SupplyChainArtifactScanStatus	= "CLASSIFYING"
+	SupplyChainArtifactScanStatusAnalyzing		SupplyChainArtifactScanStatus	= "ANALYZING"
+	SupplyChainArtifactScanStatusPartiallyCompleted	SupplyChainArtifactScanStatus	= "PARTIALLY_COMPLETED"
+	SupplyChainArtifactScanStatusCompleted		SupplyChainArtifactScanStatus	= "COMPLETED"
+	SupplyChainArtifactScanStatusFailed		SupplyChainArtifactScanStatus	= "FAILED"
+)
+```
+
+```go
+const (
+	SupplyChainArtifactTypeModel	SupplyChainArtifactType	= "MODEL"
+	SupplyChainArtifactTypeSkill	SupplyChainArtifactType	= "SKILL"
 )
 ```
 
@@ -369,8 +440,23 @@ Each link opens the complete type declaration, fields, and methods.
 
 | Type | Package declaration |
 | --- | --- |
+| `AnalysisType` | [AnalysisType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#AnalysisType) |
+| `ArtifactList` | [ArtifactList](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactList) |
+| `ArtifactOverrideCreateRequest` | [ArtifactOverrideCreateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactOverrideCreateRequest) |
+| `ArtifactOverrideResponse` | [ArtifactOverrideResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactOverrideResponse) |
+| `ArtifactResponse` | [ArtifactResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactResponse) |
+| `ArtifactSGSummary` | [ArtifactSGSummary](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactSGSummary) |
+| `ArtifactScanBatchSummary` | [ArtifactScanBatchSummary](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactScanBatchSummary) |
+| `ArtifactScanCreateRequest` | [ArtifactScanCreateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactScanCreateRequest) |
+| `ArtifactScanDetailResponse` | [ArtifactScanDetailResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactScanDetailResponse) |
+| `ArtifactScanEvalSummary` | [ArtifactScanEvalSummary](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactScanEvalSummary) |
+| `ArtifactScanList` | [ArtifactScanList](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactScanList) |
+| `ArtifactScanLookupRequest` | [ArtifactScanLookupRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactScanLookupRequest) |
+| `ArtifactScanUploadURLResponse` | [ArtifactScanUploadURLResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactScanUploadURLResponse) |
+| `ArtifactSecurityGroupCreateRequest` | [ArtifactSecurityGroupCreateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ArtifactSecurityGroupCreateRequest) |
 | `BatchAssignCustomRuleRequest` | [BatchAssignCustomRuleRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#BatchAssignCustomRuleRequest) |
 | `BatchAssignCustomRuleResponse` | [BatchAssignCustomRuleResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#BatchAssignCustomRuleResponse) |
+| `Channel` | [Channel](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#Channel) |
 | `ConditionGroupInput` | [ConditionGroupInput](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ConditionGroupInput) |
 | `ConditionGroupInputConditionsItem` | [ConditionGroupInputConditionsItem](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ConditionGroupInputConditionsItem) |
 | `ConditionGroupOutput` | [ConditionGroupOutput](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ConditionGroupOutput) |
@@ -388,6 +474,8 @@ Each link opens the complete type declaration, fields, and methods.
 | `CustomRuleSecurityGroup` | [CustomRuleSecurityGroup](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#CustomRuleSecurityGroup) |
 | `CustomRuleUpdateRequest` | [CustomRuleUpdateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#CustomRuleUpdateRequest) |
 | `CustomRuleUpdateRequestCondition` | [CustomRuleUpdateRequestCondition](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#CustomRuleUpdateRequestCondition) |
+| `DeviceMetadataRequest` | [DeviceMetadataRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#DeviceMetadataRequest) |
+| `DeviceMetadataResponse` | [DeviceMetadataResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#DeviceMetadataResponse) |
 | `ErrorCodes` | [ErrorCodes](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ErrorCodes) |
 | `EvalOutcome` | [EvalOutcome](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#EvalOutcome) |
 | `EvalSummary` | [EvalSummary](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#EvalSummary) |
@@ -403,11 +491,13 @@ Each link opens the complete type declaration, fields, and methods.
 | `LabelValueList` | [LabelValueList](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#LabelValueList) |
 | `LabelsCreateRequest` | [LabelsCreateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#LabelsCreateRequest) |
 | `LabelsResponse` | [LabelsResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#LabelsResponse) |
+| `ListArtifactOverridesResponse` | [ListArtifactOverridesResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ListArtifactOverridesResponse) |
 | `ListCustomRuleSecurityGroupsResponse` | [ListCustomRuleSecurityGroupsResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ListCustomRuleSecurityGroupsResponse) |
 | `ListCustomRulesResponse` | [ListCustomRulesResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ListCustomRulesResponse) |
 | `ListModelSecurityGroupsResponse` | [ListModelSecurityGroupsResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ListModelSecurityGroupsResponse) |
 | `ListModelSecurityRuleInstancesResponse` | [ListModelSecurityRuleInstancesResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ListModelSecurityRuleInstancesResponse) |
 | `ListModelSecurityRulesResponse` | [ListModelSecurityRulesResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ListModelSecurityRulesResponse) |
+| `ListSupplyChainSecurityGroupsResponse` | [ListSupplyChainSecurityGroupsResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ListSupplyChainSecurityGroupsResponse) |
 | `ModelList` | [ModelList](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ModelList) |
 | `ModelResponse` | [ModelResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ModelResponse) |
 | `ModelScanIssue` | [ModelScanIssue](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ModelScanIssue) |
@@ -423,6 +513,7 @@ Each link opens the complete type declaration, fields, and methods.
 | `ModelSecurityRuleResponse` | [ModelSecurityRuleResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ModelSecurityRuleResponse) |
 | `ModelVersionList` | [ModelVersionList](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ModelVersionList) |
 | `ModelVersionResponse` | [ModelVersionResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ModelVersionResponse) |
+| `OverrideDecision` | [OverrideDecision](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#OverrideDecision) |
 | `Pagination` | [Pagination](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#Pagination) |
 | `PyPIAuthResponse` | [PyPIAuthResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#PyPIAuthResponse) |
 | `RuleConfiguration` | [RuleConfiguration](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#RuleConfiguration) |
@@ -443,13 +534,30 @@ Each link opens the complete type declaration, fields, and methods.
 | `ScanDetails` | [ScanDetails](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScanDetails) |
 | `ScanList` | [ScanList](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScanList) |
 | `ScanOrigin` | [ScanOrigin](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScanOrigin) |
+| `ScsgArtifactOperation` | [ScsgArtifactOperation](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScsgArtifactOperation) |
+| `ScsgOperationArtifactType` | [ScsgOperationArtifactType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScsgOperationArtifactType) |
+| `ScsgOperationType` | [ScsgOperationType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScsgOperationType) |
+| `ScsgRuleInstanceListResponse` | [ScsgRuleInstanceListResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScsgRuleInstanceListResponse) |
+| `ScsgRuleInstancePatchItem` | [ScsgRuleInstancePatchItem](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScsgRuleInstancePatchItem) |
+| `ScsgRuleInstanceResponse` | [ScsgRuleInstanceResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScsgRuleInstanceResponse) |
+| `ScsgRuleInstancesBulkPatchRequest` | [ScsgRuleInstancesBulkPatchRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScsgRuleInstancesBulkPatchRequest) |
+| `ScsgRuleInstancesBulkPatchResponse` | [ScsgRuleInstancesBulkPatchResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ScsgRuleInstancesBulkPatchResponse) |
 | `SnapshotVersion` | [SnapshotVersion](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SnapshotVersion) |
 | `SnapshotVersionListResponse` | [SnapshotVersionListResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SnapshotVersionListResponse) |
+| `SortByArtifactOverrideField` | [SortByArtifactOverrideField](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SortByArtifactOverrideField) |
 | `SortByDateField` | [SortByDateField](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SortByDateField) |
 | `SortByFileField` | [SortByFileField](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SortByFileField) |
+| `SortByNameOrDateField` | [SortByNameOrDateField](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SortByNameOrDateField) |
 | `SortDirection` | [SortDirection](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SortDirection) |
 | `SourceType` | [SourceType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SourceType) |
+| `SupplyChainArtifactScanStatus` | [SupplyChainArtifactScanStatus](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SupplyChainArtifactScanStatus) |
+| `SupplyChainArtifactType` | [SupplyChainArtifactType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SupplyChainArtifactType) |
+| `SupplyChainSecurityGroupCreateRequest` | [SupplyChainSecurityGroupCreateRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SupplyChainSecurityGroupCreateRequest) |
+| `SupplyChainSecurityGroupListItem` | [SupplyChainSecurityGroupListItem](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SupplyChainSecurityGroupListItem) |
+| `SupplyChainSecurityGroupPatchRequest` | [SupplyChainSecurityGroupPatchRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SupplyChainSecurityGroupPatchRequest) |
+| `SupplyChainSecurityGroupResponse` | [SupplyChainSecurityGroupResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#SupplyChainSecurityGroupResponse) |
 | `ThreatCategory` | [ThreatCategory](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ThreatCategory) |
+| `UploadSubmission` | [UploadSubmission](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#UploadSubmission) |
 | `ValidationError` | [ValidationError](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ValidationError) |
 | `ValidationErrorLocItem` | [ValidationErrorLocItem](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ValidationErrorLocItem) |
 | `ViolationList` | [ViolationList](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/modelsecurity/schema#ViolationList) |

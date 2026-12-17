@@ -8987,3 +8987,9 @@ func NewWebSocketConnectionParamsRedactBaseTargetConnectionConfigFromVertexAICon
 	b, err := json.Marshal(value)
 	return WebSocketConnectionParamsRedactBaseTargetConnectionConfig(b), err
 }
+
+// WorkspaceScopeError represents WorkspaceScopeError.
+type WorkspaceScopeError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}

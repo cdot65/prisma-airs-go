@@ -57,7 +57,10 @@ class Generator:
                                 components[key]=shape;roots.append({"$ref":"#/components/schemas/"+key})
                     if op["query"]:
                         key=op["key"]+"Options"
-                        components[key]={"type":"object","properties":{q["name"]:q["schema"] for q in op["query"]},"required":[q["name"]for q in op["query"]if q.get("required")]};roots.append({"$ref":"#/components/schemas/"+key})
+                        # Keep workspace_id optional (*string) on Gateway *Options except ConfigsListOptions
+                        # so existing callers and Client.WithWorkspace(uuid) stay source-compatible.
+                        req=[q["name"]for q in op["query"]if q.get("required") and (key=="ConfigsListOptions" or q["name"]!="workspace_id")]
+                        components[key]={"type":"object","properties":{q["name"]:q["schema"] for q in op["query"]},"required":req};roots.append({"$ref":"#/components/schemas/"+key})
                 wanted=set()
                 def visit(value):
                     if isinstance(value,dict):
@@ -98,6 +101,15 @@ class Generator:
                         components[key]["properties"].setdefault("tags",{"type":"string"})
             for key, schema in components.items():
                 if key in self.schemas and self.schemas[key] != schema:
+                    prev = self.schemas[key]
+                    # Reconcile cross-plane open string enums that differ only in
+                    # description text or where one plane declares a strict subset of
+                    # enum values (e.g. Model Security AnalysisType, SupplyChainArtifactType).
+                    if (prev.get("type") == "string" and schema.get("type") == "string"
+                            and isinstance(prev.get("enum"), list) and isinstance(schema.get("enum"), list)):
+                        merged_enum = list(dict.fromkeys(schema["enum"] + prev["enum"]))
+                        self.schemas[key] = {**schema, "enum": merged_enum}
+                        continue
                     raise ValueError("Conflicting component: " + key)
                 self.schemas[key] = schema
                 self.names[key] = name(key)
