@@ -5,6 +5,7 @@ Development tool only: run with Python 3 and PyYAML. No Go runtime dependencies.
 Input checkouts are read-only. Run --check in CI against vendored inputs.
 """
 import argparse
+import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -20,7 +21,9 @@ INPUTS = [
     ("model-mgmt.yaml", "model-mgmt", "pan", "prisma-airs-model-security/management/mgmt-plane.yml"),
     ("redteam-service.yaml", "redteam-data", "pan", "prisma-airs-redteam/data-plane/dp-openapi.yaml"),
     ("redteam-mgmt.yaml", "redteam-mgmt", "pan", "prisma-airs-redteam/management/mp-openapi.yaml"),
-    ("redteam-network-broker.yaml", "redteam-broker", "pan", "prisma-airs-redteam/network-broker/AIRS-Red-Teaming-Network-Broker.yaml"),
+    ("redteam-network-broker.yaml", "redteam-broker", "pan", "prisma-airs-redteam/network-broker/nb-openapi.yaml"),
+    ("dlp-v1.yaml", "dlp-v1", "pan", "dlp/dlp-api-spec.yaml"),
+    ("dlp-v2.yaml", "dlp-v2", "pan", "dlp/dlp-api-spec-v2.yaml"),
     ("gateway.yaml", "gateway", "gateway", "openapi.yaml"),
 ]
 
@@ -64,9 +67,10 @@ def main():
                     "gateway": "https://github.com/PaloAltoNetworks/openapi"}
     (ROOT / "specs/contracts").mkdir(parents=True, exist_ok=True)
     existing = json.loads(manifest_path.read_text())
-    entries = [entry for entry in existing["inputs"] if
-               not (entry["file"] in {item[0] for item in INPUTS} and checkouts) and
-               not (entry["file"].startswith("agentguard-") and args.agentguard)]
+    preserved = [entry for entry in existing["inputs"] if
+                 not (entry["file"] in {item[0] for item in INPUTS} and checkouts) and
+                 not (entry["file"].startswith("agentguard-") and args.agentguard)]
+    entries = []
     for filename, label, checkout, relative in (INPUTS if checkouts else []):
         source = checkouts[checkout] / ("openapi-specs" if checkout == "pan" else "") / relative
         raw = source.read_bytes()
@@ -79,6 +83,7 @@ def main():
                             source=("openapi-specs/" if checkout == "pan" else "") + relative,
                             commit=commits[checkout], sha256=digest(raw), version=doc["info"]["version"],
                             operations=operations))
+    entries.extend(preserved)
     if args.agentguard:
         for source_name, label in [("agentguard-data-plane.json", "agentguard-data"),
                                    ("agentguard-mgmt-plane.json", "agentguard-mgmt")]:
@@ -92,7 +97,8 @@ def main():
             entries.append(dict(file=source_name, contract=label + ".json", source=str(source),
                                 provenance="User-supplied public preview 08212026", captured="2026-10-03",
                                 sha256=digest(raw), version=doc["info"]["version"], operations=operations))
-    manifest_path.write_bytes(canonical({**existing, "inputs": entries}))
+    captured = datetime.date.today().isoformat() if checkouts else existing.get("captured", "")
+    manifest_path.write_bytes(canonical({**existing, "captured": captured, "inputs": entries}))
     # Retain the historical filename consumed by Red Team conformance checks.
     redteam = next(x for x in entries if x["file"] == "redteam-mgmt.yaml")
     (ROOT / "specs/redteam-mgmt.json").write_bytes((ROOT / "specs/contracts" / redteam["contract"]).read_bytes())

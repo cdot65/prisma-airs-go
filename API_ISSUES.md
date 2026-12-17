@@ -141,3 +141,39 @@ Red Team responses may contain current `total_items` or legacy `total`; collecto
 prefer the current total. AgentGuard scan listing additionally preserves the
 TypeScript-captured browser `isBackgroundRefresh` flag, including false, without
 changing the supplied preview contract snapshots.
+
+## December 2026 vendor spec refresh (`pan.dev@5c22b41`, `openapi@22c32c3`)
+
+Vendor OpenAPI snapshots in `specs/manifest.json` were refreshed from the October 2026
+baseline to `PaloAltoNetworks/pan.dev@5c22b41` and `PaloAltoNetworks/openapi@22c32c3`,
+adding Enterprise DLP v1 (`dlp-v1.yaml`, 5 ops) and v2 (`dlp-v2.yaml`, 52 ops) while
+leaving all 21 `aisec/agentguard` public-preview operations and snapshots byte-identical.
+
+Curations recorded in `scripts/schema_models.py` (favoring `scm-sdk-rs` 0.7.0 as primary
+source of truth where upstream specs differ or introduce breaking schema changes):
+
+* **Red Team Network Broker path rename:** `pan.dev@5c22b41` renamed
+  `prisma-airs-redteam/network-broker/AIRS-Red-Teaming-Network-Broker.yaml` to
+  `nb-openapi.yaml`; `scripts/spec_snapshot.py` pins the new upstream path while keeping
+  the normalized `specs/contracts/redteam-broker.json` contract name stable.
+* **Model Security cross-plane enum reconciliation:** `model-data` and `model-mgmt`
+  declare `AnalysisType` with a punctuation-only description mismatch (`WildFire. dynamic`
+  vs `WildFire dynamic`) and `SupplyChainArtifactType` as `["SKILL"]` on the data plane vs
+  `["MODEL", "SKILL"]` on the management plane. `scripts/schema_models.py` reconciles
+  cross-plane open string enums to the superset value list (`["MODEL", "SKILL"]`) so both
+  planes share a single Go schema package cleanly.
+* **Gateway `workspace_id` option compatibility:** `openapi@22c32c3` marks `workspace_id`
+  as `required: true` on control-plane query parameters (`GuardrailsListOptions`,
+  `Providers*Options`, `MCPServers*Options`, `RateLimitsListOptions`,
+  `UsageLimitsListOptions`). `scripts/schema_models.py` keeps `WorkspaceID` optional
+  (`*string`) on Gateway `*Options` structs (other than `ConfigsListOptions`, which has
+  always used `string`) to preserve source compatibility and allow `Client.WithWorkspace`
+  to inject `workspace_id` cleanly.
+* **Gateway tags curation:** `openapi@22c32c3` introduces `tags` across Integrations,
+  MCPIntegrations, and MCPServers; `scripts/schema_models.py` reconciles via `setdefault`
+  keeping `Tags aisec.Optional[map[string]string]` on resource models and `Tags *string`
+  on list options.
+* **Pending Model Security Supply Chain operations:** The 21 new Model Security Supply
+  Chain operations (`9 data` + `12 mgmt` in `model-data.json` / `model-mgmt.json`) are
+  recorded explicitly in `aisec/modelsecurity/spec_conformance_test.go` for follow-up
+  implementation in `#114`.

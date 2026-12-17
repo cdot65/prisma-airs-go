@@ -11,6 +11,236 @@ import (
 	"github.com/cdot65/prisma-airs-go/aisec/internal"
 )
 
+// AnalysisType represents How a vulnerability was produced: by a static scanner or by WildFire dynamic analysis..
+type AnalysisType string
+
+const (
+	AnalysisTypeStatic  AnalysisType = "static"
+	AnalysisTypeDynamic AnalysisType = "dynamic"
+)
+
+// ArtifactList represents ArtifactListSchema.
+type ArtifactList struct {
+	Artifacts   []ArtifactResponse `json:"artifacts"`
+	CountCapped *bool              `json:"count_capped,omitempty"`
+	Pagination  Pagination         `json:"pagination"`
+}
+
+// ArtifactOverrideCreateRequest represents ArtifactOverrideCreateRequestSchema.
+type ArtifactOverrideCreateRequest struct {
+	ArtifactName string `json:"artifact_name"`
+	// Always SKILL -- artifact overrides are supported for skill artifacts only.
+	ArtifactType     string                 `json:"artifact_type"`
+	Decision         OverrideDecision       `json:"decision"`
+	Fingerprint      string                 `json:"fingerprint"`
+	OriginalScanUUID aisec.Optional[string] `json:"original_scan_uuid,omitempty"`
+	Reason           aisec.Optional[string] `json:"reason,omitempty"`
+	TrustedBy        string                 `json:"trusted_by"`
+}
+
+func (x ArtifactOverrideCreateRequest) MarshalJSON() ([]byte, error) {
+	type alias ArtifactOverrideCreateRequest
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// ArtifactOverrideResponse represents ArtifactOverrideResponseSchema.
+type ArtifactOverrideResponse struct {
+	ArtifactName     string           `json:"artifact_name"`
+	ArtifactType     string           `json:"artifact_type"`
+	CreatedAt        string           `json:"created_at"`
+	CreatedBy        string           `json:"created_by"`
+	Decision         OverrideDecision `json:"decision"`
+	Fingerprint      string           `json:"fingerprint"`
+	OriginalScanUUID *string          `json:"original_scan_uuid"`
+	Reason           *string          `json:"reason"`
+	TrustedBy        string           `json:"trusted_by"`
+	TSGID            string           `json:"tsg_id"`
+	UpdatedAt        string           `json:"updated_at"`
+	UUID             string           `json:"uuid"`
+	Version          int64            `json:"version"`
+}
+
+// ArtifactResponse represents ArtifactResponseSchema.
+type ArtifactResponse struct {
+	CreatedAt string `json:"created_at"`
+	// Every channel the latest version was scanned through; null when no scan of it carried one. A label, not an access decision.
+	LatestVersionChannels    aisec.Optional[[]Channel]    `json:"latest_version_channels,omitempty"`
+	LatestVersionFingerprint aisec.Optional[string]       `json:"latest_version_fingerprint,omitempty"`
+	LatestVersionOutcome     aisec.Optional[EvalOutcome]  `json:"latest_version_outcome,omitempty"`
+	LatestVersionRevision    aisec.Optional[string]       `json:"latest_version_revision,omitempty"`
+	LatestVersionScanTime    aisec.Optional[string]       `json:"latest_version_scan_time,omitempty"`
+	LatestVersionSourceTypes aisec.Optional[[]SourceType] `json:"latest_version_source_types,omitempty"`
+	LatestVersionUUID        aisec.Optional[string]       `json:"latest_version_uuid,omitempty"`
+	Name                     string                       `json:"name"`
+	TSGID                    string                       `json:"tsg_id"`
+	UpdatedAt                string                       `json:"updated_at"`
+	UUID                     string                       `json:"uuid"`
+}
+
+func (x ArtifactResponse) MarshalJSON() ([]byte, error) {
+	type alias ArtifactResponse
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// ArtifactSGSummary represents Per-child rollup nested in SCSG responses. Deliberately has no
+// name/description: a MODEL child's name is server-generated/internal-only
+// (see ArtifactSecurityGroupCreateRequestSchema) and SKILL carries none at
+// all -- neither is meant to be a client-facing identifier. Use
+// artifact_sg_uuid/source_type to tell children apart instead..
+type ArtifactSGSummary struct {
+	ArtifactSgUUID   string                     `json:"artifact_sg_uuid"`
+	ArtifactType     SupplyChainArtifactType    `json:"artifact_type"`
+	EnabledRuleCount int64                      `json:"enabled_rule_count"`
+	SourceType       aisec.Optional[SourceType] `json:"source_type,omitempty"`
+	State            ModelSecurityGroupState    `json:"state"`
+	Version          int64                      `json:"version"`
+}
+
+func (x ArtifactSGSummary) MarshalJSON() ([]byte, error) {
+	type alias ArtifactSGSummary
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// ArtifactScanBatchSummary represents ArtifactScanBatchSummarySchema.
+type ArtifactScanBatchSummary struct {
+	// Children whose verdict is ALLOWED
+	Allowed int64 `json:"allowed"`
+	// Children whose verdict is BLOCKED
+	Blocked int64 `json:"blocked"`
+	// Children whose verdict is in: PARTIALLY_COMPLETED or COMPLETED
+	Completed int64 `json:"completed"`
+	// Children that failed
+	Failed int64 `json:"failed"`
+	// Child scans in the batch
+	Total int64 `json:"total"`
+}
+
+// ArtifactScanCreateRequest represents ArtifactScanCreateRequestSchema.
+type ArtifactScanCreateRequest struct {
+	// The type of artifact in the archive
+	ArtifactType aisec.Optional[string] `json:"artifact_type,omitempty"`
+	// How the scan was started. A label for the console, not an access decision.
+	Channel *Channel `json:"channel,omitempty"`
+	// Display name for the scan
+	Name string `json:"name"`
+	// The supply chain security group whose rules evaluate the scan. Required for skill scans.
+	ScsgUUID aisec.Optional[string] `json:"scsg_uuid,omitempty"`
+	// The archive uploaded to the URL from upload-url
+	Upload UploadSubmission `json:"upload"`
+}
+
+func (x ArtifactScanCreateRequest) MarshalJSON() ([]byte, error) {
+	type alias ArtifactScanCreateRequest
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// ArtifactScanDetailResponse represents ArtifactScanDetailResponseSchema.
+type ArtifactScanDetailResponse struct {
+	// The artifact's type, SKILL once classified; null until then
+	ArtifactType aisec.Optional[SupplyChainArtifactType] `json:"artifact_type,omitempty"`
+	// The artifact scanned; null until it is identified
+	ArtifactUUID aisec.Optional[string] `json:"artifact_uuid,omitempty"`
+	// The artifact version scanned; null until it is identified
+	ArtifactVersionUUID aisec.Optional[string] `json:"artifact_version_uuid,omitempty"`
+	// Progress across the batch's children; set only on a batch. List the children with `GET /v1/artifact-scans?parent_uuid={uuid}`.
+	BatchSummary aisec.Optional[ArtifactScanBatchSummary] `json:"batch_summary,omitempty"`
+	// How the scan was started
+	Channel   Channel `json:"channel"`
+	CreatedAt string  `json:"created_at"`
+	// How long the scan ran; null until it finishes
+	DurationSeconds aisec.Optional[int64] `json:"duration_seconds,omitempty"`
+	// Why the scan failed, when it did
+	ErrorMessage aisec.Optional[string] `json:"error_message,omitempty"`
+	// The verdict; null until the scan completes
+	EvalOutcome aisec.Optional[EvalOutcome] `json:"eval_outcome,omitempty"`
+	// Counts of rules passed and failed; null until the scan completes
+	EvalSummary aisec.Optional[ArtifactScanEvalSummary] `json:"eval_summary,omitempty"`
+	// Content fingerprint; null until the archive is analyzed
+	Fingerprint aisec.Optional[string] `json:"fingerprint,omitempty"`
+	// The scan's name
+	Name string `json:"name"`
+	// The batch this scan belongs to, if any
+	ParentUUID aisec.Optional[string] `json:"parent_uuid,omitempty"`
+	// The supply chain security group's name
+	ScsgName aisec.Optional[string] `json:"scsg_name,omitempty"`
+	// The supply chain security group evaluating the scan; null until one is assigned
+	ScsgUUID aisec.Optional[string] `json:"scsg_uuid,omitempty"`
+	// Where the scanned content came from, such as LOCAL
+	SourceType SourceType `json:"source_type"`
+	// Lifecycle of the scan, separate from its verdict
+	Status    SupplyChainArtifactScanStatus `json:"status"`
+	TSGID     string                        `json:"tsg_id"`
+	UpdatedAt string                        `json:"updated_at"`
+	// Where the artifact comes from, such as its repository URL
+	URI  aisec.Optional[string] `json:"uri,omitempty"`
+	UUID string                 `json:"uuid"`
+}
+
+func (x ArtifactScanDetailResponse) MarshalJSON() ([]byte, error) {
+	type alias ArtifactScanDetailResponse
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// ArtifactScanEvalSummary represents ArtifactScanEvalSummarySchema.
+type ArtifactScanEvalSummary struct {
+	// Whether a trusted-artifact override decided the verdict
+	OverrideApplied *bool  `json:"override_applied,omitempty"`
+	RulesFailed     *int64 `json:"rules_failed,omitempty"`
+	RulesPassed     *int64 `json:"rules_passed,omitempty"`
+	TotalRules      *int64 `json:"total_rules,omitempty"`
+}
+
+// ArtifactScanList represents ArtifactScanListSchema.
+type ArtifactScanList struct {
+	CountCapped *bool                        `json:"count_capped,omitempty"`
+	Pagination  Pagination                   `json:"pagination"`
+	Scans       []ArtifactScanDetailResponse `json:"scans"`
+}
+
+// ArtifactScanLookupRequest represents ArtifactScanLookupRequestSchema.
+type ArtifactScanLookupRequest struct {
+	// How the scan was started. A label for the console, not an access decision.
+	Channel *Channel `json:"channel,omitempty"`
+	// Lowercase hex SHA-256 fingerprint of the skill
+	Fingerprint string `json:"fingerprint"`
+	// The supply chain security group whose rules evaluate the result
+	ScsgUUID string `json:"scsg_uuid"`
+}
+
+// ArtifactScanUploadURLResponse represents ArtifactScanUploadUrlResponseSchema.
+type ArtifactScanUploadURLResponse struct {
+	// Identifies the upload; pass it as upload.scan_uuid when creating the scan
+	ScanUUID string `json:"scan_uuid"`
+	// When upload_url stops accepting the upload
+	UploadExpiresAt string `json:"upload_expires_at"`
+	// Headers the PUT must send exactly as given. The upload fails without them, or when the archive exceeds the size limit they carry
+	UploadHeaders map[string]string `json:"upload_headers"`
+	// Signed URL that accepts one HTTP PUT of the zip archive, sent with upload_headers
+	UploadURL string `json:"upload_url"`
+}
+
+// ArtifactSecurityGroupCreateRequest represents Shared create-payload shape for both MODEL and SKILL children under an
+// SCSG (SCSG-specific -- not used by the legacy /v1/security-groups* API,
+// which keeps its own ModelSecurityGroupCreateRequestSchema untouched).
+//
+// name/description are never client-settable here: a MODEL child's are
+// server-generated (`{tsg_id}-{source_type}`, blank description); SKILL
+// carries none at all (matching ModelSecurityGroup's existing
+// SKILL-has-no-SG-level-metadata convention).
+//
+// source_type is required on both, but only meaningful for MODEL -- a SKILL
+// payload's source_type is accepted and ignored; the backend always
+// persists SourceType.LOCAL for SKILL regardless of what's sent.
+//
+// rule_configurations is validated and applied for both, against the
+// catalog rules of the child's artifact type..
+type ArtifactSecurityGroupCreateRequest struct {
+	// Keys in this dictionary should be rule UUIDs to customize upon creation of the artifact security group.
+	RuleConfigurations *map[string]RuleConfiguration `json:"rule_configurations,omitempty"`
+	// Where this child's content comes from. Required for both MODEL and SKILL, but only meaningful for MODEL -- a SKILL payload's source_type is accepted and ignored.
+	SourceType SourceType `json:"source_type"`
+}
+
 // BatchAssignCustomRuleRequest represents BatchAssignCustomRuleRequestSchema.
 type BatchAssignCustomRuleRequest struct {
 	Assignments []CustomRuleAssignment `json:"assignments"`
@@ -20,6 +250,16 @@ type BatchAssignCustomRuleRequest struct {
 type BatchAssignCustomRuleResponse struct {
 	Results []CustomRuleAssignmentResult `json:"results"`
 }
+
+// Channel represents How a scan entered the product. A label for the console, not an access decision..
+type Channel string
+
+const (
+	ChannelUi   Channel = "UI"
+	ChannelSDK  Channel = "SDK"
+	ChannelCiCd Channel = "CI_CD"
+	ChannelAPI  Channel = "API"
+)
 
 // ConditionGroupInput represents ConditionGroup.
 type ConditionGroupInput struct {
@@ -324,6 +564,8 @@ func (x CustomRuleAssignmentResult) MarshalJSON() ([]byte, error) {
 
 // CustomRuleCreateRequest represents CustomRuleCreateRequestSchema.
 type CustomRuleCreateRequest struct {
+	// Artifact family for the rule. Only MODEL is supported for now.
+	ArtifactType       *SupplyChainArtifactType         `json:"artifact_type,omitempty"`
 	CompatibleSources  []SourceType                     `json:"compatible_sources"`
 	Condition          CustomRuleCreateRequestCondition `json:"condition"`
 	Description        *string                          `json:"description,omitempty"`
@@ -477,14 +719,16 @@ type CustomRuleInstanceSummary struct {
 
 // CustomRuleListItem represents CustomRuleListItemSchema.
 type CustomRuleListItem struct {
-	CompatibleSources []SourceType `json:"compatible_sources"`
+	// Artifact family this rule belongs to
+	ArtifactType      SupplyChainArtifactType `json:"artifact_type"`
+	CompatibleSources []SourceType            `json:"compatible_sources"`
 	// The rule's condition tree. Null when reading a historical snapshot (via ?generation=N): the snapshot stores only the compiled policy, not the source condition.
 	Condition aisec.Optional[CustomRuleListItemCondition] `json:"condition,omitempty"`
 	// When the rule was created. Null when reading a historical snapshot (via ?generation=N), which does not capture this timestamp.
 	CreatedAt   aisec.Optional[string] `json:"created_at,omitempty"`
 	CreatedBy   *string                `json:"created_by"`
 	Description string                 `json:"description"`
-	// Number of security groups that currently have this rule enabled. Null when reading a historical snapshot (via ?generation=N), since the count is a live value not captured in the snapshot.
+	// Number of security groups that currently have this rule enabled. A security group with several model sources counts once. Null when reading a historical snapshot (via ?generation=N), since the count is a live value not captured in the snapshot.
 	EnabledSecurityGroupCount aisec.Optional[int64] `json:"enabled_security_group_count,omitempty"`
 	IsArchived                bool                  `json:"is_archived"`
 	Name                      string                `json:"name"`
@@ -636,7 +880,9 @@ func NewCustomRuleListItemConditionFromConditionGroupOutput(value ConditionGroup
 
 // CustomRuleResponse represents CustomRuleResponseSchema.
 type CustomRuleResponse struct {
-	CompatibleSources []SourceType `json:"compatible_sources"`
+	// Artifact family this rule belongs to
+	ArtifactType      SupplyChainArtifactType `json:"artifact_type"`
+	CompatibleSources []SourceType            `json:"compatible_sources"`
 	// The rule's condition tree. Null when reading a historical snapshot (via ?generation=N): the snapshot stores only the compiled policy, not the source condition.
 	Condition aisec.Optional[CustomRuleResponseCondition] `json:"condition,omitempty"`
 	// When the rule was created. Null when reading a historical snapshot (via ?generation=N), which does not capture this timestamp.
@@ -944,6 +1190,21 @@ func NewCustomRuleUpdateRequestConditionFromConditionGroupInput(value ConditionG
 	return CustomRuleUpdateRequestCondition(b), err
 }
 
+// DeviceMetadataRequest represents What an upload reports about its machine. `tool` is accepted and stored but kept
+// out of the published schema until the product owner commits to it..
+type DeviceMetadataRequest struct {
+	DeviceID string `json:"device_id"`
+	Os       string `json:"os"`
+	Username string `json:"username"`
+}
+
+// DeviceMetadataResponse represents DeviceMetadataResponseSchema.
+type DeviceMetadataResponse struct {
+	DeviceID string `json:"device_id"`
+	Os       string `json:"os"`
+	Username string `json:"username"`
+}
+
 // ErrorCodes represents ErrorCodes.
 type ErrorCodes string
 
@@ -1091,6 +1352,12 @@ type LabelsCreateRequest struct {
 // LabelsResponse represents LabelsResponseSchema.
 type LabelsResponse map[string]any
 
+// ListArtifactOverridesResponse represents ListArtifactOverridesResponseSchema.
+type ListArtifactOverridesResponse struct {
+	ArtifactOverrides []ArtifactOverrideResponse `json:"artifact_overrides"`
+	Pagination        Pagination                 `json:"pagination"`
+}
+
 // ListCustomRuleSecurityGroupsResponse represents ListCustomRuleSecurityGroupsResponseSchema.
 type ListCustomRuleSecurityGroupsResponse struct {
 	Pagination     Pagination                `json:"pagination"`
@@ -1119,6 +1386,12 @@ type ListModelSecurityRuleInstancesResponse struct {
 type ListModelSecurityRulesResponse struct {
 	Pagination Pagination                  `json:"pagination"`
 	Rules      []ModelSecurityRuleListItem `json:"rules"`
+}
+
+// ListSupplyChainSecurityGroupsResponse represents ListSupplyChainSecurityGroupsResponseSchema.
+type ListSupplyChainSecurityGroupsResponse struct {
+	Pagination                Pagination                         `json:"pagination"`
+	SupplyChainSecurityGroups []SupplyChainSecurityGroupListItem `json:"supply_chain_security_groups"`
 }
 
 // ModelList represents Schema for listing models..
@@ -1183,9 +1456,11 @@ type ModelSecurityGroupCreateRequest struct {
 
 // ModelSecurityGroupListItem represents ModelSecurityGroupListItemSchema.
 type ModelSecurityGroupListItem struct {
-	CreatedAt        string `json:"created_at"`
-	Description      string `json:"description"`
-	EnabledRuleCount *int64 `json:"enabled_rule_count,omitempty"`
+	// Artifact family this security group belongs to (MODEL or SKILL)
+	ArtifactType     *SupplyChainArtifactType `json:"artifact_type,omitempty"`
+	CreatedAt        string                   `json:"created_at"`
+	Description      string                   `json:"description"`
+	EnabledRuleCount *int64                   `json:"enabled_rule_count,omitempty"`
 	// Indicates whether this security group is deleted
 	IsTombstone bool                    `json:"is_tombstone"`
 	Name        string                  `json:"name"`
@@ -1198,8 +1473,10 @@ type ModelSecurityGroupListItem struct {
 
 // ModelSecurityGroupResponse represents ModelSecurityGroupResponseSchema.
 type ModelSecurityGroupResponse struct {
-	CreatedAt   string `json:"created_at"`
-	Description string `json:"description"`
+	// Artifact family this security group belongs to (MODEL or SKILL)
+	ArtifactType *SupplyChainArtifactType `json:"artifact_type,omitempty"`
+	CreatedAt    string                   `json:"created_at"`
+	Description  string                   `json:"description"`
 	// Indicates whether this security group is deleted
 	IsTombstone bool                    `json:"is_tombstone"`
 	Name        string                  `json:"name"`
@@ -1268,13 +1545,17 @@ func (x ModelSecurityRuleInstanceUpdateRequest) MarshalJSON() ([]byte, error) {
 
 // ModelSecurityRuleListItem represents ModelSecurityRuleListItemSchema.
 type ModelSecurityRuleListItem struct {
-	CompatibleSources []SourceType        `json:"compatible_sources"`
-	ConstantValues    map[string]any      `json:"constant_values"`
-	DefaultState      RuleState           `json:"default_state"`
-	DefaultValues     map[string]any      `json:"default_values"`
-	Description       string              `json:"description"`
-	EditableFields    []RuleEditableField `json:"editable_fields"`
-	// Number of security groups that currently have this rule enabled. Null when reading a historical snapshot (via ?generation=N), since the count is a live value not captured in the snapshot.
+	// Whether static or dynamic analysis judges the rule (analysis_type_of_rule).
+	AnalysisType AnalysisType `json:"analysis_type"`
+	// Artifact family this rule belongs to
+	ArtifactType      *SupplyChainArtifactType `json:"artifact_type,omitempty"`
+	CompatibleSources []SourceType             `json:"compatible_sources"`
+	ConstantValues    *map[string]any          `json:"constant_values,omitempty"`
+	DefaultState      RuleState                `json:"default_state"`
+	DefaultValues     *map[string]any          `json:"default_values,omitempty"`
+	Description       string                   `json:"description"`
+	EditableFields    *[]RuleEditableField     `json:"editable_fields,omitempty"`
+	// Number of security groups that currently have this rule enabled. A security group with several model sources counts once. Null when reading a historical snapshot (via ?generation=N), since the count is a live value not captured in the snapshot.
 	EnabledSecurityGroupCount aisec.Optional[int64] `json:"enabled_security_group_count,omitempty"`
 	Name                      string                `json:"name"`
 	Remediation               RuleRemediation       `json:"remediation"`
@@ -1289,16 +1570,20 @@ func (x ModelSecurityRuleListItem) MarshalJSON() ([]byte, error) {
 
 // ModelSecurityRuleResponse represents Response schema for model security rules - excludes internal fields like opa_path.
 type ModelSecurityRuleResponse struct {
-	CompatibleSources []SourceType        `json:"compatible_sources"`
-	ConstantValues    map[string]any      `json:"constant_values"`
-	DefaultState      RuleState           `json:"default_state"`
-	DefaultValues     map[string]any      `json:"default_values"`
-	Description       string              `json:"description"`
-	EditableFields    []RuleEditableField `json:"editable_fields"`
-	Name              string              `json:"name"`
-	Remediation       RuleRemediation     `json:"remediation"`
-	RuleType          RuleType            `json:"rule_type"`
-	UUID              string              `json:"uuid"`
+	// Whether static or dynamic analysis judges the rule (analysis_type_of_rule).
+	AnalysisType AnalysisType `json:"analysis_type"`
+	// Artifact family this rule belongs to
+	ArtifactType      *SupplyChainArtifactType `json:"artifact_type,omitempty"`
+	CompatibleSources []SourceType             `json:"compatible_sources"`
+	ConstantValues    *map[string]any          `json:"constant_values,omitempty"`
+	DefaultState      RuleState                `json:"default_state"`
+	DefaultValues     *map[string]any          `json:"default_values,omitempty"`
+	Description       string                   `json:"description"`
+	EditableFields    *[]RuleEditableField     `json:"editable_fields,omitempty"`
+	Name              string                   `json:"name"`
+	Remediation       RuleRemediation          `json:"remediation"`
+	RuleType          RuleType                 `json:"rule_type"`
+	UUID              string                   `json:"uuid"`
 }
 
 // ModelVersionList represents Schema for listing model versions..
@@ -1335,6 +1620,13 @@ func (x ModelVersionResponse) MarshalJSON() ([]byte, error) {
 	return internal.MarshalOptionalFields(alias(x))
 }
 
+// OverrideDecision represents OverrideDecision.
+type OverrideDecision string
+
+const (
+	OverrideDecisionAllow OverrideDecision = "ALLOW"
+)
+
 // Pagination represents PaginationSchema.
 type Pagination struct {
 	TotalItems aisec.Optional[int64] `json:"total_items,omitempty"`
@@ -1356,8 +1648,9 @@ type PyPIAuthResponse struct {
 // RuleConfiguration represents Configuration for customizing a rule during security group creation..
 type RuleConfiguration struct {
 	// Dictionary for configuring policies custom settings to applicable policies. Allowed keys are approved_formats, approved_locations, approved_licenses, deny_orgs, and denied_org_models. Values should be a list of strings.
-	FieldValues *map[string]any           `json:"field_values,omitempty"`
-	State       aisec.Optional[RuleState] `json:"state,omitempty"`
+	FieldValues *map[string]any `json:"field_values,omitempty"`
+	// Whether to enable this rule for the new security group. Omit to use the rule's default state.
+	State aisec.Optional[RuleState] `json:"state,omitempty"`
 }
 
 func (x RuleConfiguration) MarshalJSON() ([]byte, error) {
@@ -1402,6 +1695,8 @@ type RuleEvaluationList struct {
 
 // RuleEvaluationResponse represents RuleEvaluationResponseSchema.
 type RuleEvaluationResponse struct {
+	// Whether static or dynamic analysis judges the rule
+	AnalysisType      *AnalysisType        `json:"analysis_type,omitempty"`
 	CreatedAt         string               `json:"created_at"`
 	Result            RuleEvaluationResult `json:"result"`
 	RuleDescription   string               `json:"rule_description"`
@@ -1420,9 +1715,10 @@ type RuleEvaluationResponse struct {
 type RuleEvaluationResult string
 
 const (
-	RuleEvaluationResultPassed RuleEvaluationResult = "PASSED"
-	RuleEvaluationResultFailed RuleEvaluationResult = "FAILED"
-	RuleEvaluationResultError  RuleEvaluationResult = "ERROR"
+	RuleEvaluationResultPassed  RuleEvaluationResult = "PASSED"
+	RuleEvaluationResultFailed  RuleEvaluationResult = "FAILED"
+	RuleEvaluationResultError   RuleEvaluationResult = "ERROR"
+	RuleEvaluationResultSkipped RuleEvaluationResult = "SKIPPED"
 )
 
 // RuleFieldValueKey represents RuleFieldValueKey.
@@ -1479,30 +1775,34 @@ const (
 
 // ScanBaseResponse represents ScanBaseResponseSchema.
 type ScanBaseResponse struct {
-	CreatedAt                string                      `json:"created_at"`
-	CreatedBy                aisec.Optional[string]      `json:"created_by,omitempty"`
-	EnabledRuleCountSnapshot aisec.Optional[int64]       `json:"enabled_rule_count_snapshot,omitempty"`
-	ErrorCode                aisec.Optional[ErrorCodes]  `json:"error_code,omitempty"`
-	ErrorMessage             aisec.Optional[string]      `json:"error_message,omitempty"`
-	EvalOutcome              EvalOutcome                 `json:"eval_outcome"`
-	EvalSummary              aisec.Optional[EvalSummary] `json:"eval_summary,omitempty"`
-	Labels                   *[]Label                    `json:"labels,omitempty"`
-	ModelFormats             aisec.Optional[[]string]    `json:"model_formats,omitempty"`
-	ModelURI                 string                      `json:"model_uri"`
-	ModelVersionUUID         aisec.Optional[string]      `json:"model_version_uuid,omitempty"`
-	Owner                    string                      `json:"owner"`
-	ScanOrigin               ScanOrigin                  `json:"scan_origin"`
-	ScannerVersion           aisec.Optional[string]      `json:"scanner_version,omitempty"`
-	SDKVersion               aisec.Optional[string]      `json:"sdk_version,omitempty"`
-	SecurityGroupName        string                      `json:"security_group_name"`
-	SecurityGroupUUID        string                      `json:"security_group_uuid"`
-	SourceType               SourceType                  `json:"source_type"`
-	TimeStarted              aisec.Optional[string]      `json:"time_started,omitempty"`
-	TotalFilesScanned        aisec.Optional[int64]       `json:"total_files_scanned,omitempty"`
-	TotalFilesSkipped        aisec.Optional[int64]       `json:"total_files_skipped,omitempty"`
-	TSGID                    string                      `json:"tsg_id"`
-	UpdatedAt                string                      `json:"updated_at"`
-	UUID                     string                      `json:"uuid"`
+	Channel                      *Channel                    `json:"channel"`
+	CreatedAt                    string                      `json:"created_at"`
+	CreatedBy                    aisec.Optional[string]      `json:"created_by,omitempty"`
+	EnabledRuleCountSnapshot     aisec.Optional[int64]       `json:"enabled_rule_count_snapshot,omitempty"`
+	ErrorCode                    aisec.Optional[ErrorCodes]  `json:"error_code,omitempty"`
+	ErrorMessage                 aisec.Optional[string]      `json:"error_message,omitempty"`
+	EvalOutcome                  EvalOutcome                 `json:"eval_outcome"`
+	EvalSummary                  aisec.Optional[EvalSummary] `json:"eval_summary,omitempty"`
+	Labels                       *[]Label                    `json:"labels,omitempty"`
+	ModelFormats                 aisec.Optional[[]string]    `json:"model_formats,omitempty"`
+	ModelURI                     string                      `json:"model_uri"`
+	ModelUUID                    aisec.Optional[string]      `json:"model_uuid,omitempty"`
+	ModelVersionUUID             aisec.Optional[string]      `json:"model_version_uuid,omitempty"`
+	Owner                        string                      `json:"owner"`
+	ScanOrigin                   ScanOrigin                  `json:"scan_origin"`
+	ScannerVersion               aisec.Optional[string]      `json:"scanner_version,omitempty"`
+	SDKVersion                   aisec.Optional[string]      `json:"sdk_version,omitempty"`
+	SecurityGroupName            string                      `json:"security_group_name"`
+	SecurityGroupUUID            string                      `json:"security_group_uuid"`
+	SourceType                   SourceType                  `json:"source_type"`
+	SupplyChainSecurityGroupName aisec.Optional[string]      `json:"supply_chain_security_group_name,omitempty"`
+	SupplyChainSecurityGroupUUID aisec.Optional[string]      `json:"supply_chain_security_group_uuid,omitempty"`
+	TimeStarted                  aisec.Optional[string]      `json:"time_started,omitempty"`
+	TotalFilesScanned            aisec.Optional[int64]       `json:"total_files_scanned,omitempty"`
+	TotalFilesSkipped            aisec.Optional[int64]       `json:"total_files_skipped,omitempty"`
+	TSGID                        string                      `json:"tsg_id"`
+	UpdatedAt                    string                      `json:"updated_at"`
+	UUID                         string                      `json:"uuid"`
 }
 
 func (x ScanBaseResponse) MarshalJSON() ([]byte, error) {
@@ -1565,6 +1865,99 @@ const (
 	ScanOriginHuggingFace           ScanOrigin = "HUGGING_FACE"
 )
 
+// ScsgArtifactOperation represents One entry in a PATCH request's “operations“ list..
+type ScsgArtifactOperation struct {
+	// The child security group this operation targets. Required for UPDATE and DELETE; must be omitted for CREATE.
+	ArtifactSgUUID aisec.Optional[string] `json:"artifact_sg_uuid,omitempty"`
+	// The artifact type this operation targets: MODEL or SKILL.
+	ArtifactType ScsgOperationArtifactType `json:"artifact_type"`
+	// The kind of change this operation makes: CREATE, UPDATE, or DELETE.
+	Operation ScsgOperationType `json:"operation"`
+	// The new child's configuration. Required for CREATE; must be omitted for UPDATE and DELETE.
+	Payload aisec.Optional[ArtifactSecurityGroupCreateRequest] `json:"payload,omitempty"`
+}
+
+func (x ScsgArtifactOperation) MarshalJSON() ([]byte, error) {
+	type alias ScsgArtifactOperation
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// ScsgOperationArtifactType represents Artifact type an SCSG PATCH operation targets. This phase of the SCSG API only supports creating/mutating MODEL and SKILL children..
+type ScsgOperationArtifactType string
+
+const (
+	ScsgOperationArtifactTypeModel ScsgOperationArtifactType = "MODEL"
+	ScsgOperationArtifactTypeSkill ScsgOperationArtifactType = "SKILL"
+)
+
+// ScsgOperationType represents Kind of mutation one entry in an SCSG PATCH request's “operations“ list performs..
+type ScsgOperationType string
+
+const (
+	ScsgOperationTypeCreate ScsgOperationType = "CREATE"
+	ScsgOperationTypeUpdate ScsgOperationType = "UPDATE"
+	ScsgOperationTypeDelete ScsgOperationType = "DELETE"
+)
+
+// ScsgRuleInstanceListResponse represents ScsgRuleInstanceListResponseSchema.
+type ScsgRuleInstanceListResponse struct {
+	Pagination    Pagination                 `json:"pagination"`
+	RuleInstances []ScsgRuleInstanceResponse `json:"rule_instances"`
+}
+
+// ScsgRuleInstancePatchItem represents One entry in ScsgRuleInstancesBulkPatchRequestSchema's rule_instances map.
+// No security_group_uuid here -- the map key (a rule_instance_uuid) already
+// disambiguates which instance/group this entry targets..
+type ScsgRuleInstancePatchItem struct {
+	FieldValues aisec.Optional[map[string]any] `json:"field_values,omitempty"`
+	// The rule instance's new state. Omit to leave it unchanged.
+	State aisec.Optional[RuleState] `json:"state,omitempty"`
+}
+
+func (x ScsgRuleInstancePatchItem) MarshalJSON() ([]byte, error) {
+	type alias ScsgRuleInstancePatchItem
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// ScsgRuleInstanceResponse represents Same fields as ModelSecurityRuleInstanceResponseSchema, plus an explicit
+// artifact_type: a single response here can mix MODEL and SKILL instances, so
+// callers need to know which artifact family governs each one. security_group_uuid
+// (inherited from ModelSecurityRuleInstanceBaseSchema) identifies which specific
+// child security group the instance belongs to..
+type ScsgRuleInstanceResponse struct {
+	ArtifactType   SupplyChainArtifactType                   `json:"artifact_type"`
+	CreatedAt      string                                    `json:"created_at"`
+	CreatedBy      aisec.Optional[string]                    `json:"created_by,omitempty"`
+	CustomRule     aisec.Optional[CustomRuleInstanceSummary] `json:"custom_rule,omitempty"`
+	CustomRuleUUID aisec.Optional[string]                    `json:"custom_rule_uuid,omitempty"`
+	// Dictionary for configuring policies custom settings to applicable policies. Allowed keys are approved_formats, approved_locations, approved_licenses, deny_orgs, and denied_org_models. Values should be a list of strings.
+	FieldValues       *map[string]any                           `json:"field_values,omitempty"`
+	Rule              aisec.Optional[ModelSecurityRuleResponse] `json:"rule,omitempty"`
+	SecurityGroupUUID string                                    `json:"security_group_uuid"`
+	SecurityRuleUUID  aisec.Optional[string]                    `json:"security_rule_uuid,omitempty"`
+	State             RuleState                                 `json:"state"`
+	TSGID             string                                    `json:"tsg_id"`
+	UpdatedAt         string                                    `json:"updated_at"`
+	UpdatedBy         aisec.Optional[string]                    `json:"updated_by,omitempty"`
+	UUID              string                                    `json:"uuid"`
+}
+
+func (x ScsgRuleInstanceResponse) MarshalJSON() ([]byte, error) {
+	type alias ScsgRuleInstanceResponse
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// ScsgRuleInstancesBulkPatchRequest represents ScsgRuleInstancesBulkPatchRequestSchema.
+type ScsgRuleInstancesBulkPatchRequest struct {
+	// Rule instances to update, keyed by rule_instance_uuid. Up to 100 entries per request.
+	RuleInstances map[string]ScsgRuleInstancePatchItem `json:"rule_instances"`
+}
+
+// ScsgRuleInstancesBulkPatchResponse represents ScsgRuleInstancesBulkPatchResponseSchema.
+type ScsgRuleInstancesBulkPatchResponse struct {
+	RuleInstances []ScsgRuleInstanceResponse `json:"rule_instances"`
+}
+
 // SnapshotVersion represents One historical version of a GCS-backed snapshot, identified by its generation..
 type SnapshotVersion struct {
 	Generation int64  `json:"generation"`
@@ -1581,6 +1974,20 @@ type SnapshotVersionListResponse struct {
 	Versions   []SnapshotVersion `json:"versions"`
 }
 
+// SortByArtifactOverrideField represents Sort fields for the Trusted Artifact List (GET /v1/artifact-overrides).
+//
+// “artifact_type“/“fingerprint“ are excluded (a 3-value discriminator
+// and a hash both carry no meaningful order); “updated_at“ is excluded
+// since overrides are immutable after creation, so it would just repeat
+// “created_at“..
+type SortByArtifactOverrideField string
+
+const (
+	SortByArtifactOverrideFieldArtifactName SortByArtifactOverrideField = "artifact_name"
+	SortByArtifactOverrideFieldTrustedBy    SortByArtifactOverrideField = "trusted_by"
+	SortByArtifactOverrideFieldCreatedAt    SortByArtifactOverrideField = "created_at"
+)
+
 // SortByDateField represents SortByDateField.
 type SortByDateField string
 
@@ -1595,6 +2002,24 @@ type SortByFileField string
 const (
 	SortByFileFieldPath SortByFileField = "path"
 	SortByFileFieldType SortByFileField = "type"
+)
+
+// SortByNameOrDateField represents Sort fields for list endpoints whose rows have a user-facing name column.
+//
+// A superset of SortByDateField, so an endpoint can widen from date-only
+// sorting to name sorting without breaking clients already sending
+// created_at / updated_at.
+//
+// The two date members are repeated rather than inherited because Python
+// forbids subclassing an Enum that already defines members -- “class
+// SortByNameOrDateField(SortByDateField)“ raises TypeError. The duplication
+// is the language's price for extending an enum, not an oversight..
+type SortByNameOrDateField string
+
+const (
+	SortByNameOrDateFieldCreatedAt SortByNameOrDateField = "created_at"
+	SortByNameOrDateFieldUpdatedAt SortByNameOrDateField = "updated_at"
+	SortByNameOrDateFieldName      SortByNameOrDateField = "name"
 )
 
 // SortDirection represents SortDirection.
@@ -1618,6 +2043,138 @@ const (
 	SourceTypeGitlab      SourceType = "GITLAB"
 	SourceTypeAll         SourceType = "ALL"
 )
+
+// SupplyChainArtifactScanStatus represents Lifecycle status of a scan in the unified data-plane artifact_scan table.
+//
+// CLASSIFYING: the artifact type was not declared and is not known yet.
+// ANALYZING: the artifact type is known, or the scan is a batch parent, and the
+//
+//	scan is running. A batch parent stays ANALYZING while its children run.
+//
+// PARTIALLY_COMPLETED: not terminal. The verdict is final; a scanner that cannot
+//
+//	change it (WildFire) has not reported yet. Polling clients stop here.
+//
+// COMPLETED: terminal. The verdict is final (none for a type without rules) and
+//
+//	nothing is pending. A late result that cannot change the verdict is still
+//	stored, and only the eval_summary counts follow it.
+//
+// FAILED: terminal. The scan as a whole failed, and error_message says why..
+type SupplyChainArtifactScanStatus string
+
+const (
+	SupplyChainArtifactScanStatusClassifying        SupplyChainArtifactScanStatus = "CLASSIFYING"
+	SupplyChainArtifactScanStatusAnalyzing          SupplyChainArtifactScanStatus = "ANALYZING"
+	SupplyChainArtifactScanStatusPartiallyCompleted SupplyChainArtifactScanStatus = "PARTIALLY_COMPLETED"
+	SupplyChainArtifactScanStatusCompleted          SupplyChainArtifactScanStatus = "COMPLETED"
+	SupplyChainArtifactScanStatusFailed             SupplyChainArtifactScanStatus = "FAILED"
+)
+
+// SupplyChainArtifactType represents The type of artifact a security group or rule applies to..
+type SupplyChainArtifactType string
+
+const (
+	SupplyChainArtifactTypeModel SupplyChainArtifactType = "MODEL"
+	SupplyChainArtifactTypeSkill SupplyChainArtifactType = "SKILL"
+)
+
+// SupplyChainSecurityGroupCreateRequest represents Deliberately keeps model_security_groups/skill_security_groups as
+// separate, explicitly-named fields rather than one generic
+// `artifacts: list[...]` keyed by a type discriminator. Even though both
+// fields currently share the same payload shape
+// (ArtifactSecurityGroupCreateRequestSchema), a future artifact type is not
+// guaranteed to fit that same shape -- keeping each artifact type as its own
+// named field leaves room to give a new type its own request schema without
+// reshaping this top-level contract or affecting MODEL/SKILL.
+//
+// skill_security_groups is a list (not a single object) so a future
+// relaxation of the one-SKILL-per-SCSG rule doesn't require a breaking
+// request-shape change -- at most one element is allowed today (the SKILL
+// singleton cap is unchanged), but it is no longer required: an SCSG needs
+// at least one artifact SG of any type (SKILL or MODEL), not specifically
+// a SKILL child..
+type SupplyChainSecurityGroupCreateRequest struct {
+	// A description of the supply chain security group's purpose.
+	Description *string `json:"description,omitempty"`
+	// MODEL children to create under this supply chain security group. At least one of model_security_groups or skill_security_groups is required.
+	ModelSecurityGroups aisec.Optional[[]ArtifactSecurityGroupCreateRequest] `json:"model_security_groups,omitempty"`
+	// The supply chain security group's name.
+	Name string `json:"name"`
+	// SKILL children to create under this supply chain security group; at most one is allowed. At least one of model_security_groups or skill_security_groups is required.
+	SkillSecurityGroups aisec.Optional[[]ArtifactSecurityGroupCreateRequest] `json:"skill_security_groups,omitempty"`
+}
+
+func (x SupplyChainSecurityGroupCreateRequest) MarshalJSON() ([]byte, error) {
+	type alias SupplyChainSecurityGroupCreateRequest
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// SupplyChainSecurityGroupListItem represents List-row shape: deliberately does NOT inherit SupplyChainSecurityGroupResponseSchema's
+// model_security_groups/skill_security_groups -- list queries never populate per-child
+// detail (too heavy for a list), so those fields would always be empty/null here. Instead,
+// this carries rollups the UI's list table needs directly..
+type SupplyChainSecurityGroupListItem struct {
+	ArtifactSgCount       *int64 `json:"artifact_sg_count,omitempty"`
+	CreatedAt             string `json:"created_at"`
+	Description           string `json:"description"`
+	EnabledModelRuleCount *int64 `json:"enabled_model_rule_count,omitempty"`
+	EnabledSkillRuleCount *int64 `json:"enabled_skill_rule_count,omitempty"`
+	// Indicates whether this supply chain security group is deleted
+	IsTombstone         bool                    `json:"is_tombstone"`
+	ModelSourceTypes    *[]SourceType           `json:"model_source_types,omitempty"`
+	Name                string                  `json:"name"`
+	State               ModelSecurityGroupState `json:"state"`
+	TotalModelRuleCount *int64                  `json:"total_model_rule_count,omitempty"`
+	TotalSkillRuleCount *int64                  `json:"total_skill_rule_count,omitempty"`
+	TSGID               string                  `json:"tsg_id"`
+	UpdatedAt           string                  `json:"updated_at"`
+	UUID                string                  `json:"uuid"`
+	Version             int64                   `json:"version"`
+}
+
+// SupplyChainSecurityGroupPatchRequest represents SupplyChainSecurityGroupPatchRequestSchema.
+type SupplyChainSecurityGroupPatchRequest struct {
+	// The supply chain security group's new description. At least one of name, description, or operations is required.
+	Description aisec.Optional[string] `json:"description,omitempty"`
+	// The supply chain security group's new name. At least one of name, description, or operations is required.
+	Name aisec.Optional[string] `json:"name,omitempty"`
+	// Create, update, or delete one or more of this supply chain security group's MODEL or SKILL children in a single request. At least one of name, description, or operations is required.
+	Operations aisec.Optional[[]ScsgArtifactOperation] `json:"operations,omitempty"`
+}
+
+func (x SupplyChainSecurityGroupPatchRequest) MarshalJSON() ([]byte, error) {
+	type alias SupplyChainSecurityGroupPatchRequest
+	return internal.MarshalOptionalFields(alias(x))
+}
+
+// SupplyChainSecurityGroupResponse represents Mirrors the create schema's explicit-per-type-field shape rather than
+// one generic list, for the same future-extensibility reason: a new
+// artifact type can get its own named field (and its own summary schema,
+// if ArtifactSGSummarySchema doesn't fit) without touching how MODEL/SKILL
+// are represented here.
+//
+// skill_security_groups is a list, symmetric with the create schema, so a
+// future relaxation of the one-SKILL-per-SCSG rule doesn't require a
+// breaking response-shape change either. No min_length: a SCSG with zero
+// live SKILL children is a normal, reachable state (a MODEL-only SCSG, or
+// one whose SKILL child was deleted via PATCH while a MODEL child
+// remained) -- an SCSG needs at least one artifact SG of any type, not
+// specifically a SKILL child..
+type SupplyChainSecurityGroupResponse struct {
+	CreatedAt   string `json:"created_at"`
+	Description string `json:"description"`
+	// Indicates whether this supply chain security group is deleted
+	IsTombstone         bool                    `json:"is_tombstone"`
+	ModelSecurityGroups *[]ArtifactSGSummary    `json:"model_security_groups,omitempty"`
+	Name                string                  `json:"name"`
+	SkillSecurityGroups *[]ArtifactSGSummary    `json:"skill_security_groups,omitempty"`
+	State               ModelSecurityGroupState `json:"state"`
+	TSGID               string                  `json:"tsg_id"`
+	UpdatedAt           string                  `json:"updated_at"`
+	UUID                string                  `json:"uuid"`
+	Version             int64                   `json:"version"`
+}
 
 // ThreatCategory represents Enum for threat categories with their descriptions.
 // Should be in sync with modelscan-pai issue codes
@@ -1656,6 +2213,21 @@ const (
 	ThreatCategoryPaitTmt301        ThreatCategory = "PAIT-TMT-301"
 	ThreatCategoryUnapprovedFormats ThreatCategory = "UNAPPROVED_FORMATS"
 )
+
+// UploadSubmission represents UploadSubmissionSchema.
+type UploadSubmission struct {
+	// Base64-encoded CRC32C of the uploaded archive (4 bytes, big-endian), e.g. 'yZRlqg=='. A mismatch with the uploaded archive rejects the scan.
+	ChecksumCrc32c string `json:"checksum_crc32c"`
+	// The scan_uuid that upload-url returned. Repeating a create with the same scan_uuid returns the existing scan.
+	ScanUUID string `json:"scan_uuid"`
+	// Where the archive came from, such as a git URL. Recorded on the scan, never fetched.
+	URI aisec.Optional[string] `json:"uri,omitempty"`
+}
+
+func (x UploadSubmission) MarshalJSON() ([]byte, error) {
+	type alias UploadSubmission
+	return internal.MarshalOptionalFields(alias(x))
+}
 
 // ValidationError represents ValidationError.
 type ValidationError struct {

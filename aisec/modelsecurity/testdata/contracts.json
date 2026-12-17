@@ -984,6 +984,7 @@
           "tsg_id": "tenant",
           "name": "custom",
           "description": "description",
+          "artifact_type": "MODEL",
           "compatible_sources": [
             "LOCAL"
           ],
@@ -1009,6 +1010,7 @@
           "tsg_id": "tenant",
           "name": "custom",
           "description": "description",
+          "artifact_type": "MODEL",
           "compatible_sources": [
             "LOCAL"
           ],
@@ -1373,7 +1375,8 @@
           "model_version_uuid": null,
           "eval_outcome": "ALLOWED",
           "source_type": "LOCAL",
-          "sdk_version": "1.2"
+          "sdk_version": "1.2",
+          "channel": null
         }
       ],
       "pagination": {
@@ -1396,7 +1399,8 @@
           "model_version_uuid": null,
           "eval_outcome": "ALLOWED",
           "source_type": "LOCAL",
-          "sdk_version": "1.2"
+          "sdk_version": "1.2",
+          "channel": null
         }
       ],
       "pagination": {

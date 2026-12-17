@@ -1936,3 +1936,4 @@ Each link opens the complete type declaration, fields, and methods.
 | `WebSocketConnectionParamsRedactBase` | [WebSocketConnectionParamsRedactBase](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/redteam/schema#WebSocketConnectionParamsRedactBase) |
 | `WebSocketConnectionParamsRedactBaseMultiTurnConfig` | [WebSocketConnectionParamsRedactBaseMultiTurnConfig](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/redteam/schema#WebSocketConnectionParamsRedactBaseMultiTurnConfig) |
 | `WebSocketConnectionParamsRedactBaseTargetConnectionConfig` | [WebSocketConnectionParamsRedactBaseTargetConnectionConfig](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/redteam/schema#WebSocketConnectionParamsRedactBaseTargetConnectionConfig) |
+| `WorkspaceScopeError` | [WorkspaceScopeError](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/redteam/schema#WorkspaceScopeError) |
