@@ -15,10 +15,11 @@ import (
 
 // RequestOptions for a scan API HTTP request.
 type RequestOptions struct {
-	Method string
-	Path   string
-	Body   any
-	Params map[string]string
+	Method     string
+	Path       string
+	Body       any
+	Params     map[string]string
+	Replayable bool
 }
 
 // Response wraps a typed HTTP response.
@@ -33,7 +34,7 @@ func DoRequest[T any](ctx context.Context, cfg *aisec.Config, opts RequestOption
 
 	u, err := url.Parse(baseURL + opts.Path)
 	if err != nil {
-		return nil, aisec.WrapError(fmt.Sprintf("invalid URL: %s%s", baseURL, opts.Path), aisec.AISecSDKInternalError, err)
+		return nil, aisec.WrapError(fmt.Sprintf("invalid URL: %s%s", baseURL, opts.Path), aisec.AISecSDKInternalError, err).WithRemoteOutcome(aisec.RemoteOutcomeNotSent)
 	}
 
 	if opts.Params != nil {
@@ -48,7 +49,7 @@ func DoRequest[T any](ctx context.Context, cfg *aisec.Config, opts RequestOption
 	if opts.Body != nil {
 		bodyBytes, err = json.Marshal(opts.Body)
 		if err != nil {
-			return nil, aisec.WrapError("failed to marshal request body", aisec.AISecSDKInternalError, err)
+			return nil, aisec.WrapError("failed to marshal request body", aisec.AISecSDKInternalError, err).WithRemoteOutcome(aisec.RemoteOutcomeNotSent)
 		}
 	}
 
@@ -57,9 +58,14 @@ func DoRequest[T any](ctx context.Context, cfg *aisec.Config, opts RequestOption
 		hc = DefaultHTTPClient()
 	}
 
+	maxRetries := 0
+	if IsSafeHTTPMethod(opts.Method) || opts.Replayable {
+		maxRetries = cfg.NumRetries()
+	}
+
 	resp, err := ExecuteWithRetry(RetryOptions{
 		Ctx:        ctx,
-		MaxRetries: cfg.NumRetries(),
+		MaxRetries: maxRetries,
 		Execute: func(attempt int) (*http.Response, error) {
 			var bodyReader io.Reader
 			if bodyBytes != nil {
@@ -68,7 +74,7 @@ func DoRequest[T any](ctx context.Context, cfg *aisec.Config, opts RequestOption
 
 			req, err := http.NewRequestWithContext(ctx, opts.Method, u.String(), bodyReader)
 			if err != nil {
-				return nil, err
+				return nil, aisec.WrapError("failed to create request", aisec.AISecSDKInternalError, err).WithRemoteOutcome(aisec.RemoteOutcomeNotSent)
 			}
 
 			req.Header.Set("Content-Type", "application/json")
@@ -92,9 +98,9 @@ func DoRequest[T any](ctx context.Context, cfg *aisec.Config, opts RequestOption
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	respBody, err := io.ReadAll(resp.Body)
+	respBody, err := readBoundedBody(resp.Body, maxResponseBytes)
 	if err != nil {
-		return nil, aisec.WrapError("failed to read response body", aisec.AISecSDKInternalError, err)
+		return nil, err
 	}
 
 	var data T

@@ -142,9 +142,7 @@ func (c *WorkspacesClient) Create(ctx context.Context, req WorkspaceCreateReques
 	if err := parity.Validate("GatewayWorkspaceCreateRequestSchema", req); err != nil {
 		return nil, aisec.WrapError("invalid workspace request", aisec.UserRequestPayloadError, err)
 	}
-	cfg := *c.adminCfg
-	cfg.NumRetries = 0
-	r, err := typedhttp.Do[WorkspaceCreateResponse](ctx, &cfg, typedhttp.Options{MgmtRequestOptions: internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayWorkspacesPath, Body: req}, ResponseSchema: "GatewayWorkspaceCreateResponseSchema"})
+	r, err := typedhttp.Do[WorkspaceCreateResponse](ctx, c.adminCfg, typedhttp.Options{MgmtRequestOptions: internal.MgmtRequestOptions{Method: http.MethodPost, Path: aisec.GatewayWorkspacesPath, Body: req}, ResponseSchema: "GatewayWorkspaceCreateResponseSchema"})
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +232,8 @@ func (c *WorkspacesClient) Provision(ctx context.Context, req WorkspaceCreateReq
 	if err != nil {
 		failure := fail("workspace_create", err)
 		var httpErr *aisec.AISecSDKError
-		if result.ScopeCreated && errors.As(err, &httpErr) && httpErr.StatusCode >= 400 && httpErr.StatusCode < 500 && httpErr.StatusCode != 408 && httpErr.StatusCode != 425 && httpErr.StatusCode != 429 {
+		if result.ScopeCreated && errors.As(err, &httpErr) &&
+			(httpErr.RemoteOutcome == aisec.RemoteOutcomeRejected || httpErr.RemoteOutcome == aisec.RemoteOutcomeNotSent) {
 			failure.CleanupAttempted = true
 			failure.CleanupError = c.scopes.Delete(ctx, name)
 			if failure.CleanupError == nil {

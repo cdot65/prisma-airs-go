@@ -133,9 +133,7 @@ func (c *WorkspaceServiceClient) Create(ctx context.Context, req WorkspaceServic
 	if err := checkNoCollision(req.AdditionalFields, wsCreateRequestKnownKeys); err != nil {
 		return nil, err
 	}
-	cfg := *c.cfg
-	cfg.NumRetries = 0
-	resp, err := internal.DoMgmtRequest[WorkspaceServiceWorkspace](ctx, &cfg, internal.MgmtRequestOptions{
+	resp, err := internal.DoMgmtRequest[WorkspaceServiceWorkspace](ctx, c.cfg, internal.MgmtRequestOptions{
 		Method: http.MethodPost,
 		Path:   aisec.WorkspaceServiceWorkspacesPath,
 		Body:   req,
@@ -176,9 +174,7 @@ func (c *WorkspaceServiceClient) Update(ctx context.Context, workspaceID string,
 	if err := checkNoCollision(req.AdditionalFields, wsUpdateRequestKnownKeys); err != nil {
 		return nil, err
 	}
-	cfg := *c.cfg
-	cfg.NumRetries = 0
-	resp, err := internal.DoMgmtRequest[WorkspaceServiceWorkspace](ctx, &cfg, internal.MgmtRequestOptions{
+	resp, err := internal.DoMgmtRequest[WorkspaceServiceWorkspace](ctx, c.cfg, internal.MgmtRequestOptions{
 		Method: http.MethodPut,
 		Path:   aisec.WorkspaceServiceWorkspacesPath + "/" + seg(workspaceID),
 		Body:   req,

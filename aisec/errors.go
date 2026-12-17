@@ -41,6 +41,59 @@ func (e ErrorType) String() string {
 	return fmt.Sprintf("UNKNOWN_ERROR_TYPE(%d)", e)
 }
 
+// RemoteOutcome indicates whether a remote API operation may have been applied
+// before a local error occurred.
+type RemoteOutcome int
+
+const (
+	// RemoteOutcomeUnknown is the zero value: the request may have reached and
+	// mutated the server (transport error after send, timeout, 5xx, 408/425/429,
+	// or post-send decode failure). Callers must not assume the mutation did not happen.
+	RemoteOutcomeUnknown RemoteOutcome = iota
+	// RemoteOutcomeNotSent indicates failure before the API request was dispatched
+	// (client-side validation, missing configuration, OAuth failure, or pre-send cancellation).
+	RemoteOutcomeNotSent
+	// RemoteOutcomeRejected indicates an explicit 4xx HTTP rejection (excluding
+	// ambiguous 408/425/429) where the server refused the request without applying it.
+	RemoteOutcomeRejected
+)
+
+var remoteOutcomeStrings = [...]string{
+	"unknown",
+	"not_sent",
+	"rejected",
+}
+
+// String returns the canonical snake_case name of the RemoteOutcome.
+func (o RemoteOutcome) String() string {
+	if int(o) >= 0 && int(o) < len(remoteOutcomeStrings) {
+		return remoteOutcomeStrings[o]
+	}
+	return fmt.Sprintf("unknown(%d)", int(o))
+}
+
+func defaultOutcomeForErrorType(et ErrorType) RemoteOutcome {
+	switch et {
+	case UserRequestPayloadError, MissingVariableError, OAuthError:
+		return RemoteOutcomeNotSent
+	default:
+		return RemoteOutcomeUnknown
+	}
+}
+
+func classifyHTTPOutcome(errorType ErrorType, statusCode int) RemoteOutcome {
+	if errorType == OAuthError {
+		return RemoteOutcomeNotSent
+	}
+	if statusCode >= 400 && statusCode < 500 &&
+		statusCode != http.StatusRequestTimeout &&
+		statusCode != http.StatusTooEarly &&
+		statusCode != http.StatusTooManyRequests {
+		return RemoteOutcomeRejected
+	}
+	return RemoteOutcomeUnknown
+}
+
 // AISecSDKError is the base error type for all SDK errors.
 type AISecSDKError struct {
 	ErrorType ErrorType
@@ -53,7 +106,16 @@ type AISecSDKError struct {
 	// ErrNotFound) behaves identically for server and client-side misses; their
 	// ErrorType remains ClientSideError.
 	StatusCode int
-	hasType    bool // distinguishes zero-value ErrorType from explicitly set
+	// RemoteOutcome classifies whether the remote operation was not sent,
+	// explicitly rejected before side effects, or left in an unknown state.
+	RemoteOutcome RemoteOutcome
+	hasType       bool // distinguishes zero-value ErrorType from explicitly set
+}
+
+// WithRemoteOutcome sets RemoteOutcome on the error and returns it for chaining.
+func (e *AISecSDKError) WithRemoteOutcome(outcome RemoteOutcome) *AISecSDKError {
+	e.RemoteOutcome = outcome
+	return e
 }
 
 // Error implements the error interface.
@@ -95,13 +157,14 @@ func (e *AISecSDKError) Is(target error) bool {
 }
 
 // NewHTTPError creates an SDK error for a failed HTTP response, recording the
-// status code so callers can branch on it.
+// status code and RemoteOutcome so callers can branch safely on rejections vs ambiguity.
 func NewHTTPError(message string, errorType ErrorType, statusCode int) *AISecSDKError {
 	return &AISecSDKError{
-		ErrorType:  errorType,
-		Message:    message,
-		StatusCode: statusCode,
-		hasType:    true,
+		ErrorType:     errorType,
+		Message:       message,
+		StatusCode:    statusCode,
+		RemoteOutcome: classifyHTTPOutcome(errorType, statusCode),
+		hasType:       true,
 	}
 }
 
@@ -119,18 +182,20 @@ func (e *AISecSDKError) Unwrap() error {
 // NewAISecSDKError creates a new SDK error with the given message and type.
 func NewAISecSDKError(message string, errorType ErrorType) *AISecSDKError {
 	return &AISecSDKError{
-		ErrorType: errorType,
-		Message:   message,
-		hasType:   true,
+		ErrorType:     errorType,
+		Message:       message,
+		RemoteOutcome: defaultOutcomeForErrorType(errorType),
+		hasType:       true,
 	}
 }
 
 // WrapError creates a new SDK error wrapping an existing error.
 func WrapError(message string, errorType ErrorType, err error) *AISecSDKError {
 	return &AISecSDKError{
-		ErrorType: errorType,
-		Message:   message,
-		Err:       err,
-		hasType:   true,
+		ErrorType:     errorType,
+		Message:       message,
+		Err:           err,
+		RemoteOutcome: defaultOutcomeForErrorType(errorType),
+		hasType:       true,
 	}
 }

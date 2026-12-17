@@ -171,8 +171,7 @@ func (c *WorkspaceServiceClient) Provision(ctx context.Context, req WorkspaceSer
 		failure := fail(WorkspaceProvisionStageWorkspaceCreate, err)
 		var httpErr *aisec.AISecSDKError
 		if result.ScopeCreated && errors.As(err, &httpErr) &&
-			httpErr.StatusCode >= 400 && httpErr.StatusCode < 500 &&
-			httpErr.StatusCode != 408 && httpErr.StatusCode != 425 && httpErr.StatusCode != 429 {
+			(httpErr.RemoteOutcome == aisec.RemoteOutcomeRejected || httpErr.RemoteOutcome == aisec.RemoteOutcomeNotSent) {
 			failure.CleanupAttempted = true
 			failure.CleanupError = c.scopes.Delete(ctx, scopeName)
 			if failure.CleanupError == nil {
