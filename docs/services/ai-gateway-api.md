@@ -99,15 +99,40 @@ management and IAM; it is never sent to the inference endpoint.
 CRUD verification from mock-only helpers requiring traffic, real third-party
 credentials, connected infrastructure or user consent.
 
-## Workspace and IAM provisioning
+## Workspace Service and 4-step provisioning
+
+On Strata Cloud Manager (SCM) tenants, use `client.WorkspaceService` targeting
+the dedicated AIRS Workspace Service
+(`https://api.sase.paloaltonetworks.com/airs/workspace/v1/workspaces`). Requests
+authenticate with SCM OAuth2 bearer tokens and intentionally omit the `x-tsg-id`
+header (override the base URL with `Opts.WorkspaceServiceEndpoint` or
+`PANW_WORKSPACE_SERVICE_ENDPOINT`).
+
+`WorkspaceService` exposes `List`, `Create`, `Get`, `Update`, and the 4-step
+`Provision` orchestrator:
+
+1. **Create or reuse IAM scope** (`POST /iam/v1/scopes` or `GET /iam/v1/scopes/{name}` when `ExistingScope: true`).
+2. **Create workspace** (`POST /airs/workspace/v1/workspaces`, zero retries). On an explicit 4xx rejection (excluding 408/425/429), a newly created scope is cleaned up best-effort; existing scopes and ambiguous 5xx/transport failures retain the scope.
+3. **Bind and verify** `resource_type: "airs_workspace"` + workspace UUID via `aisec/iam.ScopesClient.BindWorkspace`, verifying the binding is present on the scope.
+4. **Assign IAM access policies** (optional `RoleAssignments`) via `aisec/iam.AccessPoliciesClient.AssignScope` using `prn:<tsgID>::::<scopeName>`, recording every succeeded policy in `Result.AccessPolicies` so partial failures remain fully recoverable.
+
+> **Non-deletable lifecycle:** The AIRS Workspace Service does not support hard-delete (`DELETE` returns HTTP 405). Once Stage 2 creates a workspace, `Provision` retains both the workspace and scope identities in `WorkspaceServiceProvisionResult` and `WorkspaceServiceProvisionError`.
+
+### Legacy Gateway Admin `Workspaces` client
+
+`client.Workspaces` (`/ai_gw/v2/workspaces` and `/ai_gw/admin/v2/workspaces`)
+remains available for backwards compatibility on standalone Gateway deployments.
+Live SCM-managed tenants reject writes to `/ai_gw/admin/v2/workspaces` with HTTP
+403 `AB03` ("Workspaces are managed in Strata Cloud Manager"); prefer
+`client.WorkspaceService` for SCM tenants.
 
 `Workspaces.Provision` creates an IAM scope, creates the admin-plane workspace,
 then binds the workspace **UUID** (`resource_type: "airs_workspace"`, omitting
 unset `metadata`) to the scope. `ScopeName` can be generated;
 `WorkspaceProvisionOptions{ExistingScope: true}` reuses a named scope. Existing
 bindings and the scope description survive. This does not assign a service-account
-role or access policy; use the canonical [IAM package](iam-api.md)
-(`aisec/iam`) for standalone scope management and `/iam/v1/access_policies`
+role or access policy; use `client.WorkspaceService.Provision` or the canonical
+[IAM package](iam-api.md) (`aisec/iam`) for `/iam/v1/access_policies`
 assignments. A newly created workspace may require admin-plane reads until the
 caller receives its scope grant.
 

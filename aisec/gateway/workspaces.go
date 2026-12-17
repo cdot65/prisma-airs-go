@@ -73,7 +73,12 @@ func (e *WorkspaceProvisionError) Error() string {
 }
 func (e *WorkspaceProvisionError) Unwrap() error { return e.Cause }
 
-// WorkspacesClient handles management reads, admin writes and IAM-first provisioning.
+// WorkspacesClient handles legacy Gateway data/admin-plane workspace operations
+// (/ai_gw/v2/workspaces and /ai_gw/admin/v2/workspaces).
+//
+// On SCM-managed tenants, writes to /ai_gw/admin/v2/workspaces return HTTP 403 AB03;
+// use Client.WorkspaceService (/airs/workspace/v1/workspaces) instead for workspace
+// creation, listing, updates, and 4-step provisioning.
 type WorkspacesClient struct {
 	dataCfg, adminCfg *internal.OAuthServiceConfig
 	scopes            *IAMScopesClient

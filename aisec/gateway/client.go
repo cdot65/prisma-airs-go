@@ -8,12 +8,13 @@ import (
 	"github.com/cdot65/prisma-airs-go/aisec/internal"
 )
 
-// Opts configures Gateway management and IAM access with shared SCM OAuth.
+// Opts configures Gateway management, Workspace Service, and IAM access with shared SCM OAuth.
 type Opts struct {
 	ClientID, ClientSecret, TsgID, DataEndpoint, AdminEndpoint, TokenEndpoint string
 	NumRetries                                                                int
 	HTTPClient                                                                *http.Client
 	IAMEndpoint                                                               string
+	WorkspaceServiceEndpoint                                                  string
 	Inference                                                                 *InferenceOpts
 }
 
@@ -32,6 +33,7 @@ type Client struct {
 	SecretReferences  *SecretReferencesClient
 	Deployments       *DeploymentsClient
 	Workspaces        *WorkspacesClient
+	WorkspaceService  *WorkspaceServiceClient
 	IAMScopes         *IAMScopesClient
 	Organisations     *OrganisationsClient
 	Plugins           *PluginsClient
@@ -112,6 +114,18 @@ func NewClient(opts Opts) (*Client, error) {
 	c.iamClient = internal.NewIAMClientFromConfig(&iamCfg).(*iam.Client)
 	c.IAMScopes = &IAMScopesClient{scopes: c.iamClient.Scopes}
 	c.Workspaces = &WorkspacesClient{dataCfg: data, adminCfg: &admin, scopes: c.IAMScopes}
+	wsCfg := *data
+	wsCfg.Headers = nil // Workspace Service authenticates with OAuth bearer only; never send x-tsg-id.
+	wsCfg.BaseURL = internal.ResolveEndpoint(opts.WorkspaceServiceEndpoint, aisec.EnvWorkspaceServiceEndpoint, aisec.DefaultWorkspaceServiceEndpoint)
+	if err := internal.ValidateEndpoint(wsCfg.BaseURL); err != nil {
+		return nil, err
+	}
+	c.WorkspaceService = &WorkspaceServiceClient{
+		cfg:            &wsCfg,
+		scopes:         c.iamClient.Scopes,
+		accessPolicies: c.iamClient.AccessPolicies,
+		tsgID:          data.TsgID,
+	}
 	c.Organisations = &OrganisationsClient{cfg: &admin}
 	c.Plugins = &PluginsClient{cfg: &admin}
 	c.AuditLogs = &AuditLogsClient{cfg: &admin}

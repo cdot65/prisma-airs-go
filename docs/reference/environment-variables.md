@@ -70,6 +70,7 @@ for inference. HTTPS is required except for local test endpoints.
 | Variable | Description |
 | --- | --- |
 | `PANW_IAM_ENDPOINT` | Workspace/SCM IAM base; default `https://api.apps.paloaltonetworks.com/iam/v1` |
+| `PANW_WORKSPACE_SERVICE_ENDPOINT` | AIRS Workspace Service base; default `https://api.sase.paloaltonetworks.com/airs/workspace/v1` |
 | `PANW_AI_GW_INFERENCE_ENDPOINT` | Explicit inference base URL; required without an option |
 | `PANW_AI_GW_INFERENCE_API_KEY` | Runtime API key; required without an option |
 
