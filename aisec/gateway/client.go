@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/cdot65/prisma-airs-go/aisec"
@@ -20,6 +21,19 @@ type Opts struct {
 	WorkspaceID string
 	Inference   *InferenceOpts
 }
+
+// String formats Opts with ClientSecret and nested Inference APIKey redacted.
+func (o Opts) String() string {
+	inf := "<nil>"
+	if o.Inference != nil {
+		inf = o.Inference.String()
+	}
+	return fmt.Sprintf("gateway.Opts{ClientID:%q, ClientSecret:%q, TsgID:%q, DataEndpoint:%q, AdminEndpoint:%q, TokenEndpoint:%q, IAMEndpoint:%q, WorkspaceServiceEndpoint:%q, WorkspaceID:%q, NumRetries:%d, Inference:%s}",
+		o.ClientID, internal.RedactSecret(o.ClientSecret), o.TsgID, o.DataEndpoint, o.AdminEndpoint, o.TokenEndpoint, o.IAMEndpoint, o.WorkspaceServiceEndpoint, o.WorkspaceID, o.NumRetries, inf)
+}
+
+// GoString implements fmt.GoStringer with secrets redacted.
+func (o Opts) GoString() string { return o.String() }
 
 // Client exposes Gateway CRUD and explicit lifecycle operations.
 type Client struct {

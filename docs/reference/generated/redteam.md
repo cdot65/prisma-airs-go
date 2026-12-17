@@ -1163,6 +1163,72 @@ Update calls the pinned NetworkBroker contract.
 func (c *NetworkBrokerClient) Update(ctx context.Context, uuid string, req schema.UpdateChannelRequest) (*schema.Channel, error)
 ```
 
+## Opts
+
+Opts are options for creating a RedTeamClient.
+
+```go
+type Opts struct {
+	ClientID	string
+	ClientSecret	string
+	TsgID		string
+	DataEndpoint	string
+	MgmtEndpoint	string
+	BrokerEndpoint	string
+	TokenEndpoint	string
+	NumRetries	int
+	// WorkspaceID optionally pins a default workspace identifier sent as the
+	// x-workspace-id header on the 88 workspace-scoped Red Team operations.
+	WorkspaceID	string
+	// HTTPClient overrides the HTTP client used for API and token requests
+	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
+	HTTPClient	*http.Client
+}
+```
+
+### Opts.GoString
+
+GoString implements fmt.GoStringer with ClientSecret redacted.
+
+```go
+func (o Opts) GoString() string
+```
+
+### Opts.String
+
+String formats Opts with ClientSecret redacted.
+
+```go
+func (o Opts) String() string
+```
+
+## RegistryCredentials
+
+RegistryCredentials is the response from the registry credentials endpoint.
+
+```go
+type RegistryCredentials struct {
+	Token	string	`json:"token"`
+	Expiry	string	`json:"expiry"`
+}
+```
+
+### RegistryCredentials.GoString
+
+GoString implements fmt.GoStringer with Token redacted.
+
+```go
+func (r RegistryCredentials) GoString() string
+```
+
+### RegistryCredentials.String
+
+String formats RegistryCredentials with Token redacted.
+
+```go
+func (r RegistryCredentials) String() string
+```
+
 ## ReportsClient
 
 ReportsClient provides red team report operations.

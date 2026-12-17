@@ -604,6 +604,42 @@ Update updates the OCR enablement setting for a target service (`PUT /v2/api/ocr
 func (c *OcrEnablementClient) Update(ctx context.Context, body schema.OcrEnablementRequest) error
 ```
 
+## Opts
+
+Opts configures a canonical Enterprise DLP API client.
+Credentials resolve in order: Opts -> PANW_DLP_* -> PANW_MGMT_*.
+Endpoint resolves in order: Opts.Endpoint -> PANW_DLP_ENDPOINT -> PANW_MGMT_DLP_ENDPOINT -> aisec.DefaultDLPEndpoint.
+
+```go
+type Opts struct {
+	ClientID	string
+	ClientSecret	string
+	TsgID		string
+	Endpoint	string
+	TokenEndpoint	string
+	NumRetries	int
+	// HTTPClient overrides the HTTP client used for API and token requests.
+	// Defaults to the SDK client.
+	HTTPClient	*http.Client
+}
+```
+
+### Opts.GoString
+
+GoString implements fmt.GoStringer with ClientSecret redacted.
+
+```go
+func (o Opts) GoString() string
+```
+
+### Opts.String
+
+String formats Opts with ClientSecret redacted.
+
+```go
+func (o Opts) String() string
+```
+
 ## PeripheralsClient
 
 PeripheralsClient manages peripheral devices (USB, printer, network share) used by endpoint policies.

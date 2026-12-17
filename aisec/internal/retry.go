@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"mime"
 	"net/http"
 	"strconv"
 	"strings"
@@ -39,35 +40,217 @@ func ClassifyErrorType(status int) aisec.ErrorType {
 	return aisec.ClientSideError
 }
 
-// ExtractErrorMessage extracts a human-readable message from an API error response body.
+const maxExtractedErrorMessageLen = 512
+
+func boundString(s string, maxLen int) string {
+	s = strings.TrimSpace(s)
+	if len(s) <= maxLen {
+		return s
+	}
+	return s[:maxLen]
+}
+
+// ExtractErrorMessage extracts a bounded, sanitized human-readable message from an
+// API error response body. Arbitrary non-JSON bodies (HTML proxy pages, plaintext
+// traces, echoed payloads) are never copied verbatim into the error message.
 func ExtractErrorMessage(body string, status int) string {
-	if body == "" {
+	return ExtractErrorMessageWithContentType(body, status, "")
+}
+
+// ExtractErrorMessageWithContentType extracts a sanitized error message from an API
+// error body and includes a parsed media-type summary when the body is non-JSON.
+func ExtractErrorMessageWithContentType(body string, status int, contentType string) string {
+	if strings.TrimSpace(body) == "" {
 		return fmt.Sprintf("API error %d", status)
 	}
 
 	var parsed map[string]any
 	if err := json.Unmarshal([]byte(body), &parsed); err != nil {
-		return fmt.Sprintf("API error %d: %s", status, body)
+		if contentType != "" {
+			if mediaType, _, parseErr := mime.ParseMediaType(contentType); parseErr == nil && mediaType != "" {
+				return fmt.Sprintf("API error %d (non-JSON response, content-type: %s)", status, mediaType)
+			}
+		}
+		return fmt.Sprintf("API error %d (non-JSON response)", status)
 	}
 
 	if msg, ok := parsed["error_message"].(string); ok && msg != "" {
-		return msg
+		return boundString(msg, maxExtractedErrorMessageLen)
 	}
 	if msg, ok := parsed["message"].(string); ok && msg != "" {
-		return msg
+		return boundString(msg, maxExtractedErrorMessageLen)
 	}
 	if errObj, ok := parsed["error"].(map[string]any); ok {
 		if msg, ok := errObj["message"].(string); ok && msg != "" {
-			return msg
+			return boundString(msg, maxExtractedErrorMessageLen)
 		}
 	}
 	// SCM Gateway errors wrap the reason in a data envelope.
 	if data, ok := parsed["data"].(map[string]any); ok {
 		if message, ok := data["message"].(string); ok && message != "" {
-			return message
+			return boundString(message, maxExtractedErrorMessageLen)
 		}
 	}
+	// RFC 7807 Problem Details fields.
+	if detail, ok := parsed["detail"].(string); ok && detail != "" {
+		return boundString(detail, maxExtractedErrorMessageLen)
+	}
+	if title, ok := parsed["title"].(string); ok && title != "" {
+		return boundString(title, maxExtractedErrorMessageLen)
+	}
 	return fmt.Sprintf("API error %d", status)
+}
+
+// ParseProblemDetails extracts structured RFC 7807 / SCM error envelope fields from
+// a bounded JSON response body. Returns nil for non-JSON bodies or payloads without
+// problem metadata.
+func ParseProblemDetails(body []byte, status int) *aisec.ProblemDetails {
+	if len(body) == 0 || len(body) > int(maxErrorBodyBytes) {
+		return nil
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal(body, &parsed); err != nil || parsed == nil {
+		return nil
+	}
+	pd := &aisec.ProblemDetails{}
+	hasAny := false
+	if v, ok := parsed["type"].(string); ok && v != "" {
+		pd.Type = boundString(v, maxExtractedErrorMessageLen)
+		hasAny = true
+	}
+	if v, ok := parsed["title"].(string); ok && v != "" {
+		pd.Title = boundString(v, maxExtractedErrorMessageLen)
+		hasAny = true
+	}
+	if v, ok := parsed["detail"].(string); ok && v != "" {
+		pd.Detail = boundString(v, maxExtractedErrorMessageLen)
+		hasAny = true
+	}
+	if v, ok := parsed["instance"].(string); ok && v != "" {
+		pd.Instance = boundString(v, maxExtractedErrorMessageLen)
+		hasAny = true
+	}
+	if v, ok := parsed["status"].(float64); ok && v >= 100 && v <= 999 {
+		pd.Status = int(v)
+		hasAny = true
+	}
+	for _, key := range []string{"code", "error_code"} {
+		if v, ok := parsed[key].(string); ok && v != "" {
+			pd.Code = boundString(v, 128)
+			hasAny = true
+			break
+		}
+	}
+	if pd.Code == "" {
+		if errObj, ok := parsed["error"].(map[string]any); ok {
+			if v, ok := errObj["code"].(string); ok && v != "" {
+				pd.Code = boundString(v, 128)
+				hasAny = true
+			}
+		}
+	}
+	if rawErrors, ok := parsed["errors"].([]any); ok && len(rawErrors) > 0 {
+		limit := len(rawErrors)
+		if limit > 20 {
+			limit = 20
+		}
+		for _, item := range rawErrors[:limit] {
+			obj, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			var fe aisec.ProblemFieldError
+			if p, ok := obj["property"].(string); ok && p != "" {
+				fe.Property = boundString(p, 128)
+			} else if p, ok := obj["field"].(string); ok && p != "" {
+				fe.Property = boundString(p, 128)
+			}
+			if r, ok := obj["reason"].(string); ok && r != "" {
+				fe.Reason = boundString(r, maxExtractedErrorMessageLen)
+			} else if r, ok := obj["message"].(string); ok && r != "" {
+				fe.Reason = boundString(r, maxExtractedErrorMessageLen)
+			}
+			if fe.Property != "" || fe.Reason != "" {
+				pd.Errors = append(pd.Errors, fe)
+				hasAny = true
+			}
+		}
+	}
+	if !hasAny {
+		return nil
+	}
+	if pd.Status == 0 {
+		pd.Status = status
+	}
+	return pd
+}
+
+// ExtractRequestID reads the first non-empty correlation identifier from standard
+// response headers (x-request-id, x-correlation-id, x-trace-id, request-id).
+func ExtractRequestID(h http.Header) string {
+	if h == nil {
+		return ""
+	}
+	for _, key := range []string{"X-Request-Id", "X-Correlation-Id", "X-Trace-Id", "Request-Id"} {
+		v := strings.TrimSpace(h.Get(key))
+		if v == "" {
+			continue
+		}
+		// Strip control characters and bound length.
+		if strings.ContainsAny(v, "\r\n\x00") {
+			continue
+		}
+		return boundString(v, 256)
+	}
+	return ""
+}
+
+// BodyRetryAfterDelay extracts diagnostic retry_after guidance from a JSON error body
+// (e.g. {"retry_after":{"interval":2,"unit":"seconds"}}).
+func BodyRetryAfterDelay(body []byte) (time.Duration, bool) {
+	if len(body) == 0 || len(body) > int(maxErrorBodyBytes) {
+		return 0, false
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal(body, &parsed); err != nil || parsed == nil {
+		return 0, false
+	}
+	retry, ok := parsed["retry_after"].(map[string]any)
+	if !ok {
+		return 0, false
+	}
+	interval, ok := retry["interval"].(float64)
+	if !ok || math.IsNaN(interval) || math.IsInf(interval, 0) || interval < 0 {
+		return 0, false
+	}
+	unit, ok := retry["unit"].(string)
+	if !ok || len(unit) > 16 {
+		return 0, false
+	}
+	var d time.Duration
+	switch strings.ToLower(strings.TrimSpace(unit)) {
+	case "ms", "msec", "msecs", "millisecond", "milliseconds":
+		d = time.Duration(interval * float64(time.Millisecond))
+	case "s", "sec", "secs", "second", "seconds":
+		d = time.Duration(interval * float64(time.Second))
+	case "m", "min", "mins", "minute", "minutes":
+		d = time.Duration(interval * float64(time.Minute))
+	default:
+		return 0, false
+	}
+	if d < 0 {
+		return 0, false
+	}
+	return d, true
+}
+
+// ExtractRetryAfter extracts a retry delay from the Retry-After header (uncapped
+// delta-seconds / HTTP-date) or falls back to structured JSON body guidance.
+func ExtractRetryAfter(h http.Header, body []byte, now time.Time) (time.Duration, bool) {
+	if d, ok := RetryAfterDelay(h, now); ok {
+		return d, true
+	}
+	return BodyRetryAfterDelay(body)
 }
 
 // maxRetryAfter caps how long a server-supplied Retry-After may delay a retry.
@@ -269,8 +452,13 @@ func ExecuteWithRetry(opts RetryOptions) (*http.Response, error) {
 		// Non-retryable or retries exhausted
 		bodyBytes := readBoundedErrorBody(resp.Body, maxErrorBodyBytes)
 		_ = resp.Body.Close()
-		errorMessage := ExtractErrorMessage(string(bodyBytes), resp.StatusCode)
+		errorMessage := ExtractErrorMessageWithContentType(string(bodyBytes), resp.StatusCode, resp.Header.Get("Content-Type"))
 		baseErr := aisec.NewHTTPError(errorMessage, ClassifyErrorType(resp.StatusCode), resp.StatusCode)
+		baseErr.ProblemDetails = ParseProblemDetails(bodyBytes, resp.StatusCode)
+		baseErr.RequestID = ExtractRequestID(resp.Header)
+		if d, ok := ExtractRetryAfter(resp.Header, bodyBytes, time.Now()); ok {
+			baseErr.RetryAfter = &d
+		}
 		if opts.ErrorTransform != nil {
 			if transformed := opts.ErrorTransform(resp.StatusCode, bodyBytes, baseErr); transformed != nil {
 				return nil, transformed

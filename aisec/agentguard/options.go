@@ -1,11 +1,13 @@
 package agentguard
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
 
 	"github.com/cdot65/prisma-airs-go/aisec/agentguard/schema"
+	"github.com/cdot65/prisma-airs-go/aisec/internal"
 )
 
 // Opts configures SCM OAuth and the two AgentGuard service endpoints.
@@ -21,6 +23,15 @@ type Opts struct {
 	NumRetries    int
 	HTTPClient    *http.Client
 }
+
+// String formats Opts with ClientSecret redacted.
+func (o Opts) String() string {
+	return fmt.Sprintf("agentguard.Opts{ClientID:%q, ClientSecret:%q, TsgID:%q, DataEndpoint:%q, MgmtEndpoint:%q, TokenEndpoint:%q, NumRetries:%d}",
+		o.ClientID, internal.RedactSecret(o.ClientSecret), o.TsgID, o.DataEndpoint, o.MgmtEndpoint, o.TokenEndpoint, o.NumRetries)
+}
+
+// GoString implements fmt.GoStringer with ClientSecret redacted.
+func (o Opts) GoString() string { return o.String() }
 
 // ListOpts controls pagination. Zero values omit parameters and retain server
 // defaults. A nonzero Limit sends Skip even when zero. Endpoints have different

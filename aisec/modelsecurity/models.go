@@ -1,6 +1,11 @@
 package modelsecurity
 
-import "github.com/cdot65/prisma-airs-go/aisec/modelsecurity/schema"
+import (
+	"fmt"
+
+	"github.com/cdot65/prisma-airs-go/aisec/internal"
+	"github.com/cdot65/prisma-airs-go/aisec/modelsecurity/schema"
+)
 
 // Enums matching API spec
 
@@ -542,6 +547,15 @@ type PyPIAuthResponse struct {
 	URL       string `json:"url"`
 	ExpiresAt string `json:"expires_at"`
 }
+
+// String formats PyPIAuthResponse with its credential-bearing URL redacted.
+func (r PyPIAuthResponse) String() string {
+	return fmt.Sprintf("modelsecurity.PyPIAuthResponse{URL:%q, ExpiresAt:%q}",
+		internal.RedactSecret(r.URL), r.ExpiresAt)
+}
+
+// GoString implements fmt.GoStringer with URL redacted.
+func (r PyPIAuthResponse) GoString() string { return r.String() }
 
 // --- List Options ---
 

@@ -4005,6 +4005,24 @@ ValidateJSON verifies required fields, declared types and schema constraints wit
 func ValidateJSON(name string, data []byte) error
 ```
 
+### ValidateJSONWithStage
+
+ValidateJSONWithStage verifies required fields, declared types and schema constraints
+and returns a strictly value-free *aisec.ValidationDiagnostic tagged with stage.
+
+```go
+func ValidateJSONWithStage(name string, data []byte, stage string) error
+```
+
+### ValidateWithStage
+
+ValidateWithStage checks a typed value against its pinned JSON-schema shape and tags
+any resulting *aisec.ValidationDiagnostic with stage ("request" or "response").
+
+```go
+func ValidateWithStage(name string, value any, stage string) error
+```
+
 ## Types and models
 
 Each link opens the complete type declaration, fields, and methods.

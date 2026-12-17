@@ -115,7 +115,7 @@ func (s *Stream[T]) Next() (*T, error) {
 			if e, ok := fields["error"]; ok && eventErrorTruthy(e) {
 				return fail(aisec.NewAISecSDKError("Gateway returned an error event", aisec.ServerSideError))
 			}
-			if err := parity.ValidateJSON(s.schema, []byte(payload)); err != nil {
+			if err := parity.ValidateJSONWithStage(s.schema, []byte(payload), "response"); err != nil {
 				return fail(aisec.WrapError("invalid SSE response event", aisec.AISecSDKInternalError, err))
 			}
 			var value T
@@ -172,7 +172,7 @@ func inferenceStream[T any](ctx context.Context, c *InferenceClient, path string
 	if err != nil {
 		return nil, err
 	}
-	if err := parity.ValidateJSON(requestSchema, encoded); err != nil {
+	if err := parity.ValidateJSONWithStage(requestSchema, encoded, "request"); err != nil {
 		return nil, aisec.WrapError("invalid stream request", aisec.UserRequestPayloadError, err)
 	}
 	r, cancel, err := c.open(ctx, http.MethodPost, path, nil, encoded, "application/json", opts)

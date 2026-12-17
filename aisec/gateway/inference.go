@@ -27,6 +27,15 @@ type InferenceOpts struct {
 	HTTPClient       *http.Client
 }
 
+// String formats InferenceOpts with APIKey redacted.
+func (o InferenceOpts) String() string {
+	return fmt.Sprintf("gateway.InferenceOpts{Endpoint:%q, APIKey:%q, Timeout:%s, NumRetries:%d, MaxEventBytes:%d}",
+		o.Endpoint, internal.RedactSecret(o.APIKey), o.Timeout, o.NumRetries, o.MaxEventBytes)
+}
+
+// GoString implements fmt.GoStringer with APIKey redacted.
+func (o InferenceOpts) GoString() string { return o.String() }
+
 // InferenceRequestOptions controls cancellation through context, deadline, retries and allowed routing headers.
 type InferenceRequestOptions struct {
 	Timeout    time.Duration
@@ -165,7 +174,7 @@ func inferenceJSON[T any](ctx context.Context, c *InferenceClient, method, path 
 	var encoded []byte
 	if body != nil {
 		if requestSchema != "" {
-			if err := parity.Validate(requestSchema, body); err != nil {
+			if err := parity.ValidateWithStage(requestSchema, body, "request"); err != nil {
 				return nil, aisec.WrapError("invalid inference request", aisec.UserRequestPayloadError, err)
 			}
 		}
@@ -192,7 +201,7 @@ func inferenceJSON[T any](ctx context.Context, c *InferenceClient, method, path 
 		return nil, nil
 	}
 	if responseSchema != "" {
-		if err := parity.ValidateJSON(responseSchema, data); err != nil {
+		if err := parity.ValidateJSONWithStage(responseSchema, data, "response"); err != nil {
 			return nil, aisec.WrapError("invalid inference response", aisec.AISecSDKInternalError, err)
 		}
 	}

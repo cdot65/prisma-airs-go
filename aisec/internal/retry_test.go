@@ -63,7 +63,8 @@ func TestExtractErrorMessage(t *testing.T) {
 		{`{"error_message":"bad request"}`, 400, "bad request"},
 		{`{"message":"not found"}`, 404, "not found"},
 		{`{"error":{"message":"server error"}}`, 500, "server error"},
-		{`not json`, 500, "API error 500: not json"},
+		{`{"title":"Bad Request","detail":"field name is required"}`, 400, "field name is required"},
+		{`<html><body>CANARY_SECRET_999</body></html>`, 502, "API error 502 (non-JSON response)"},
 		{"", 500, "API error 500"},
 	}
 	for _, tt := range tests {

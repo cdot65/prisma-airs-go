@@ -85,7 +85,10 @@ before planning acceptance tests.
 ## Prepare a reproducible issue
 
 Include SDK version, Go version, service, method, endpoint region, HTTP status,
-wrapped error type, and a minimal request with secrets removed. State whether
+`sdkErr.RequestID`, `sdkErr.ProblemDetails`, wrapped `*aisec.ValidationDiagnostic`
+(if any), and a minimal request with secrets removed. Credential `Opts` structs and
+`aisec.Config` automatically redact secrets to `[REDACTED]` under `%v` / `%#v`, and
+non-JSON HTTP error bodies are sanitized rather than echoed verbatim. State whether
 reading the resource after the failure showed that the write completed. Link
 any response contract difference to the corresponding pinned specification or
 API issue. Contributor steps are in [development](../developer/development.md).

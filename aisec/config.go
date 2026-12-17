@@ -1,6 +1,7 @@
 package aisec
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -96,3 +97,21 @@ func (c *Config) NumRetries() int { return c.numRetries }
 
 // HTTPClient returns the configured HTTP client, or nil to use the SDK default.
 func (c *Config) HTTPClient() *http.Client { return c.httpClient }
+
+func redactSecret(v string) string {
+	if v == "" {
+		return ""
+	}
+	return "[REDACTED]"
+}
+
+// String formats Config with APIKey and APIToken redacted.
+func (c Config) String() string {
+	return fmt.Sprintf("aisec.Config{Endpoint:%q, NumRetries:%d, APIKey:%q, APIToken:%q}",
+		c.endpoint, c.numRetries, redactSecret(c.apiKey), redactSecret(c.apiToken))
+}
+
+// GoString implements fmt.GoStringer with APIKey and APIToken redacted.
+func (c Config) GoString() string {
+	return c.String()
+}

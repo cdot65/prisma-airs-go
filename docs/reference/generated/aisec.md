@@ -657,6 +657,15 @@ type AISecSDKError struct {
 	// RemoteOutcome classifies whether the remote operation was not sent,
 	// explicitly rejected before side effects, or left in an unknown state.
 	RemoteOutcome	RemoteOutcome
+	// ProblemDetails holds structured RFC 7807 / SCM error envelope fields when
+	// the server returned a matching JSON error response.
+	ProblemDetails	*ProblemDetails
+	// RequestID holds the correlation identifier extracted from standard response
+	// headers (x-request-id, x-correlation-id, x-trace-id, or request-id).
+	RequestID	string
+	// RetryAfter holds the server-supplied retry delay parsed from the Retry-After
+	// header or structured JSON error body, when present.
+	RetryAfter	*time.Duration
 	// contains filtered or unexported fields
 }
 ```
@@ -728,6 +737,14 @@ Endpoint returns the configured API endpoint.
 func (c *Config) Endpoint() string
 ```
 
+### Config.GoString
+
+GoString implements fmt.GoStringer with APIKey and APIToken redacted.
+
+```go
+func (c Config) GoString() string
+```
+
 ### Config.HTTPClient
 
 HTTPClient returns the configured HTTP client, or nil to use the SDK default.
@@ -742,6 +759,14 @@ NumRetries returns the max retry count.
 
 ```go
 func (c *Config) NumRetries() int
+```
+
+### Config.String
+
+String formats Config with APIKey and APIToken redacted.
+
+```go
+func (c Config) String() string
 ```
 
 ## ErrorType
@@ -831,6 +856,29 @@ String returns the canonical snake_case name of the RemoteOutcome.
 func (o RemoteOutcome) String() string
 ```
 
+## ValidationDiagnostic
+
+ValidationDiagnostic describes a schema or payload contract failure without
+embedding raw caller-supplied or server-returned values.
+
+```go
+type ValidationDiagnostic struct {
+	Stage		string
+	Path		string
+	Reason		string
+	ExpectedKind	string
+	ReceivedKind	string
+}
+```
+
+### ValidationDiagnostic.Error
+
+Error implements the error interface using strictly value-free metadata.
+
+```go
+func (d *ValidationDiagnostic) Error() string
+```
+
 ## Types and models
 
 Each link opens the complete type declaration, fields, and methods.
@@ -845,5 +893,8 @@ Each link opens the complete type declaration, fields, and methods.
 | `ErrorType` | [ErrorType](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ErrorType) |
 | `ListPage` | [ListPage](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ListPage) |
 | `Optional` | [Optional](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#Optional) |
+| `ProblemDetails` | [ProblemDetails](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ProblemDetails) |
+| `ProblemFieldError` | [ProblemFieldError](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ProblemFieldError) |
 | `RegionalEndpoints` | [RegionalEndpoints](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#RegionalEndpoints) |
 | `RemoteOutcome` | [RemoteOutcome](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#RemoteOutcome) |
+| `ValidationDiagnostic` | [ValidationDiagnostic](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec#ValidationDiagnostic) |

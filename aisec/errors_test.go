@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 )
 
 func TestErrorType_String(t *testing.T) {
@@ -175,5 +176,49 @@ func TestRemoteOutcome_StringAndClassification(t *testing.T) {
 	custom := NewAISecSDKError("override", ClientSideError).WithRemoteOutcome(RemoteOutcomeNotSent)
 	if custom.RemoteOutcome != RemoteOutcomeNotSent {
 		t.Errorf("WithRemoteOutcome failed: got %v", custom.RemoteOutcome)
+	}
+}
+
+func TestValidationDiagnostic_ValueFreeAndErrorsAs(t *testing.T) {
+	diag := &ValidationDiagnostic{
+		Stage:        "request",
+		Path:         "$.resources[0].resource_id",
+		Reason:       "wrong_type",
+		ExpectedKind: "string",
+		ReceivedKind: "number",
+	}
+	wrapped := WrapError("invalid request", UserRequestPayloadError, diag)
+
+	var got *ValidationDiagnostic
+	if !errors.As(wrapped, &got) {
+		t.Fatalf("errors.As failed to match *ValidationDiagnostic on %v", wrapped)
+	}
+	if got.Stage != "request" || got.Path != "$.resources[0].resource_id" || got.Reason != "wrong_type" || got.ExpectedKind != "string" || got.ReceivedKind != "number" {
+		t.Fatalf("unexpected diagnostic: %+v", got)
+	}
+	if got.Error() == "" {
+		t.Fatal("ValidationDiagnostic.Error() returned empty string")
+	}
+}
+
+func TestAISecSDKError_ProblemDetailsRequestIDRetryAfter(t *testing.T) {
+	retryAfter := 3 * time.Second
+	err := NewHTTPError("conflict", ClientSideError, 409)
+	err.RequestID = "req-abc-123"
+	err.RetryAfter = &retryAfter
+	err.ProblemDetails = &ProblemDetails{
+		Type:     "https://errors.example/conflict",
+		Title:    "Conflict",
+		Detail:   "resource already exists",
+		Status:   409,
+		Instance: "/scopes/ws_1",
+		Code:     "DUPLICATE_SCOPE",
+		Errors:   []ProblemFieldError{{Property: "name", Reason: "must be unique"}},
+	}
+	if !errors.Is(err, ErrConflict) {
+		t.Fatal("expected errors.Is(err, ErrConflict)")
+	}
+	if err.RequestID != "req-abc-123" || err.RetryAfter == nil || *err.RetryAfter != 3*time.Second || err.ProblemDetails == nil || err.ProblemDetails.Code != "DUPLICATE_SCOPE" {
+		t.Fatalf("metadata lost: %+v", err)
 	}
 }
