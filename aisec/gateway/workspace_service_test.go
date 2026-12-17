@@ -401,6 +401,7 @@ func TestWorkspaceServiceProvision_FailureRecoveryMatrix(t *testing.T) {
 		roleAssignments    []WorkspaceScopeRoleAssignment
 		wantStage          string
 		wantSentinel       error
+		wantStatus         int
 		wantCleanupAttempt bool
 		wantScopeDeleted   bool
 		wantCleanupErr     bool
@@ -444,7 +445,7 @@ func TestWorkspaceServiceProvision_FailureRecoveryMatrix(t *testing.T) {
 		{
 			name:               "workspace_create 500 ambiguous retains scope",
 			wantStage:          WorkspaceProvisionStageWorkspaceCreate,
-			wantSentinel:       aisec.ErrServerError,
+			wantStatus:         http.StatusInternalServerError,
 			wantCleanupAttempt: false,
 		},
 		{
@@ -576,6 +577,12 @@ func TestWorkspaceServiceProvision_FailureRecoveryMatrix(t *testing.T) {
 			}
 			if tc.wantSentinel != nil && !errors.Is(err, tc.wantSentinel) {
 				t.Errorf("Unwrap failed: errors.Is(%v, %v) == false", err, tc.wantSentinel)
+			}
+			if tc.wantStatus != 0 {
+				var sdkErr *aisec.AISecSDKError
+				if !errors.As(err, &sdkErr) || sdkErr.StatusCode != tc.wantStatus {
+					t.Errorf("Unwrap failed: got sdkErr=%v, want status %d", sdkErr, tc.wantStatus)
+				}
 			}
 			if deleteCalled != tc.wantCleanupAttempt || provErr.CleanupAttempted != tc.wantCleanupAttempt {
 				t.Errorf("cleanup mismatch: deleteCalled=%v CleanupAttempted=%v want=%v", deleteCalled, provErr.CleanupAttempted, tc.wantCleanupAttempt)
