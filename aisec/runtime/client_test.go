@@ -473,6 +473,9 @@ func TestSubClients_AllPresent(t *testing.T) {
 	if client.OAuth == nil {
 		t.Error("OAuth is nil")
 	}
+	if client.ExceptionPatterns == nil {
+		t.Error("ExceptionPatterns is nil")
+	}
 }
 
 func TestProfiles_GetByName(t *testing.T) {

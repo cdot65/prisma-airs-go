@@ -71,6 +71,10 @@ const (
 ```
 
 ```go
+const DefaultWorkspaceID = "workspace_default"
+```
+
+```go
 const (
 	EnvAISecAPIKey		= "PANW_AI_SEC_API_KEY"
 	EnvAISecAPIToken	= "PANW_AI_SEC_API_TOKEN"
@@ -238,10 +242,11 @@ var HTTPForceRetryStatusCodes = []int{429, 500, 502, 503, 504}
 
 ```go
 const (
-	HeaderAPIKey	= "x-pan-token"
-	HeaderAuthToken	= "Authorization"
-	PayloadHash	= "x-payload-hash"
-	Bearer		= "Bearer "
+	HeaderAPIKey		= "x-pan-token"
+	HeaderAuthToken		= "Authorization"
+	PayloadHash		= "x-payload-hash"
+	Bearer			= "Bearer "
+	HeaderWorkspaceID	= "x-workspace-id"
 )
 ```
 
@@ -279,7 +284,7 @@ const MaxDottedArrayElements = 10000
 const (
 	MaxNumberOfScanIDs		= 5
 	MaxNumberOfReportIDs		= 5
-	MaxNumberOfBatchScanObjects	= 5
+	MaxNumberOfBatchScanObjects	= 20
 )
 ```
 
@@ -310,6 +315,7 @@ const (
 	MgmtCustomerAppsPath		= "/v1/mgmt/customerapps"
 	MgmtOAuthInvalidatePath		= "/v1/mgmt/oauth/invalidateToken"
 	MgmtOAuthTokenPath		= "/v1/mgmt/oauth/client_credential/accesstoken"
+	MgmtExceptionPatternPath	= "/v1/mgmt/exceptionpattern"
 )
 ```
 

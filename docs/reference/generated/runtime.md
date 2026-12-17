@@ -344,6 +344,55 @@ func (v AppProtectionConfig) MarshalJSON() ([]byte, error)
 func (v *AppProtectionConfig) UnmarshalJSON(data []byte) error
 ```
 
+## Client
+
+Client is the Management API client.
+
+```go
+type Client struct {
+	Profiles		*ProfilesClient
+	Topics			*TopicsClient
+	ApiKeys			*ApiKeysClient
+	CustomerApps		*CustomerAppsClient
+	DlpProfiles		*DlpProfilesClient
+	DeploymentProfiles	*DeploymentProfilesClient
+	ScanLogs		*ScanLogsClient
+	OAuth			*OAuthManagementClient
+	ExceptionPatterns	*ExceptionPatternsClient
+	DLP			*DLPClient
+	Dashboard		*DashboardClient
+	// contains filtered or unexported fields
+}
+```
+
+### Client.WithDefaultWorkspace
+
+WithDefaultWorkspace returns a derived Client targeting aisec.DefaultWorkspaceID ("workspace_default").
+
+```go
+func (c *Client) WithDefaultWorkspace() *Client
+```
+
+### Client.WithWorkspace
+
+WithWorkspace returns an immutable derived Client targeting workspaceID on
+workspace-scoped sub-clients (Profiles, Topics, ApiKeys, CustomerApps, ScanLogs,
+ExceptionPatterns), sharing the parent's OAuth token cache and HTTPClient.
+Invalid workspace IDs fail closed before OAuth or HTTP dispatch with UserRequestPayloadError.
+
+```go
+func (c *Client) WithWorkspace(workspaceID string) *Client
+```
+
+### Client.WorkspaceID
+
+WorkspaceID returns the active workspace identifier sent via x-workspace-id on
+workspace-scoped Runtime management requests.
+
+```go
+func (c *Client) WorkspaceID() string
+```
+
 ## Content
 
 Content represents content to be scanned by AIRS.
@@ -470,6 +519,37 @@ func (v ContentTypeConfigurations) MarshalJSON() ([]byte, error)
 
 ```go
 func (v *ContentTypeConfigurations) UnmarshalJSON(data []byte) error
+```
+
+## CreateExceptionPatternRequest
+
+CreateExceptionPatternRequest configures POST /v1/mgmt/exceptionpattern.
+
+```go
+type CreateExceptionPatternRequest struct {
+	Label			string				`json:"label"`
+	Pattern			string				`json:"pattern"`
+	Description		string				`json:"description,omitempty"`
+	MatchType		string				`json:"match_type"`
+	PerformedBy		string				`json:"performed_by,omitempty"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### CreateExceptionPatternRequest.MarshalJSON
+
+MarshalJSON encodes CreateExceptionPatternRequest alongside forward-compatible AdditionalFields.
+
+```go
+func (x CreateExceptionPatternRequest) MarshalJSON() ([]byte, error)
+```
+
+### CreateExceptionPatternRequest.UnmarshalJSON
+
+UnmarshalJSON decodes CreateExceptionPatternRequest while retaining unknown keys.
+
+```go
+func (x *CreateExceptionPatternRequest) UnmarshalJSON(data []byte) error
 ```
 
 ## CreateProfileRequest
@@ -1328,6 +1408,62 @@ func (c *DlpProfilesClient) Get(ctx context.Context, profileID string) (*DlpProf
 func (c *DlpProfilesClient) List(ctx context.Context, opts ListOpts) (*DlpProfileListResponse, error)
 ```
 
+## ExceptionPattern
+
+ExceptionPattern represents an AIRS Runtime management exception pattern record.
+
+```go
+type ExceptionPattern struct {
+	PatternID		string				`json:"pattern_id,omitempty"`
+	Label			string				`json:"label,omitempty"`
+	Pattern			string				`json:"pattern,omitempty"`
+	Description		*string				`json:"description,omitempty"`
+	MatchType		string				`json:"match_type,omitempty"`
+	CreatedBy		*string				`json:"created_by,omitempty"`
+	CreatedTs		*string				`json:"created_ts,omitempty"`
+	UpdatedBy		*string				`json:"updated_by,omitempty"`
+	LastModifiedTs		*string				`json:"last_modified_ts,omitempty"`
+	UsedBy			[]json.RawMessage		`json:"used_by,omitempty"`
+	UsedByProfiles		*int				`json:"used_by_profiles,omitempty"`
+	AdditionalFields	map[string]json.RawMessage	`json:"-"`
+}
+```
+
+### ExceptionPattern.MarshalJSON
+
+MarshalJSON encodes ExceptionPattern alongside unknown AdditionalFields.
+
+```go
+func (x ExceptionPattern) MarshalJSON() ([]byte, error)
+```
+
+### ExceptionPattern.UnmarshalJSON
+
+UnmarshalJSON decodes ExceptionPattern while retaining unknown keys.
+
+```go
+func (x *ExceptionPattern) UnmarshalJSON(data []byte) error
+```
+
+## ExceptionPatternsClient
+
+ExceptionPatternsClient manages workspace-scoped exception patterns (/v1/mgmt/exceptionpattern).
+
+```go
+type ExceptionPatternsClient struct {
+	// contains filtered or unexported fields
+}
+```
+
+### ExceptionPatternsClient.Create
+
+Create creates a new exception pattern (POST /v1/mgmt/exceptionpattern) in the active workspace.
+This mutation is never automatically replayed.
+
+```go
+func (c *ExceptionPatternsClient) Create(ctx context.Context, req CreateExceptionPatternRequest) (*ExceptionPattern, error)
+```
+
 ## LatencyConfig
 
 LatencyConfig holds latency configuration for an AI security profile.
@@ -1913,7 +2049,7 @@ type Scanner struct {
 
 ### Scanner.AsyncScan
 
-AsyncScan submits content for asynchronous scanning (1-5 items).
+AsyncScan submits content for asynchronous scanning (1-20 items).
 
 ```go
 func (s *Scanner) AsyncScan(ctx context.Context, objects []AsyncScanObject) (*AsyncScanResponse, error)
@@ -2524,6 +2660,7 @@ Each link opens the complete type declaration, fields, and methods.
 | `ContentOpts` | [ContentOpts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#ContentOpts) |
 | `ContentTypeConfigurations` | [ContentTypeConfigurations](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#ContentTypeConfigurations) |
 | `CreateApiKeyRequest` | [CreateApiKeyRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#CreateApiKeyRequest) |
+| `CreateExceptionPatternRequest` | [CreateExceptionPatternRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#CreateExceptionPatternRequest) |
 | `CreateProfileRequest` | [CreateProfileRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#CreateProfileRequest) |
 | `CreateTopicRequest` | [CreateTopicRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#CreateTopicRequest) |
 | `CustomTopic` | [CustomTopic](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#CustomTopic) |
@@ -2574,6 +2711,8 @@ Each link opens the complete type declaration, fields, and methods.
 | `DlpSnippetMeta` | [DlpSnippetMeta](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#DlpSnippetMeta) |
 | `DlpSnippetObject` | [DlpSnippetObject](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#DlpSnippetObject) |
 | `ErrorStatus` | [ErrorStatus](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#ErrorStatus) |
+| `ExceptionPattern` | [ExceptionPattern](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#ExceptionPattern) |
+| `ExceptionPatternsClient` | [ExceptionPatternsClient](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#ExceptionPatternsClient) |
 | `IODetected` | [IODetected](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#IODetected) |
 | `InvalidateTokenResponse` | [InvalidateTokenResponse](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#InvalidateTokenResponse) |
 | `JSONPresence` | [JSONPresence](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.9.0/aisec/runtime#JSONPresence) |

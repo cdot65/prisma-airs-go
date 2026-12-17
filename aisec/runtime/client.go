@@ -19,13 +19,17 @@ type Opts struct {
 	TokenEndpoint     string
 	DashboardEndpoint string
 	DLPEndpoint       string
-	NumRetries        int
+	// WorkspaceID sets the x-workspace-id header on workspace-scoped Runtime management
+	// sub-clients (Profiles, Topics, ApiKeys, CustomerApps, ScanLogs, ExceptionPatterns).
+	// When omitted, requests default to aisec.DefaultWorkspaceID ("workspace_default").
+	WorkspaceID string
+	NumRetries  int
 	// HTTPClient overrides the HTTP client used for API and token requests
 	// (timeouts, proxies, transports, tracing). Defaults to the SDK client.
 	HTTPClient *http.Client
 }
 
-// Client is the Management API client with 8 sub-clients.
+// Client is the Management API client.
 type Client struct {
 	Profiles           *ProfilesClient
 	Topics             *TopicsClient
@@ -35,14 +39,53 @@ type Client struct {
 	DeploymentProfiles *DeploymentProfilesClient
 	ScanLogs           *ScanLogsClient
 	OAuth              *OAuthManagementClient
+	ExceptionPatterns  *ExceptionPatternsClient
 	DLP                *DLPClient
 	Dashboard          *DashboardClient
 
-	svcCfg *internal.OAuthServiceConfig
+	svcCfg      *internal.OAuthServiceConfig
+	scopedCfg   *internal.OAuthServiceConfig
+	workspaceID string
+}
+
+func validateWorkspaceID(workspaceID string) error {
+	if len(workspaceID) == 0 || len(workspaceID) > 256 {
+		return aisec.NewAISecSDKError("workspace ID must be a non-empty visible ASCII token (1-256 bytes)", aisec.UserRequestPayloadError)
+	}
+	for i := 0; i < len(workspaceID); i++ {
+		if workspaceID[i] < 0x21 || workspaceID[i] > 0x7e {
+			return aisec.NewAISecSDKError("workspace ID must be a non-empty visible ASCII token (1-256 bytes)", aisec.UserRequestPayloadError)
+		}
+	}
+	return nil
+}
+
+func newScopedConfig(base *internal.OAuthServiceConfig, workspaceID string, preSendErr error) *internal.OAuthServiceConfig {
+	cfg := *base
+	cfg.Headers = base.Headers.Clone()
+	if cfg.Headers == nil {
+		cfg.Headers = http.Header{}
+	}
+	if preSendErr != nil {
+		cfg.PreSendErr = preSendErr
+		cfg.Headers.Del(aisec.HeaderWorkspaceID)
+	} else {
+		cfg.PreSendErr = nil
+		cfg.Headers.Set(aisec.HeaderWorkspaceID, workspaceID)
+	}
+	return &cfg
 }
 
 // NewClient creates a new Management API client.
 func NewClient(opts Opts) (*Client, error) {
+	workspaceID := aisec.DefaultWorkspaceID
+	if opts.WorkspaceID != "" {
+		if err := validateWorkspaceID(opts.WorkspaceID); err != nil {
+			return nil, err
+		}
+		workspaceID = opts.WorkspaceID
+	}
+
 	// Base URL: option -> PANW_MGMT_ENDPOINT -> default.
 	endpoint := internal.ResolveEndpoint(opts.APIEndpoint, aisec.EnvMgmtEndpoint, aisec.DefaultMgmtEndpoint)
 
@@ -60,14 +103,17 @@ func NewClient(opts Opts) (*Client, error) {
 		return nil, err
 	}
 
-	c := &Client{svcCfg: svcCfg}
-	c.Profiles = &ProfilesClient{svcCfg: svcCfg, tsgID: svcCfg.TsgID}
-	c.Topics = &TopicsClient{svcCfg: svcCfg, tsgID: svcCfg.TsgID}
-	c.ApiKeys = &ApiKeysClient{svcCfg: svcCfg, tsgID: svcCfg.TsgID}
-	c.CustomerApps = &CustomerAppsClient{svcCfg: svcCfg, tsgID: svcCfg.TsgID}
+	scopedCfg := newScopedConfig(svcCfg, workspaceID, nil)
+	c := &Client{svcCfg: svcCfg, scopedCfg: scopedCfg, workspaceID: workspaceID}
+	c.Profiles = &ProfilesClient{svcCfg: scopedCfg, tsgID: svcCfg.TsgID}
+	c.Topics = &TopicsClient{svcCfg: scopedCfg, tsgID: svcCfg.TsgID}
+	c.ApiKeys = &ApiKeysClient{svcCfg: scopedCfg, tsgID: svcCfg.TsgID}
+	c.CustomerApps = &CustomerAppsClient{svcCfg: scopedCfg, tsgID: svcCfg.TsgID}
+	c.ScanLogs = &ScanLogsClient{svcCfg: scopedCfg}
+	c.ExceptionPatterns = &ExceptionPatternsClient{svcCfg: scopedCfg}
+	// Unscoped sub-clients never send x-workspace-id.
 	c.DlpProfiles = &DlpProfilesClient{svcCfg: svcCfg}
 	c.DeploymentProfiles = &DeploymentProfilesClient{svcCfg: svcCfg}
-	c.ScanLogs = &ScanLogsClient{svcCfg: svcCfg}
 	c.OAuth = &OAuthManagementClient{svcCfg: svcCfg}
 	dlp := *svcCfg
 	dlp.BaseURL = internal.ResolveEndpoint(opts.DLPEndpoint, aisec.EnvDLPEndpoint, aisec.DefaultDLPEndpoint)
@@ -88,6 +134,36 @@ func NewClient(opts Opts) (*Client, error) {
 	c.Dashboard = &DashboardClient{cfg: &dashboard}
 
 	return c, nil
+}
+
+// WorkspaceID returns the active workspace identifier sent via x-workspace-id on
+// workspace-scoped Runtime management requests.
+func (c *Client) WorkspaceID() string {
+	return c.workspaceID
+}
+
+// WithWorkspace returns an immutable derived Client targeting workspaceID on
+// workspace-scoped sub-clients (Profiles, Topics, ApiKeys, CustomerApps, ScanLogs,
+// ExceptionPatterns), sharing the parent's OAuth token cache and HTTPClient.
+// Invalid workspace IDs fail closed before OAuth or HTTP dispatch with UserRequestPayloadError.
+func (c *Client) WithWorkspace(workspaceID string) *Client {
+	err := validateWorkspaceID(workspaceID)
+	scopedCfg := newScopedConfig(c.svcCfg, workspaceID, err)
+	derived := *c
+	derived.scopedCfg = scopedCfg
+	derived.workspaceID = workspaceID
+	derived.Profiles = &ProfilesClient{svcCfg: scopedCfg, tsgID: c.svcCfg.TsgID}
+	derived.Topics = &TopicsClient{svcCfg: scopedCfg, tsgID: c.svcCfg.TsgID}
+	derived.ApiKeys = &ApiKeysClient{svcCfg: scopedCfg, tsgID: c.svcCfg.TsgID}
+	derived.CustomerApps = &CustomerAppsClient{svcCfg: scopedCfg, tsgID: c.svcCfg.TsgID}
+	derived.ScanLogs = &ScanLogsClient{svcCfg: scopedCfg}
+	derived.ExceptionPatterns = &ExceptionPatternsClient{svcCfg: scopedCfg}
+	return &derived
+}
+
+// WithDefaultWorkspace returns a derived Client targeting aisec.DefaultWorkspaceID ("workspace_default").
+func (c *Client) WithDefaultWorkspace() *Client {
+	return c.WithWorkspace(aisec.DefaultWorkspaceID)
 }
 
 func buildListParams(opts ListOpts) map[string]string {

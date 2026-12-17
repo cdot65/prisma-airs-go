@@ -71,7 +71,7 @@ func (s *Scanner) SyncScan(ctx context.Context, profile AiProfile, content *Cont
 	return &resp.Data, nil
 }
 
-// AsyncScan submits content for asynchronous scanning (1-5 items).
+// AsyncScan submits content for asynchronous scanning (1-20 items).
 func (s *Scanner) AsyncScan(ctx context.Context, objects []AsyncScanObject) (*AsyncScanResponse, error) {
 	if len(objects) < 1 {
 		return nil, aisec.NewAISecSDKError("at least 1 scan object is required", aisec.UserRequestPayloadError)

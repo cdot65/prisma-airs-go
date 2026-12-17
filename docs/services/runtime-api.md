@@ -56,9 +56,38 @@ if err != nil {
 }
 ```
 
+## Workspace Scoping (`x-workspace-id`)
+
+Workspace-scoped Runtime management sub-clients (`Profiles`, `Topics`, `ApiKeys`,
+`CustomerApps`, `ScanLogs`, and `ExceptionPatterns`) send the `x-workspace-id`
+header, defaulting to `aisec.DefaultWorkspaceID` (`"workspace_default"`).
+Unscoped sub-clients (`DlpProfiles`, `DeploymentProfiles`, `OAuth`, `DLP`, and
+`Dashboard`) and OAuth token requests never send `x-workspace-id`.
+
+Use `Opts.WorkspaceID`, `client.WithWorkspace(workspaceID)`, or
+`client.WithDefaultWorkspace()` to target a specific workspace without mutating
+the parent client (all derived clients share one OAuth token cache and
+`HTTPClient`):
+
+```go
+wsClient := client.WithWorkspace("your-workspace-uuid")
+profiles, err := wsClient.Profiles.List(ctx, runtime.ListOpts{Limit: 50})
+```
+
+### ExceptionPatterns — Exception Patterns
+
+```go
+pattern, err := wsClient.ExceptionPatterns.Create(ctx, runtime.CreateExceptionPatternRequest{
+    Label:       "internal-domain",
+    Pattern:     "example.internal",
+    Description: "Allow internal domain",
+    MatchType:   "exact",
+})
+```
+
 ## Sub-Clients
 
-The `RuntimeClient` exposes 8 sub-clients:
+The `Client` exposes 11 sub-clients (6 workspace-scoped + 5 tenant/unscoped):
 
 ### Profiles — Security Profile CRUD
 

@@ -20,6 +20,9 @@ type OAuthServiceConfig struct {
 	HTTPClient *http.Client
 	// Headers are service-specific API headers; they are never sent to the token endpoint.
 	Headers http.Header
+	// PreSendErr, when non-nil, fails closed before OAuth or HTTP dispatch (for example,
+	// when a fluent scoper like WithWorkspace received an invalid identifier).
+	PreSendErr error
 }
 
 // ResolveOAuthConfigOpts are options for resolving OAuth config.
