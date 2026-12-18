@@ -1,11 +1,11 @@
-# TypeScript SDK parity (v0.10.0)
+# TypeScript SDK parity (v0.11.0)
 
-Go SDK **v0.10.0** retains the parity introduced in v0.8.0 and tracks TypeScript SDK v0.34.0, commit
+Go SDK **v0.11.0** retains the parity introduced in v0.8.0 and tracks TypeScript SDK v0.34.0, commit
 `4a80dbdb` (full source revision and SHA-256 hashes in
 `specs/typescript-parity.json`), alongside full `scm-sdk-rs` 0.7.0 parity. Install the complete release with:
 
 ```sh
-go get github.com/cdot65/prisma-airs-go@v0.10.0
+go get github.com/cdot65/prisma-airs-go@v0.11.0
 ```
 
 v0.9.0 also adds [directional security profiles](directional-security-profiles.md)
