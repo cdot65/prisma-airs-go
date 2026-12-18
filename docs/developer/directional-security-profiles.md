@@ -19,8 +19,9 @@ for runnable legacy and directional construction and an offline edit.
 
 The families include optional detector `Severity` strings, URL detection
 `UrlDetectedSeverity`, `SeverityByConfidence` with `High` and `Moderate`, nested
-category and topic severities, `SourceCodeDetectionConfig`, and raw detector
-`Options`. Actions, severities, and mode strings accept future values. Optional
+prompt-injection `Mode` / `PICategoryList` (`PICategoryConfig`), toxicity category
+and topic severities, `SourceCodeDetectionConfig`, and raw detector
+`Options`. Actions, severities, category names, and mode strings accept future values. Optional
 `DLPTenantID` metadata is available on response, create, and update models; retrieval
 may omit it. `CspID` and `TsgID` also retain observed response metadata.
 

@@ -53,10 +53,28 @@ const (
 
 ```go
 const (
+	PICategoryGoalRedirectionAndSocialEngineering	= "goal_redirection_and_social_engineering"
+	PICategoryPromptObfuscation			= "prompt_obfuscation"
+	PICategoryModelContextExposure			= "model_context_exposure"
+	PICategoryResourceOverconsumptionRequest	= "resource_overconsumption_request"
+	PICategoryRepeatedTokenRisk			= "repeated_token_risk"
+	PICategoryOtherAdversarialPromptAttacks		= "other_adversarial_prompt_attacks"
+)
+```
+
+```go
+const (
 	ProfileActionAllow	ProfileAction	= "allow"
 	ProfileActionBlock	ProfileAction	= "block"
 	ProfileActionAlert	ProfileAction	= "alert"
 	ProfileActionDisabled	ProfileAction	= ""
+)
+```
+
+```go
+const (
+	PromptInjectionModeStandard	= "standard"
+	PromptInjectionModeCustom	= "custom"
 )
 ```
 
@@ -1762,6 +1780,8 @@ type ModelProtectionConfig struct {
 	ProfileJSON		`json:"-"`
 	Name			string			`json:"name,omitempty"`
 	Action			ProfileAction		`json:"action,omitempty"`
+	Mode			string			`json:"mode,omitempty"`
+	PICategoryList		[]PICategoryConfig	`json:"pi-category-list,omitempty"`
 	ToxicCategoryList	[]ToxicCategoryConfig	`json:"toxic-category-list,omitempty"`
 	// Upstream ModelProtectionObject places topic-list.items in a sibling
 	// property named items. Preserve the intended topic-list wire format.
@@ -1976,6 +1996,57 @@ String formats Opts with ClientSecret redacted.
 
 ```go
 func (o Opts) String() string
+```
+
+## PICategoryConfig
+
+PICategoryConfig holds per-category prompt injection configuration.
+
+```go
+type PICategoryConfig struct {
+	ProfileJSON	`json:"-"`
+	Category	string		`json:"category"`
+	Action		ProfileAction	`json:"action"`
+	Severity	string		`json:"severity,omitempty"`
+}
+```
+
+### PICategoryConfig.FieldNames
+
+FieldNames returns a fresh sorted list of known typed JSON field names, including
+omitted fields. Extension keys are available separately through Extensions.
+
+```go
+func (v PICategoryConfig) FieldNames() []string
+```
+
+### PICategoryConfig.FieldPresence
+
+FieldPresence reports the current wire presence of a field by its JSON name.
+
+```go
+func (v PICategoryConfig) FieldPresence(name string) JSONPresence
+```
+
+### PICategoryConfig.HasField
+
+HasField recognizes a typed JSON name (even when omitted) or a stored extension.
+Check it before FieldPresence to distinguish omission from a field-name typo.
+
+```go
+func (v PICategoryConfig) HasField(name string) bool
+```
+
+### PICategoryConfig.MarshalJSON
+
+```go
+func (v PICategoryConfig) MarshalJSON() ([]byte, error)
+```
+
+### PICategoryConfig.UnmarshalJSON
+
+```go
+func (v *PICategoryConfig) UnmarshalJSON(data []byte) error
 ```
 
 ## ProfileJSON
@@ -2929,6 +3000,7 @@ Each link opens the complete type declaration, fields, and methods.
 | `OAuthToken` | [OAuthToken](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.10.0/aisec/runtime#OAuthToken) |
 | `OAuthTokenRequest` | [OAuthTokenRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.10.0/aisec/runtime#OAuthTokenRequest) |
 | `Opts` | [Opts](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.10.0/aisec/runtime#Opts) |
+| `PICategoryConfig` | [PICategoryConfig](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.10.0/aisec/runtime#PICategoryConfig) |
 | `PageTokenRequest` | [PageTokenRequest](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.10.0/aisec/runtime#PageTokenRequest) |
 | `PatternDetection` | [PatternDetection](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.10.0/aisec/runtime#PatternDetection) |
 | `PiReport` | [PiReport](https://pkg.go.dev/github.com/cdot65/prisma-airs-go@v0.10.0/aisec/runtime#PiReport) |

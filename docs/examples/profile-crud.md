@@ -233,7 +233,7 @@ Based on the live API, these are the valid names for each protection type:
 
 | Name | Valid Actions |
 |------|-------------|
-| `prompt-injection` | `block`, `allow` |
+| `prompt-injection` | `block`, `allow` (plus optional `mode`: `standard`/`custom` and `pi-category-list` sub-categories; `alert` requires `action-model-version: 2`) |
 | `contextual-grounding` | `block`, `allow` |
 | `toxic-content` | `high:block, moderate:block`, `high:block, moderate:allow`, `high:allow, moderate:allow` |
 | `topic-guardrails` | `block`, `allow` (with `topic-list` array) |
@@ -337,7 +337,20 @@ func main() {
                     Prompt: &runtime.ProtectionConfiguration{
                         DataProtection: data,
                         ModelProtection: []runtime.ModelProtectionConfig{
-                            {Name: "prompt-injection", Action: runtime.ProfileActionBlock, Severity: "medium"},
+                            {
+                                Name:     "prompt-injection",
+                                Action:   runtime.ProfileActionBlock,
+                                Severity: "medium",
+                                Mode:     runtime.PromptInjectionModeCustom,
+                                PICategoryList: []runtime.PICategoryConfig{
+                                    {Category: runtime.PICategoryGoalRedirectionAndSocialEngineering, Action: runtime.ProfileActionBlock, Severity: "medium"},
+                                    {Category: runtime.PICategoryPromptObfuscation, Action: runtime.ProfileActionBlock, Severity: "medium"},
+                                    {Category: runtime.PICategoryModelContextExposure, Action: runtime.ProfileActionBlock, Severity: "medium"},
+                                    {Category: runtime.PICategoryResourceOverconsumptionRequest, Action: runtime.ProfileActionAllow, Severity: "low"},
+                                    {Category: runtime.PICategoryRepeatedTokenRisk, Action: runtime.ProfileActionBlock, Severity: "medium"},
+                                    {Category: runtime.PICategoryOtherAdversarialPromptAttacks, Action: runtime.ProfileActionBlock, Severity: "medium"},
+                                },
+                            },
                         },
                         AgentProtection: []runtime.AgentProtectionConfig{},
                     },
