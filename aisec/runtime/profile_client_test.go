@@ -131,7 +131,7 @@ func TestProfileRequestValidationBeforeIO(t *testing.T) {
 	api := httptest.NewServer(handler)
 	defer api.Close()
 	client := newTestClient(t, token.URL, api.URL)
-	for _, kind := range []string{"invalid-extension", "invalid-rule-action", "invalid-null", "invalid-present-nil-array", "invalid-present-nil-object", "invalid-nonzero-null", "invalid-presence", "unknown-presence", "invalid-detector-options"} {
+	for _, kind := range []string{"invalid-extension", "invalid-rule-action", "invalid-null", "invalid-present-nil-array", "invalid-present-nil-object", "invalid-nonzero-null", "invalid-presence", "unknown-presence", "invalid-detector-options", "invalid-pi-category-null", "invalid-pi-category-extension"} {
 		t.Run(kind, func(t *testing.T) {
 			profile := CreateProfileRequest{ProfileName: "invalid", Policy: &ProfilePolicy{}}
 			switch kind {
@@ -154,6 +154,13 @@ func TestProfileRequestValidationBeforeIO(t *testing.T) {
 				profile.Policy.SetFieldPresence("unknown", JSONPresent)
 			case "invalid-detector-options":
 				profile.Policy.AiSecurityProfiles = []AiSecurityProfileConfig{{ContentTypeConfigurations: &ContentTypeConfigurations{Response: &ProtectionConfiguration{ModelProtection: []ModelProtectionConfig{{Options: []json.RawMessage{json.RawMessage(`{`)}}}}}}}
+			case "invalid-pi-category-null":
+				mp := ModelProtectionConfig{Name: "prompt-injection", Action: ProfileActionBlock}
+				mp.SetFieldPresence("pi-category-list", JSONNull)
+				profile.Policy.AiSecurityProfiles = []AiSecurityProfileConfig{{ContentTypeConfigurations: &ContentTypeConfigurations{Prompt: &ProtectionConfiguration{ModelProtection: []ModelProtectionConfig{mp}}}}}
+			case "invalid-pi-category-extension":
+				cat := PICategoryConfig{Category: PICategoryPromptObfuscation, Action: ProfileActionBlock, ProfileJSON: ProfileJSON{Extensions: map[string]json.RawMessage{"bad": json.RawMessage(`{`)}}}
+				profile.Policy.AiSecurityProfiles = []AiSecurityProfileConfig{{ContentTypeConfigurations: &ContentTypeConfigurations{Prompt: &ProtectionConfiguration{ModelProtection: []ModelProtectionConfig{{Name: "prompt-injection", Action: ProfileActionBlock, Mode: PromptInjectionModeCustom, PICategoryList: []PICategoryConfig{cat}}}}}}}
 			}
 			_, err := client.Profiles.Create(context.Background(), profile)
 			var sdk *aisec.AISecSDKError
