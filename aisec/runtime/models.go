@@ -35,6 +35,24 @@ const (
 	ToxicContentHighAllowModerateAllow ToxicContentAction = "high:allow, moderate:allow"
 )
 
+// Prompt injection mode values for ModelProtectionConfig.Mode.
+// Mode is an open-ended string so future API modes round-trip unchanged.
+const (
+	PromptInjectionModeStandard = "standard"
+	PromptInjectionModeCustom   = "custom"
+)
+
+// Known prompt injection sub-category identifiers for PICategoryConfig.Category.
+// Category is an open-ended string so future API categories round-trip unchanged.
+const (
+	PICategoryGoalRedirectionAndSocialEngineering = "goal_redirection_and_social_engineering"
+	PICategoryPromptObfuscation                   = "prompt_obfuscation"
+	PICategoryModelContextExposure                = "model_context_exposure"
+	PICategoryResourceOverconsumptionRequest      = "resource_overconsumption_request"
+	PICategoryRepeatedTokenRisk                   = "repeated_token_risk"
+	PICategoryOtherAdversarialPromptAttacks       = "other_adversarial_prompt_attacks"
+)
+
 // --- Policy nested types (AIProfileObject.policy) ---
 
 // LatencyConfig holds latency configuration for an AI security profile.
@@ -50,6 +68,14 @@ type ToxicCategoryConfig struct {
 	ProfileJSON          `json:"-"`
 	Category             string `json:"category"`
 	Action               string `json:"action"`
+}
+
+// PICategoryConfig holds per-category prompt injection configuration.
+type PICategoryConfig struct {
+	ProfileJSON `json:"-"`
+	Category    string        `json:"category"`
+	Action      ProfileAction `json:"action"`
+	Severity    string        `json:"severity,omitempty"`
 }
 
 // TopicRef references a custom topic by name, ID, and revision.
@@ -134,6 +160,8 @@ type ModelProtectionConfig struct {
 	ProfileJSON          `json:"-"`
 	Name                 string                `json:"name,omitempty"`
 	Action               ProfileAction         `json:"action,omitempty"`
+	Mode                 string                `json:"mode,omitempty"`
+	PICategoryList       []PICategoryConfig    `json:"pi-category-list,omitempty"`
 	ToxicCategoryList    []ToxicCategoryConfig `json:"toxic-category-list,omitempty"`
 	// Upstream ModelProtectionObject places topic-list.items in a sibling
 	// property named items. Preserve the intended topic-list wire format.

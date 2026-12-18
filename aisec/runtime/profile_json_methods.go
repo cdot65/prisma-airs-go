@@ -46,6 +46,27 @@ func (v ToxicCategoryConfig) FieldPresence(name string) JSONPresence {
 	return profileFieldPresence(plain(v), v.ProfileJSON, name)
 }
 
+func (v PICategoryConfig) MarshalJSON() ([]byte, error) {
+	type plain PICategoryConfig
+	return marshalProfileObject(plain(v), v.ProfileJSON)
+}
+
+func (v *PICategoryConfig) UnmarshalJSON(data []byte) error {
+	type plain PICategoryConfig
+	var next plain
+	if err := unmarshalProfileObject(data, &next); err != nil {
+		return err
+	}
+	*v = PICategoryConfig(next)
+	return nil
+}
+
+// FieldPresence reports the current wire presence of a field by its JSON name.
+func (v PICategoryConfig) FieldPresence(name string) JSONPresence {
+	type plain PICategoryConfig
+	return profileFieldPresence(plain(v), v.ProfileJSON, name)
+}
+
 func (v TopicRef) MarshalJSON() ([]byte, error) {
 	type plain TopicRef
 	return marshalProfileObject(plain(v), v.ProfileJSON)
@@ -524,6 +545,13 @@ func (v ToxicCategoryConfig) HasField(name string) bool {
 
 // HasField recognizes a typed JSON name (even when omitted) or a stored extension.
 // Check it before FieldPresence to distinguish omission from a field-name typo.
+func (v PICategoryConfig) HasField(name string) bool {
+	type plain PICategoryConfig
+	return profileHasField(plain(v), v.ProfileJSON, name)
+}
+
+// HasField recognizes a typed JSON name (even when omitted) or a stored extension.
+// Check it before FieldPresence to distinguish omission from a field-name typo.
 func (v TopicRef) HasField(name string) bool {
 	type plain TopicRef
 	return profileHasField(plain(v), v.ProfileJSON, name)
@@ -714,6 +742,13 @@ func (v LatencyConfig) FieldNames() []string {
 // omitted fields. Extension keys are available separately through Extensions.
 func (v ToxicCategoryConfig) FieldNames() []string {
 	type plain ToxicCategoryConfig
+	return profileFieldNames(plain(v))
+}
+
+// FieldNames returns a fresh sorted list of known typed JSON field names, including
+// omitted fields. Extension keys are available separately through Extensions.
+func (v PICategoryConfig) FieldNames() []string {
+	type plain PICategoryConfig
 	return profileFieldNames(plain(v))
 }
 
