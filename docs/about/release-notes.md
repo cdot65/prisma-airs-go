@@ -1,5 +1,29 @@
 # Release Notes
 
+## v0.11.0 — granular Prompt Injection sub-category policies
+
+- **Prompt Injection sub-categories (`aisec/runtime`, #134):** Added typed
+  `PICategoryConfig` (`Category`, `Action`, optional `Severity`, embedded
+  `ProfileJSON`) plus `Mode` (`mode`) and `PICategoryList` (`pi-category-list`)
+  on `ModelProtectionConfig` for both legacy `model-configuration` and
+  directional `content-type-configurations` layouts.
+- **Mode & category constants (`aisec/runtime`):** Added
+  `PromptInjectionModeStandard` (`"standard"`), `PromptInjectionModeCustom`
+  (`"custom"`), and all six known sub-category constants
+  (`PICategoryGoalRedirectionAndSocialEngineering`,
+  `PICategoryPromptObfuscation`, `PICategoryModelContextExposure`,
+  `PICategoryResourceOverconsumptionRequest`, `PICategoryRepeatedTokenRisk`,
+  `PICategoryOtherAdversarialPromptAttacks`) while keeping both `Mode` and
+  `Category` open-ended strings for forward compatibility.
+- **Wire fidelity & Terraform support:** Wired `MarshalJSON`, `UnmarshalJSON`,
+  `FieldPresence`, `HasField`, and `FieldNames` for `PICategoryConfig` to
+  preserve omitted/empty fields, raw numeric precision, and nested extensions
+  across process boundaries, unblocking `terraform-provider-prisma-airs#92`.
+- **Live verification:** Verified typed decoding of live production directional
+  profiles and executed a full live Create → GetByID → Update → ForceDelete
+  lifecycle for both `custom` (all 6 sub-categories) and `standard` modes.
+- Install with `go get github.com/cdot65/prisma-airs-go@v0.11.0`.
+
 ## v0.10.0 — `scm-sdk-rs` 0.7.0 parity, workspaces, Supply Chain, canonical IAM & DLP, and transport hardening
 
 - **Canonical IAM package (`aisec/iam`, #107):** Promoted Strata Cloud Manager IAM
