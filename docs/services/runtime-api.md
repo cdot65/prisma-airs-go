@@ -208,10 +208,33 @@ Example:
 
 ```go
 cfg := runtime.ModelProtectionConfig{
-    Name:   "prompt-injection",
-    Action: runtime.ProfileActionBlock,
+    Name:     "prompt-injection",
+    Action:   runtime.ProfileActionBlock,
+    Severity: "medium",
+    Mode:     runtime.PromptInjectionModeCustom,
+    PICategoryList: []runtime.PICategoryConfig{
+        {Category: runtime.PICategoryGoalRedirectionAndSocialEngineering, Action: runtime.ProfileActionBlock, Severity: "high"},
+        {Category: runtime.PICategoryPromptObfuscation, Action: runtime.ProfileActionBlock, Severity: "medium"},
+        {Category: runtime.PICategoryModelContextExposure, Action: runtime.ProfileActionBlock, Severity: "medium"},
+        {Category: runtime.PICategoryResourceOverconsumptionRequest, Action: runtime.ProfileActionAllow, Severity: "low"},
+        {Category: runtime.PICategoryRepeatedTokenRisk, Action: runtime.ProfileActionBlock, Severity: "medium"},
+        {Category: runtime.PICategoryOtherAdversarialPromptAttacks, Action: runtime.ProfileActionBlock, Severity: "medium"},
+    },
 }
 ```
+
+### Prompt Injection Modes and Categories
+
+`ModelProtectionConfig.Mode` selects between `runtime.PromptInjectionModeStandard` (`"standard"`) and `runtime.PromptInjectionModeCustom` (`"custom"`). In custom mode, `PICategoryList` holds `PICategoryConfig` entries (`Category`, `Action`, optional `Severity`, and embedded `ProfileJSON`). Known sub-category constants:
+
+- `runtime.PICategoryGoalRedirectionAndSocialEngineering` (`"goal_redirection_and_social_engineering"`)
+- `runtime.PICategoryPromptObfuscation` (`"prompt_obfuscation"`)
+- `runtime.PICategoryModelContextExposure` (`"model_context_exposure"`)
+- `runtime.PICategoryResourceOverconsumptionRequest` (`"resource_overconsumption_request"`)
+- `runtime.PICategoryRepeatedTokenRisk` (`"repeated_token_risk"`)
+- `runtime.PICategoryOtherAdversarialPromptAttacks` (`"other_adversarial_prompt_attacks"`)
+
+Both `Mode` and `Category` are open-ended strings so future API modes and sub-categories round-trip unchanged. On the live Runtime Profiles API, `ProfileActionAlert` inside `pi-category-list` requires `action-model-version: 2` on `model-configuration`; default profiles accept `allow` and `block`.
 
 ### ToxicContentAction
 

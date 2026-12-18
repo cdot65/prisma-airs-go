@@ -252,6 +252,15 @@ func TestProfileRejectsMalformedKnownFields(t *testing.T) {
 			`{"app-protection":{"malicious-code-protection":{"severity":false}}}`,
 			`{"app-protection":{"url-detected-severity":123}}`,
 			`{"model-protection":[{"severity-by-confidence":{"moderate":null}}]}`,
+			`{"model-protection":[{"mode":123}]}`,
+			`{"model-protection":[{"mode":null}]}`,
+			`{"model-protection":[{"pi-category-list":null}]}`,
+			`{"model-protection":[{"pi-category-list":{}}]}`,
+			`{"model-protection":[{"pi-category-list":[null]}]}`,
+			`{"model-protection":[{"pi-category-list":[{"category":123,"action":"block"}]}]}`,
+			`{"model-protection":[{"pi-category-list":[{"category":"prompt_obfuscation","action":null}]}]}`,
+			`{"model-protection":[{"pi-category-list":[{"category":"prompt_obfuscation","action":"block","severity":123}]}]}`,
+			`{"model-protection":[{"pi-category-list":[{"category":"prompt_obfuscation","action":"block","severity":null}]}]}`,
 			`{"model-protection":[{"toxic-category-list":[{"severity-by-confidence":{"high":{}}}]}]}`,
 			`{"model-protection":[{"topic-list":[{"topic":[{"severity":123}]}]}]}`,
 			`{"agent-protection":[{"severity":123}]}`,
@@ -361,4 +370,121 @@ func TestProfileConstructedNullPresence(t *testing.T) {
 		t.Fatal("present nil nullable array should report null")
 	}
 	assertProfileJSON(t, []byte(`{"member":null}`), category)
+}
+
+func TestModelProtectionPromptInjectionCategories(t *testing.T) {
+	liveDetector := []byte(`{
+		"name": "prompt-injection",
+		"action": "block",
+		"severity": "medium",
+		"mode": "custom",
+		"pi-category-list": [
+			{"action": "block", "category": "goal_redirection_and_social_engineering", "severity": "medium"},
+			{"action": "block", "category": "prompt_obfuscation", "severity": "medium"},
+			{"action": "alert", "category": "model_context_exposure", "severity": "high"},
+			{"action": "allow", "category": "resource_overconsumption_request", "severity": "low"},
+			{"action": "block", "category": "repeated_token_risk", "severity": "medium"},
+			{"action": "block", "category": "other_adversarial_prompt_attacks", "severity": "medium"}
+		]
+	}`)
+
+	var detector ModelProtectionConfig
+	if err := json.Unmarshal(liveDetector, &detector); err != nil {
+		t.Fatalf("unmarshal live prompt-injection detector: %v", err)
+	}
+	assertProfileJSON(t, liveDetector, detector)
+
+	if detector.Mode != PromptInjectionModeCustom {
+		t.Fatalf("Mode = %q, want %q", detector.Mode, PromptInjectionModeCustom)
+	}
+	if len(detector.Extensions) != 0 {
+		t.Fatalf("unexpected extensions for modeled PI fields: %v", detector.Extensions)
+	}
+	if !detector.HasField("mode") || !detector.HasField("pi-category-list") {
+		t.Fatal("ModelProtectionConfig must recognize mode and pi-category-list")
+	}
+	if detector.FieldPresence("mode") != JSONPresent || detector.FieldPresence("pi-category-list") != JSONPresent {
+		t.Fatal("mode and pi-category-list presence should be JSONPresent")
+	}
+
+	wantCategories := []string{
+		PICategoryGoalRedirectionAndSocialEngineering,
+		PICategoryPromptObfuscation,
+		PICategoryModelContextExposure,
+		PICategoryResourceOverconsumptionRequest,
+		PICategoryRepeatedTokenRisk,
+		PICategoryOtherAdversarialPromptAttacks,
+	}
+	if len(detector.PICategoryList) != len(wantCategories) {
+		t.Fatalf("len(PICategoryList) = %d, want %d", len(detector.PICategoryList), len(wantCategories))
+	}
+	for i, wantCat := range wantCategories {
+		got := detector.PICategoryList[i]
+		if got.Category != wantCat {
+			t.Errorf("PICategoryList[%d].Category = %q, want %q", i, got.Category, wantCat)
+		}
+		if !reflect.DeepEqual(got.FieldNames(), []string{"action", "category", "severity"}) {
+			t.Errorf("PICategoryConfig.FieldNames() = %v", got.FieldNames())
+		}
+		if !got.HasField("category") || !got.HasField("action") || !got.HasField("severity") {
+			t.Errorf("PICategoryConfig[%d] missing expected HasField", i)
+		}
+	}
+	if detector.PICategoryList[2].Action != ProfileActionAlert || detector.PICategoryList[2].Severity != "high" {
+		t.Fatalf("PICategoryList[2] = %+v", detector.PICategoryList[2])
+	}
+	if detector.PICategoryList[3].Action != ProfileActionAllow || detector.PICategoryList[3].Severity != "low" {
+		t.Fatalf("PICategoryList[3] = %+v", detector.PICategoryList[3])
+	}
+
+	// Colliding extensions on both ModelProtectionConfig and PICategoryConfig must not shadow typed fields.
+	detector.Extensions["mode"] = json.RawMessage(`123`)
+	detector.Extensions["pi-category-list"] = json.RawMessage(`null`)
+	detector.PICategoryList[0].Extensions["severity"] = json.RawMessage(`false`)
+	assertProfileJSON(t, liveDetector, detector)
+
+	// Future category names, optional severity omission, and nested extensions survive round-trip.
+	withExtras := []byte(`{"name":"prompt-injection","action":"block","mode":"custom","pi-category-list":[{"category":"future_pi_vector","action":"alert","future_num":900719925474099312345}]}`)
+	var extraDetector ModelProtectionConfig
+	if err := json.Unmarshal(withExtras, &extraDetector); err != nil {
+		t.Fatalf("unmarshal future category: %v", err)
+	}
+	assertProfileJSON(t, withExtras, extraDetector)
+	if extraDetector.PICategoryList[0].FieldPresence("severity") != JSONOmitted {
+		t.Fatal("omitted severity on decoded PICategoryConfig must stay JSONOmitted")
+	}
+	if !extraDetector.PICategoryList[0].HasField("future_num") || extraDetector.PICategoryList[0].FieldPresence("future_num") != JSONPresent {
+		t.Fatal("extension field on PICategoryConfig was lost")
+	}
+
+	// Standard mode omits pi-category-list when nil; explicit empty slice emits [].
+	standard := ModelProtectionConfig{
+		Name:     "prompt-injection",
+		Action:   ProfileActionBlock,
+		Severity: "medium",
+		Mode:     PromptInjectionModeStandard,
+	}
+	assertProfileJSON(t, []byte(`{"name":"prompt-injection","action":"block","severity":"medium","mode":"standard"}`), standard)
+	if standard.FieldPresence("pi-category-list") != JSONOmitted {
+		t.Fatal("nil PICategoryList should be JSONOmitted")
+	}
+	standard.PICategoryList = []PICategoryConfig{}
+	assertProfileJSON(t, []byte(`{"name":"prompt-injection","action":"block","severity":"medium","mode":"standard","pi-category-list":[]}`), standard)
+
+	// Constructed PICategoryConfig omits empty severity unless explicitly marked present.
+	cat := PICategoryConfig{Category: PICategoryPromptObfuscation, Action: ProfileActionBlock}
+	assertProfileJSON(t, []byte(`{"category":"prompt_obfuscation","action":"block"}`), cat)
+	cat.SetFieldPresence("severity", JSONPresent)
+	assertProfileJSON(t, []byte(`{"category":"prompt_obfuscation","action":"block","severity":""}`), cat)
+	cat.ResetFieldPresence("severity")
+	assertProfileJSON(t, []byte(`{"category":"prompt_obfuscation","action":"block"}`), cat)
+
+	// Repeated decoding into a reused ModelProtectionConfig clears mode and pi-category-list.
+	if err := json.Unmarshal([]byte(`{"name":"prompt-injection","action":"block"}`), &detector); err != nil {
+		t.Fatalf("re-unmarshal: %v", err)
+	}
+	if detector.Mode != "" || detector.PICategoryList != nil || detector.FieldPresence("mode") != JSONOmitted || detector.FieldPresence("pi-category-list") != JSONOmitted {
+		t.Fatalf("stale PI fields retained after re-decode: mode=%q list=%v", detector.Mode, detector.PICategoryList)
+	}
+	assertProfileJSON(t, []byte(`{"name":"prompt-injection","action":"block"}`), detector)
 }

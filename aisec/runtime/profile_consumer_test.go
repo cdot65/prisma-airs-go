@@ -125,6 +125,13 @@ func consumerDetectors(t *testing.T, source []sdk.ModelProtectionConfig) []sdk.M
 		target[i] = detector
 		target[i].ProfileJSON = consumerState(t, detector, detector.Extensions)
 		target[i].SeverityByConfidence = consumerConfidence(t, detector.SeverityByConfidence)
+		if detector.PICategoryList != nil {
+			target[i].PICategoryList = make([]sdk.PICategoryConfig, len(detector.PICategoryList))
+			for j, category := range detector.PICategoryList {
+				target[i].PICategoryList[j] = category
+				target[i].PICategoryList[j].ProfileJSON = consumerState(t, category, category.Extensions)
+			}
+		}
 		if detector.ToxicCategoryList != nil {
 			target[i].ToxicCategoryList = make([]sdk.ToxicCategoryConfig, len(detector.ToxicCategoryList))
 			for j, category := range detector.ToxicCategoryList {
@@ -314,6 +321,14 @@ func TestTerraformProfileConsumerPersistence(t *testing.T) {
 	consumerExtension(t, &dirs.Response.DataProtection.DatabaseSecurity[0].ProfileJSON, "future-database", `{"number":900719925474099312345}`)
 	consumerExtension(t, &ai.ModelConfiguration.Latency.ProfileJSON, "future-latency", `{"empty":[]}`)
 	// Exercise rebuilt branches absent from the sanitized fixture as well.
+	piCat := sdk.PICategoryConfig{Category: sdk.PICategoryPromptObfuscation, Action: sdk.ProfileActionAlert, Severity: "high"}
+	consumerExtension(t, &piCat.ProfileJSON, "future-pi-category", `{"number":900719925474099312345}`)
+	piCatEmptySev := sdk.PICategoryConfig{Category: sdk.PICategoryRepeatedTokenRisk, Action: sdk.ProfileActionBlock, Severity: ""}
+	piCatEmptySev.SetFieldPresence("severity", sdk.JSONPresent)
+	dirs.Prompt.ModelProtection[0].Mode = sdk.PromptInjectionModeCustom
+	dirs.Prompt.ModelProtection[0].SetFieldPresence("mode", sdk.JSONPresent)
+	dirs.Prompt.ModelProtection[0].PICategoryList = []sdk.PICategoryConfig{piCat, piCatEmptySev}
+	dirs.Prompt.ModelProtection[0].SetFieldPresence("pi-category-list", sdk.JSONPresent)
 	category := sdk.ToxicCategoryConfig{Category: "hate", Action: "block", SeverityByConfidence: &sdk.SeverityByConfidence{High: "high", Moderate: ""}}
 	category.SeverityByConfidence.SetFieldPresence("moderate", sdk.JSONPresent)
 	consumerExtension(t, &category.ProfileJSON, "future-category", `{"number":900719925474099312345}`)
@@ -586,4 +601,26 @@ func TestTerraformProfileConsumerConstructedRequests(t *testing.T) {
 	if _, err := json.Marshal(ai); err == nil {
 		t.Fatal("accepted null for a boolean")
 	}
+}
+
+func TestTerraformProfileConsumerPICategoryEdit(t *testing.T) {
+	body := []byte(`{"ai-security-profiles":[{"content-type-mode":"per_content_type","content-type-configurations":{"prompt":{"model-protection":[{"name":"prompt-injection","action":"block","severity":"medium","mode":"custom","pi-category-list":[{"category":"goal_redirection_and_social_engineering","action":"block","severity":"medium","future-meta":900719925474099312345},{"category":"prompt_obfuscation","action":"block","severity":"medium"}],"future-detector":true}]},"tool-call":{"model-protection":[{"name":"prompt-injection","action":"block","severity":"medium"}]}}}]}`)
+	source := consumerPolicy(t, body)
+	rebuilt := consumerRebuild(t, source)
+	consumerEqual(t, body, consumerMarshal(t, rebuilt))
+
+	// Edit a single PI sub-category while preserving sibling extensions and unrelated directions.
+	pi := &rebuilt.AiSecurityProfiles[0].ContentTypeConfigurations.Prompt.ModelProtection[0]
+	pi.PICategoryList[1].Action = sdk.ProfileActionAlert
+	pi.PICategoryList[1].Severity = "high"
+
+	expected := []byte(`{"ai-security-profiles":[{"content-type-mode":"per_content_type","content-type-configurations":{"prompt":{"model-protection":[{"name":"prompt-injection","action":"block","severity":"medium","mode":"custom","pi-category-list":[{"category":"goal_redirection_and_social_engineering","action":"block","severity":"medium","future-meta":900719925474099312345},{"category":"prompt_obfuscation","action":"alert","severity":"high"}],"future-detector":true}]},"tool-call":{"model-protection":[{"name":"prompt-injection","action":"block","severity":"medium"}]}}}]}`)
+	consumerEqual(t, expected, consumerMarshal(t, rebuilt))
+
+	// Switching back to standard mode and omitting pi-category-list clears the custom list cleanly.
+	pi.Mode = sdk.PromptInjectionModeStandard
+	pi.PICategoryList = nil
+	pi.SetFieldPresence("pi-category-list", sdk.JSONOmitted)
+	standardExpected := []byte(`{"ai-security-profiles":[{"content-type-mode":"per_content_type","content-type-configurations":{"prompt":{"model-protection":[{"name":"prompt-injection","action":"block","severity":"medium","mode":"standard","future-detector":true}]},"tool-call":{"model-protection":[{"name":"prompt-injection","action":"block","severity":"medium"}]}}}]}`)
+	consumerEqual(t, standardExpected, consumerMarshal(t, rebuilt))
 }
