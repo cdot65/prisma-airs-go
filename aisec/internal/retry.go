@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/cdot65/prisma-airs-go/aisec"
 )
@@ -65,8 +66,8 @@ func ExtractErrorMessageWithContentType(body string, status int, contentType str
 		return fmt.Sprintf("API error %d", status)
 	}
 
-	var parsed map[string]any
-	if err := json.Unmarshal([]byte(body), &parsed); err != nil {
+	var payload any
+	if err := json.Unmarshal([]byte(body), &payload); err != nil {
 		if contentType != "" {
 			if mediaType, _, parseErr := mime.ParseMediaType(contentType); parseErr == nil && mediaType != "" {
 				return fmt.Sprintf("API error %d (non-JSON response, content-type: %s)", status, mediaType)
@@ -75,6 +76,22 @@ func ExtractErrorMessageWithContentType(body string, status int, contentType str
 		return fmt.Sprintf("API error %d (non-JSON response)", status)
 	}
 
+	var msg string
+	switch value := payload.(type) {
+	case string:
+		msg = validationMessage(value)
+	case []any:
+		msg = firstValidationError(value)
+	case map[string]any:
+		msg = objectErrorMessage(value)
+	}
+	if msg == "" {
+		return fmt.Sprintf("API error %d", status)
+	}
+	return msg
+}
+
+func objectErrorMessage(parsed map[string]any) string {
 	if msg, ok := parsed["error_message"].(string); ok && msg != "" {
 		return boundString(msg, maxExtractedErrorMessageLen)
 	}
@@ -96,10 +113,45 @@ func ExtractErrorMessageWithContentType(body string, status int, contentType str
 	if detail, ok := parsed["detail"].(string); ok && detail != "" {
 		return boundString(detail, maxExtractedErrorMessageLen)
 	}
+	if msg, ok := parsed["errorMessage"].(string); ok {
+		if text := validationMessage(msg); text != "" {
+			return text
+		}
+	}
+	if items, ok := parsed["errors"].([]any); ok {
+		if text := firstValidationError(items); text != "" {
+			return text
+		}
+	}
 	if title, ok := parsed["title"].(string); ok && title != "" {
 		return boundString(title, maxExtractedErrorMessageLen)
 	}
-	return fmt.Sprintf("API error %d", status)
+	return ""
+}
+
+// A JSON string can itself contain a proxy page or a stack trace. Only
+// surface single-line messages, never the original response or input fields.
+func validationMessage(msg string) string {
+	msg = strings.TrimSpace(msg)
+	if strings.HasPrefix(msg, "<") || strings.IndexFunc(msg, unicode.IsControl) >= 0 {
+		return ""
+	}
+	return strings.ToValidUTF8(boundString(msg, maxExtractedErrorMessageLen), "")
+}
+
+// Keep the first usable reason from a validation array. Other fields can
+// contain the request payload, so do not stringify whole error objects.
+func firstValidationError(items []any) string {
+	for _, item := range items {
+		fields, _ := item.(map[string]any)
+		for _, key := range []string{"message", "msg", "detail"} {
+			value, _ := fields[key].(string)
+			if msg := validationMessage(value); msg != "" {
+				return msg
+			}
+		}
+	}
+	return ""
 }
 
 // ParseProblemDetails extracts structured RFC 7807 / SCM error envelope fields from
