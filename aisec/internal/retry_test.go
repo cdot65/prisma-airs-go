@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -72,6 +73,40 @@ func TestExtractErrorMessage(t *testing.T) {
 		if got != tt.want {
 			t.Errorf("ExtractErrorMessage(%q, %d) = %q, want %q", tt.body, tt.status, got, tt.want)
 		}
+	}
+}
+
+func TestExtractErrorMessageWithContentType(t *testing.T) {
+	const generic = "API error 400"
+	tests := []struct {
+		name, body, want string
+	}{
+		{"string", `" Invalid profile configuration "`, "Invalid profile configuration"},
+		{"message", `[{"message":"missing field"}]`, "missing field"},
+		{"validation", `[{"loc":["body","mode"],"msg":"required","input":"private"}]`, "required"},
+		{"detail", `[null,{"input":"private"},{"detail":"invalid mode"}]`, "invalid mode"},
+		{"SCM errors", `{"errors":[{"field":"name","message":"empty name"},{"message":"other"}]}`, "empty name"},
+		{"PANW error", `{"errorCode":"bad_request","errorMessage":"bad field"}`, "bad field"},
+		{"existing message wins", `{"message":"first","errors":[{"message":"other"}]}`, "first"},
+		{"detail wins", `{"detail":"first","errorMessage":"other"}`, "first"},
+		{"unknown array", `["private",{"loc":"private","input":"private"}]`, generic},
+		{"empty string", `"  "`, generic},
+		{"encoded HTML", `" <html><body>private</body></html>"`, generic},
+		{"encoded trace", `"Error: private\n    at source.js:1"`, generic},
+		{"skip unsafe message", `[{"message":"<html>private"},{"msg":"safe"}]`, "safe"},
+		{"unsupported JSON", `true`, generic},
+		{"malformed body", `{"message":"private`, "API error 400 (non-JSON response, content-type: application/json)"},
+		{"text labeled JSON", "private", "API error 400 (non-JSON response, content-type: application/json)"},
+		{"multibyte boundary", `"` + strings.Repeat("€", 180) + `"`, strings.Repeat("€", maxExtractedErrorMessageLen/3)},
+		{"long string", `"` + strings.Repeat("x", 600) + `"`, strings.Repeat("x", maxExtractedErrorMessageLen)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := ExtractErrorMessageWithContentType(tt.body, http.StatusBadRequest, "application/json; charset=utf-8")
+			if got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 
